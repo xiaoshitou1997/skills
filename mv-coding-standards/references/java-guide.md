@@ -164,10 +164,10 @@ shop-common/
 - 实体中的状态、类型、角色、协议等枚举型字段用 Java 枚举承载，并全链路使用（存储、方法入参、返回值、查询条件、业务判断），不以 String 中转。
 - 数据库存储的枚举值必须用可读语义字面量（如 `STARTING`/`STOPPED`/`PAUSED`），禁止用数字（1/2/3 等）作为状态值；落库映射遵循所选持久层框架（JPA 见 [spring-guide.md](spring-guide.md)「JPA 数据访问」）的既定方案，同一项目不混用。
 - 值域封闭/开放判定与三种落库形态（枚举加 CHECK、版本化种子表、真表加真外键）按 mv-design-standards「关键规则」值域条款判定；本节定封闭值域在代码中的承载。封闭值域列带 CHECK 约束兜住封闭性，新增值随发版走 CHECK 迁移；只插数据行、无代码配合的「死值」不允许出现。封闭值域全链路标识用 code 不用自增 id：出入参、存储值、日志与对接报文一律携带 code；id 是存储实现细节（跨环境不可复现、重建即漂移），不进契约与日志。种子表以 code 作唯一键，暴露给运行时行真外键引用。
-- 枚举承载完整类型：属性挂构造字段（展示名走 i18n messageKey，不硬编码文案），行为挂枚举方法或常量级覆写；按值分支的 switch/if 散落在多个 Service 中是行为未归位信号，分支收敛到枚举本体。
+- 枚举承载完整类型：属性挂构造字段（展示名走 i18n messageKey，不硬编码文案），行为挂枚举方法或常量级覆写；按值分支的 switch/if 散落在多个 Service 中是行为未归位信号，分支收敛到枚举本体。值域枚举统一实现公共展示接口 `I18nEnum`（`messageKey()` 访问器，落 `-common`），展示名键格式同 spring-guide「国际化」；枚举自身不存翻译值。
 - 复杂流程策略化：行为需要依赖注入（Repository、RestClient 等容器 bean）或流程超出枚举方法承载时，升级为策略接口加每值一个 Handler/Adapter bean；枚举拿不到容器 bean，索引由 Spring 注入全部策略实现按 code 组装，枚举只作 key，不在枚举内持有 bean 或静态单例。新增封闭值 = 新枚举常量加新策略（如有）加 CHECK 迁移，一次发版完成。
 - 开放值域（真表承载）的取值与展示名经该值域的列表或字典接口按请求 locale 返回，供给形态与实体 list 接口一致；前端消费约束见 [frontend-guide.md](frontend-guide.md)「数据获取与服务层」。
-- 前端需要枚举取值全集的场景（筛选、下拉等）提供枚举字典端点，按请求 locale 返回取值与展示名（展示名渲染见 [spring-guide.md](spring-guide.md) 国际化条款）；取值全集以该端点为唯一来源，不在多个接口各自重复定义。
+- 前端需要枚举取值全集的场景（筛选、下拉等）提供枚举字典端点，URL 形态固定 `GET /api/v1/dicts/{枚举名}`（如 `/api/v1/dicts/order-status`），响应为 `[{value, label}]` 列表且 label 已按请求 locale 渲染（展示名渲染见 [spring-guide.md](spring-guide.md) 国际化条款）；取值全集以该端点为唯一来源，不在多个接口各自重复定义。
 - 结构化业务数据用强类型载体（Request/Response/Row）承载，不用 Map、JsonNode 替代真实类型；仅无固定 Schema 的三方协议载荷、JSON 转换字段允许动态结构。
 - 具备独立业务语义的类定义为顶层类，不以嵌套类、静态内部类形式存在；一次性匿名实现不受限。
 - 字符串、对象、集合判空用 StringUtils/ObjectUtils/CollectionUtils 等标准工具类，不手写空值判断，不保留冗余判空；返回集合时返回空集合，不返回 null。
@@ -184,6 +184,8 @@ shop-common/
 
 - 检查调度器、任务基类、异步执行器和异常处理器是否会捕获异常并误报成功；按框架机制明确返回失败、标记失败状态或传播异常，日志不是失败状态的替代品。
 - 定时任务基线：触发用 Spring `@Scheduled`，不引 Quartz/xxl-job——多实例防重已由「状态扫描 + SKIP LOCKED 租约」方案（PostgreSQL，见 mv-design-standards integration-patterns）承载，任务框架自带协调属于重复机制；任务类命名 `XxxJob`，公共基类 `AbstractJob` 统一异常处理与失败标记。
+- 异步消息资源命名公式：exchange `{项目}.{域}.{事件}`（topic 型，如 `shop.order.created`）、routing key 即点分事件名（与消息体 `OrderCreatedMessage` 对应 `order.created`）、queue `{消费服务}.{事件}`（如 `shop-task-service.order.created`），死信队列加 `.dead` 后缀；资源命名与消息体类一一对应，不另造第二套事件名。
+- `@Async` 方法必须显式指定专用 executor（如 `@Async("orderImportExecutor")`），不落框架默认执行器——默认执行器不隔离，慢任务拖垮全局异步；每个异步域一个命名线程池（显式参数条款见「集合与并发」），池内任务复制 MDC 上下文（见「API 与错误」日志纪律）。
 - 区分已接收、执行中、成功、失败，确保调用方或运维能关联任务标识并查询最终结果。重试考虑幂等、部分成功、次数上限及耗尽后的处理，避免只重跑整批造成重复副作用。
 
 ## 外部调用与外部数据
@@ -203,7 +205,7 @@ shop-common/
 - 结构演进走 expand–contract，应用对上一版 schema 兼容：新增列先可空/带默认，回填或双写后切读，旧列延迟删除；回填按主键游标分批限速，收紧 `NOT NULL`/`UNIQUE` 前先回填查重。
 - 事务置于 Service 真实业务边界：不在长事务中执行远程 HTTP 或慢操作；分布式事务优先讨论 Outbox 等替代方案并与团队确认。事务代理、传播与自调用语义按所用框架理解（Spring 见 spring-guide.md）。
 - 避免日志打印账户机密、令牌或用户私密资料；敏感字段标记/脱敏。
-- 业务表统一审计字段 `created_at`、`updated_at`、`created_by`、`updated_by`（及逻辑删除标记）并实现自动填充；逻辑删除统一实体级 Hibernate `@SoftDelete`（默认 `deleted` 布尔列），不自写 `@SQLDelete` 加 `@SQLRestriction` 组合；时间按语义选型：绝对时刻用 `Instant` / `OffsetDateTime`（PostgreSQL `timestamptz`），业务日期用 `LocalDate`（`date`），不带时区的业务本地时间才用 `LocalDateTime`（`timestamp without time zone`）并明确所属业务时区；`timestamptz` 不保留原始时区标识，业务需要重现用户原始时区（如按用户本地时区展示）时另存 zone ID 列。不混用 `Date`；数据库列名一律 snake_case 命名，Java camelCase 字段通过 `@Column` 或等价注解显式映射，禁止依赖隐式命名策略。
+- 业务表统一审计字段 `created_at`、`updated_at`、`created_by`、`updated_by`（及逻辑删除标记）并实现自动填充；`created_by`/`updated_by` 存本地用户 id（`AuditorAware` 从认证主体解析本地用户），不存 username 或 OIDC subject——id 稳定，不随改名或换 IdP 漂移；逻辑删除统一实体级 Hibernate `@SoftDelete`（默认 `deleted` 布尔列），不自写 `@SQLDelete` 加 `@SQLRestriction` 组合；时间按语义选型：绝对时刻用 `Instant` / `OffsetDateTime`（PostgreSQL `timestamptz`），业务日期用 `LocalDate`（`date`），不带时区的业务本地时间才用 `LocalDateTime`（`timestamp without time zone`）并明确所属业务时区；`timestamptz` 不保留原始时区标识，业务需要重现用户原始时区（如按用户本地时区展示）时另存 zone ID 列。不混用 `Date`；数据库列名一律 snake_case 命名，Java camelCase 字段通过 `@Column` 或等价注解显式映射，禁止依赖隐式命名策略。
 - 同一组审计字段只在公共基类声明一次：多个类重复声明同一审计字段时抽取公共基类，业务类继承取得，不在各类重复声明；JPA 承载写法见 spring-guide「JPA 数据访问」。
 - 主键策略（如雪花 ID）由项目/采用方统一后不混用其他方案；新项目未确立时先与团队确认，不擅自定方案。
 - 列表查询必须分页，不执行无边界全量查询；SQL 参数一律预编译占位符，不拼接。

@@ -17,7 +17,7 @@
 
 ## 数据获取（TanStack Query）
 
-- 服务端状态统一由 Query 管理：query key 按域分层设计（列表、详情、字典各自独立 key），失效（invalidate）范围取最小受影响集合，不整站失效。
+- 服务端状态统一由 Query 管理：query key 数组段公式 `[域, 场景, 参数...]`——`['user','list',query]`、`['user','detail',id]`、`['dict','order-status']` 一类，按域分层设计（列表、详情、字典各自独立 key），失效（invalidate）按段前缀匹配（`invalidateQueries({ queryKey: ['user'] })`）、范围取最小受影响集合，不整站失效。
 - 变更（mutation）成功后的缓存更新显式声明：失效相关 query 或直接 setQueryData 二选一，同一域内口径一致。
 - 请求执行统一走封装的服务层（统一 base URL、错误包络、超时与取消），Query 只管缓存与编排，不在 queryFn 里散落裸 `axios` 调用与硬编码地址。
 - 分页、筛选参数进 query key，参数变化即新查询，由 Query 处理竞态（保留最后一次）；输入联想等高频请求启用防抖与 `cancelRefetch`，不做时序幸运假设。
