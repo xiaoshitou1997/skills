@@ -24,7 +24,7 @@ description: 编写、修改、重构或审查业务代码与软件测试时使�
 ### 分层与命名
 
 1. `Controller` 处理路由、校验、协议映射，不编写核心业务逻辑，不直接操作数据访问层。
-2. `Service` 处理业务/事务；`Mapper`/`Repository` 处理数据库持久化。
+2. `Service` 处理业务/事务；`Repository` 处理数据库持久化。
 3. 分层以项目实际边界为准，不形式化地给所有简单逻辑强加接口与实现类。
 4. 命名语义明确：类与方法 camelCase/PascalCase，数据库字段 snake_case。
 5. 命名按英文习惯表达语义，不做中文直译：布尔判断用 `isNormal` 一类 is/has/can 命名，不写 `judgeIfNormal`。
