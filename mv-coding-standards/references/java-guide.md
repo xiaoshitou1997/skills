@@ -201,6 +201,7 @@ shop-common/
 - 同一组审计字段只在公共基类声明一次：多个类重复声明同一审计字段时抽取公共基类，业务类继承取得，不在各类重复声明；JPA 承载写法见 spring-guide「JPA 数据访问」。
 - 主键策略（如雪花 ID）由项目/采用方统一后不混用其他方案；新项目未确立时先与团队确认，不擅自定方案。
 - 列表查询必须分页，不执行无边界全量查询；SQL 参数一律预编译占位符，不拼接。
+- 数据访问只经 Repository 接口承载：禁用 `JdbcTemplate` 与 `Connection` 层 `executeQuery`/`executeUpdate` 一类裸 JDBC 通道，SQL 与查询声明收口在 Repository（派生方法名或 `@Query`），Service 只消费接口方法；需要会话级控制（flush/clear、批量分段）时封装为 Repository 自定义实现，`EntityManager` 不出现在 Service 与 Controller。
 
 ## 缓存与 Redis
 
