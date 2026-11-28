@@ -39,6 +39,8 @@
 
 切片词 = 端词或域词。端词固定占用 `user`（用户端）、`admin`（管理端）；域词按业务划定（`order`、`member`、`product` 等），不得与端词重合（账号/会员域用 `member`，`user` 留给用户端）。同一层级不混用按端切与按域切；接入层端入口（`user`/`admin` 切片）与域服务（域词切片）属两个功能层级，微服务双端项目可同时存在，端入口聚合域服务对外。
 
+依赖方向单向且全库可查：`-common` 不依赖任何业务模块；`-entity` 与 `-api` 只依赖 `-common`；`-service` 可依赖 `-common`、`-entity` 与其消费的 `-api`；`-entity`、`-api`、`-common` 依赖 `-service` 禁止；`-service` 各入口之间互不依赖，跨服务协作走接口或事件（同 mv-design-standards「边界与数据所有权」）。
+
 **五名同串**：服务名（serviceName）、Maven 模块名、目录名、构建产物包文件名前缀（`finalName` 去掉版本号的部分）、`spring.application.name` 五者同一字符串，逐字取目录名（如 `shop-order-service`），不另起名、不改写大小写与连字符；工具侧定义的模块名必须与文件夹名完全一致，不允许工具层重命名——Maven 的 `artifactId` 与聚合 `<module>`、Gradle settings 的 project 名与 `rootProject.name`、npm 的 `package.json` `name` 都直接取目录名，根 POM、根 settings 的项目名与仓库根目录名同理。Java 包名是语言标识符不在此列，按包根条款映射。
 
 ### 三种布局
@@ -74,16 +76,16 @@ shop-order-entity/      跨服务共享实现的域才拆；跨项目契约拆 s
 shop-common/
 ```
 
-单模块常见目录：`controller/`、`service/`、`repository/`、`entity/`、`request/`、`response/`、`config/`、`handler/`。
+单模块常见目录：`controller/`、`service/`、`repository/`、`entity/`、`request/`、`response/`、`message/`、`config/`、`handler/`。
 
 `-common` 包结构固定：`web/` 承载 `Result`、`Page`、`PageQuery`、`GlobalExceptionHandler` 与包络装配；`error/` 承载错误码契约三件（`ErrorCode`、`CommonErrorCodeEnum`、`ServiceException`）与业务断言工具 `Asserts`；`i18n/` 承载 locale 解析与 MessageSource 装配（`I18nConfig`）；`config/` 承载 `XxxProperties` 类型化配置骨架；`util/` 承载 Jackson 静态封装等纯工具，首个纯工具类出现时建，无工具类不建空目录。`-common` 的 Java 包根为 `{项目根包}.common`；其余模块同一映射：包根 = `{项目根包}.{模块语义名}`，模块语义名 = 模块名去掉项目前缀段、余段去连字符小写拼接（`shop-order-service` → `shop.orderservice`、`shop-user-api` → `shop.userapi`、`shop-order-entity` → `shop.orderentity`）；单模块常见目录（`controller/`、`service/`、`request/` 等）作为子包挂各自模块包根之下。启动类置于 `{项目根包}`（`-service` 模块内），默认组件扫描覆盖全部模块组件，不另配扫描路径。
 
 ## 代码与命名
 
-- Controller `UserController`; Service `UserService`; Repository `UserRepository`; 载体 `CreateUserRequest`/`CreateUserResponse`、`ListUserRequest`/`ListUserResponse`。
-- 载体命名 `${Action}${Entity}Request`/`${Action}${Entity}Response`，按端点成对出现（`CreateUserRequest`/`CreateUserResponse`、`ListUserRequest`/`ListUserResponse`、`GetUserRequest`/`GetUserResponse`）；裸 `UserRequest`/`UserResponse`（顶层实体名 + 后缀）禁止——名字须能回答「服务于哪个行为」。Model/DTO/VO/View 一律不作载体后缀，裸 `XxxRow`（实体名 + Row、不带动作）同样禁止；方向与行为由 Action 前缀加 Request/Response 后缀表达，既有项目沿用旧后缀的按「用户明确需求 → 本规范」偏离链记录理由；不用 `UpdatingXxx`/`UpdatedXxx` 一类时态对命名。
+- Controller `UserController`; Service `UserService`; Repository `UserRepository`; 载体 `CreateUserRequest`/`CreateUserResponse`、`ListUserRequest`/`ListUserResponse`。Controller 薄：方法体一行委托 Service，不写业务条件与数据组装——业务 if 出现在 Controller 即分层违规。
+- 载体命名 `${Action}${Entity}Request`/`${Action}${Entity}Response`，按端点成对出现（`CreateUserRequest`/`CreateUserResponse`、`ListUserRequest`/`ListUserResponse`、`GetUserRequest`/`GetUserResponse`）；裸 `UserRequest`/`UserResponse`（顶层实体名 + 后缀）禁止——名字须能回答「服务于哪个行为」。Model/DTO/VO/View 一律不作载体后缀，裸 `XxxRow`（实体名 + Row、不带动作）同样禁止；方向与行为由 Action 前缀加 Request/Response 后缀表达，既有项目沿用旧后缀的按「用户明确需求 → 本规范」偏离链记录理由；不用 `UpdatingXxx`/`UpdatedXxx` 一类时态对命名。异步消息体同族：`${Entity}${Event}Message`（`OrderCreatedMessage`、`UserSyncMessage` 一类），同为强类型契约载体，落 `message/` 目录。
 - Request 与 Response 必须是对象，不作裸 List/Map 进出：单对象响应用字段承载（`GetUserResponse` 内 `user` 字段），批量入参同样以字段承载（`DeleteUsersRequest` 内 `ids` 字段）；列表端点响应载体为固定分页结构 `Page<...Row>`（见下方分页条款）；形态相同的端点可复用同一载体类。
-- 分页机制分层各归其位：分页入参在各 `ListXxxRequest` 内平铺声明并实现固定接口 `PageQuery`（落 `-common` `web/` 包，`page()`/`size()`/`sort()` 三个访问器由接口钉死，字段名漂移即编译失败；不用基类继承——record 不可继承，接口即固定契约；不嵌套分页对象）；默认 `page` 为 1、`size` 为 20（常量钉在 `PageQuery`，缺省值在载体 compact constructor 归一），`size` 上限按项目契约以约束注解声明，`sort` 为 `字段,方向` 格式字符串（如 `createdAt,desc`）；入口可用 `@PageableDefault` 绑定。`Pageable`/`PageRequest` 与 Spring 的 `Page<T>` 止步 Service 内部——仓库返回的 `Page<T>` 在 Service 消费并转成本方分页结构，`PageImpl` 不出 Service（序列化形态随版本漂移、等价性只按 content 与 total 判定）。列表端点响应载体用固定分页结构 `Page<T>`（与 `Result` 同级的固定通用结构，落 `-common` `web/` 包，字段固定为 `rows`/`total`，行元素 `${Action}${Entity}Row`，包络 `data` 直接为 `Page<ListUserRow>`）；列表端点不另造 `ListXxxResponse` 类，其余端点仍按 `XxxRequest`/`XxxResponse` 成对。
+- 分页机制分层各归其位：分页入参在各 `ListXxxRequest` 内平铺声明并实现固定接口 `PageQuery`（落 `-common` `web/` 包，`page()`/`size()`/`sort()` 三个访问器由接口钉死，字段名漂移即编译失败；不用基类继承——record 不可继承，接口即固定契约；不嵌套分页对象）；默认 `page` 为 1、`size` 为 20（常量钉在 `PageQuery`，缺省值在载体 compact constructor 归一），`size` 上限按项目契约以约束注解声明，`sort` 为 `字段,方向` 格式字符串（如 `createdAt,desc`）；列表查询必须有稳定默认排序（兜底 `created_at,id`），`sort` 只调整顺序不替代稳定性——无稳定排序的分页在不同页之间会重复或丢行；入口可用 `@PageableDefault` 绑定。`Pageable`/`PageRequest` 与 Spring 的 `Page<T>` 止步 Service 内部——仓库返回的 `Page<T>` 在 Service 消费并转成本方分页结构，`PageImpl` 不出 Service（序列化形态随版本漂移、等价性只按 content 与 total 判定）。列表端点响应载体用固定分页结构 `Page<T>`（与 `Result` 同级的固定通用结构，落 `-common` `web/` 包，字段固定为 `rows`/`total`，行元素 `${Action}${Entity}Row`，包络 `data` 直接为 `Page<ListUserRow>`）；列表端点不另造 `ListXxxResponse` 类，其余端点仍按 `XxxRequest`/`XxxResponse` 成对。
 - 方法参数默认以 POJO 参数对象传递，散装形参上限两个——「签名过长」的判定线即第三个形参：第三个起必须封装参数对象（普通 POJO，命名承载业务语义，不进 API 契约——对外边界仍是 Request/Response 载体）；仅一至两个互不相关的简单标量可直接传参；带 `Object... args` 尾参的断言与工具签名不受此限。不含业务语义的万能词不作方法名（`deal`、`handleData`、`processData`、`manage`），判定标准：看名字与所在类说不出它处理什么、产出什么即换业务动词；非行业通用缩写不用；注释解释为何而非复述代码。
 - 调用点实参与形参对应、实参语义明确：同类型相邻参数（两个 `String`、两个 `Long`）传参逐位核对形参声明，不凭位置臆对；实参用具名语义变量或具名常量，不以裸字面量或含糊变量（`data`、`flag`、`temp`、`str` 一类）传参。
 - 命名按英文习惯表达语义，不做中文大白话直译：先定语义再选词，不以中文语序拼英文；布尔判断用 is/has/can + 形容词（如 `isNormal`），不写 `judgeIfNormal`、`checkIsNormal` 这类逐字翻译。
@@ -125,6 +127,7 @@ shop-common/
 - 约定统一的错误编码、HTTP 状态、参数校验和 requestId/traceId。
 - 使用 Bean Validation（如 `@Valid`/`@Validated`）做入口校验，基础校验一律约束注解声明，且每个注解必须声明 `messageKey`（格式 `validation.{entity}.{field}.{constraint}`，禁 `param.invalid` 一类笼统键）引用语言资源，不手写等价判断，Service 不重复基础校验；业务规则同时在 Service 层确认，避免直接相信入参。
 - 生产错误仅返回错误码、message 与 requestId，不返回堆栈；错误经全局异常处理器统一记录，不制造日志风暴。
+- 日志纪律：级别判据——`ERROR` 需要人介入的失败（带堆栈与关键上下文）、`WARN` 可自动恢复或降级的异常路径、`INFO` 业务关键动作与外部调用出入、`DEBUG` 诊断细节（生产默认关闭）；`traceId` 与 `requestId` 经 MDC 写入并在日志格式中统一输出，入口（HTTP 过滤器、MQ 消费、定时任务）负责写入、异步子任务负责复制上下文，日志行不手工拼接这两键；日志文案一律英文（同 spring-guide「国际化」工程文案边界），统一 SLF4J 占位符，无敏感信息。
 - API 改动考虑兼容老客户端、分页约定、幂等请求、限流与鉴权权限边界。
 - 区分 HTTP 状态、平台包络码和内层业务码；HTTP 200 不保证业务成功。确认码的字符串/数值类型和真实响应结构，不凭字段名推断契约。
 - 每个独立业务失败场景对应唯一错误码枚举常量，一个 code 唯一映射一个业务语义；不复用既有错误码扩展语义，新增失败场景同步新增枚举。常量名与语义必须落到具体失败场景（`ORDER_NOT_FOUND`、`INSUFFICIENT_STOCK` 一类），`OPERATION_FAILED`、`REQUEST_FAILED`、`BIZ_ERROR` 一类不指向具体场景的笼统常量禁止——它们天然一码多场景，直接违反唯一映射；系统级兜底由 `-common` 的公共枚举承担（`COMMON_INTERNAL_ERROR` 语义即「未捕获异常」），业务枚举内不自造同类兜底。前端按 code 分支，前后端语义严格对齐。
@@ -133,7 +136,7 @@ shop-common/
 - `code` 为字符串契约标识：等于枚举常量名，常量名以模块语义前缀开头（如 `ORDER_NOT_FOUND`、`USER_NOT_FOUND`），全集唯一；唯一性与「`code` 等于常量名」由单元测试扫描全部错误码枚举校验，不设人工维护的号段分配表，不以数字作 `code`。
 - `messageKey` 不作为枚举存储字段，由 `ErrorCode` 接口按固定规则派生：`error.` + `code`（如 `error.ORDER_NOT_FOUND`）；派生规则一处实现，文案键双语同批补齐按 spring-guide「国际化」完整性条款纳入项目检查。
 - 业务失败统一抛 `ServiceException`（`RuntimeException` 子类，落 `-common` 模块）：构造只接受 `ErrorCode` 与占位符 args，args 只装数据值（名称、单号、数量一类，同 spring-guide「国际化」持久化形态口径）；不提供裸文案构造——文案在输出时刻按 locale 渲染，异常携带成品文案即绕过国际化。绝大部分异常即 `ServiceException`：业务代码不自建异常继承树（不定义 `XxxException` 家族），框架与第三方库自身异常原样抛出、由全局异常处理器兜底；需要携带业务语义时一律包装为 `ServiceException(ErrorCode, args)` 再抛。业务失败断言经 `Asserts` 表达，不手写 `throw new ServiceException(...)`：`isTrue(condition, code, args...)` 业务条件断言，`notNull(obj, code, args...)` 与 `notEmpty(collection, code, args...)` 存在性断言且返回原值供直接赋值（`User user = Asserts.notNull(repository.findById(id).orElse(null), UserErrorCodeEnum.USER_NOT_FOUND, id)`）；不提供字符串基础校验断言——必填、格式属入口 Bean Validation，Service 不重复；新增断言方法按同一签名规约扩展（条件在前、`ErrorCode` 与 args 在后，失败即抛 `ServiceException(code, args)`），不适用断言形态的复杂失败才直接 `throw`。
-- RESTful 动词语义清晰：查询 GET、新增 POST、更新 PUT、删除 DELETE，路由声明绑定具体 HTTP 方法；URL 小写名词复数、不含动词，可带版本前缀（`/api/v1/users`）。存量路由不批量改写，新端点按本条执行；确需偏离时显式记录。
+- RESTful 动词语义清晰：查询 GET、新增 POST、更新 PUT、删除 DELETE，路由声明绑定具体 HTTP 方法；URL 小写名词复数、不含动词，可带版本前缀（`/api/v1/users`）。CRUD 五件套端点形态固定：`GET /users` 列表、`GET /users/{id}` 详情、`POST /users` 新增、`PUT /users/{id}` 更新、`DELETE /users/{id}` 删除，Controller 方法名即该动词（`list`/`get`/`create`/`update`/`delete`），Service 方法名按查询动词分级条款；非 CRUD 动作（重置密码、导出等）用 POST 加动词子路径（`POST /users/{id}/reset-password`），方法名即动作。存量路由不批量改写，新端点按本条执行；确需偏离时显式记录。
 - 手机号、证件号等隐私数据在响应载体（Response/Row）层脱敏后返回，不暴露原始敏感数据。
 
 ## 角色与权限
@@ -203,6 +206,7 @@ shop-common/
 - 主键策略（如雪花 ID）由项目/采用方统一后不混用其他方案；新项目未确立时先与团队确认，不擅自定方案。
 - 列表查询必须分页，不执行无边界全量查询；SQL 参数一律预编译占位符，不拼接。
 - 数据访问只经 Repository 接口承载：禁用 `JdbcTemplate` 与 `Connection` 层 `executeQuery`/`executeUpdate` 一类裸 JDBC 通道，SQL 与查询声明收口在 Repository（派生方法名或 `@Query`），Service 只消费接口方法；需要会话级控制（flush/clear、批量分段）时封装为 Repository 自定义实现，`EntityManager` 不出现在 Service 与 Controller。
+- 数据库对象命名公式：索引 `idx_{表}_{列}`（多列下划线连列）、唯一约束 `uk_{表}_{列}`、外键 `fk_{表}_{引用表}`、检查约束 `ck_{表}_{语义}`；Flyway 脚本描述段用 `动词_对象` 英文 snake_case（如 `V23__add_order_status_index.sql`）。
 
 ## 缓存与 Redis
 
