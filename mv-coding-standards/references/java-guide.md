@@ -86,7 +86,7 @@ shop-common/
 - 载体命名 `${Action}${Entity}Request`/`${Action}${Entity}Response`，按端点成对出现（`CreateUserRequest`/`CreateUserResponse`、`ListUserRequest`/`ListUserResponse`、`GetUserRequest`/`GetUserResponse`）；裸 `UserRequest`/`UserResponse`（顶层实体名 + 后缀）禁止——名字须能回答「服务于哪个行为」。Model/DTO/VO/View 一律不作载体后缀，裸 `XxxRow`（实体名 + Row、不带动作）同样禁止；方向与行为由 Action 前缀加 Request/Response 后缀表达，既有项目沿用旧后缀的按「用户明确需求 → 本规范」偏离链记录理由；不用 `UpdatingXxx`/`UpdatedXxx` 一类时态对命名。异步消息体同族：`${Entity}${Event}Message`（`OrderCreatedMessage`、`UserSyncMessage` 一类），同为强类型契约载体，落 `message/` 目录。
 - Request 与 Response 必须是对象，不作裸 List/Map 进出：单对象响应用字段承载（`GetUserResponse` 内 `user` 字段），批量入参同样以字段承载（`DeleteUsersRequest` 内 `ids` 字段）；列表端点响应载体为固定分页结构 `Page<...Row>`（见下方分页条款）；形态相同的端点可复用同一载体类。
 - 分页机制分层各归其位：分页入参在各 `ListXxxRequest` 内平铺声明并实现固定接口 `PageQuery`（落 `-common` `web/` 包，`page()`/`size()`/`sort()` 三个访问器由接口钉死，字段名漂移即编译失败；不用基类继承——record 不可继承，接口即固定契约；不嵌套分页对象）；默认 `page` 为 1、`size` 为 20（常量钉在 `PageQuery`，缺省值在载体 compact constructor 归一），`size` 上限按项目契约以约束注解声明，`sort` 为 `字段,方向` 格式字符串（如 `createdAt,desc`）；列表查询必须有稳定默认排序（兜底 `created_at,id`），`sort` 只调整顺序不替代稳定性——无稳定排序的分页在不同页之间会重复或丢行；入口可用 `@PageableDefault` 绑定。`Pageable`/`PageRequest` 与 Spring 的 `Page<T>` 止步 Service 内部——仓库返回的 `Page<T>` 在 Service 消费并转成本方分页结构，`PageImpl` 不出 Service（序列化形态随版本漂移、等价性只按 content 与 total 判定）。列表端点响应载体用固定分页结构 `Page<T>`（与 `Result` 同级的固定通用结构，落 `-common` `web/` 包，字段固定为 `rows`/`total`，行元素 `${Action}${Entity}Row`，包络 `data` 直接为 `Page<ListUserRow>`）；列表端点不另造 `ListXxxResponse` 类，其余端点仍按 `XxxRequest`/`XxxResponse` 成对。
-- 方法参数默认以 POJO 参数对象传递，散装形参上限两个——「签名过长」的判定线即第三个形参：第三个起必须封装参数对象（普通 POJO，命名承载业务语义，不进 API 契约——对外边界仍是 Request/Response 载体）；仅一至两个互不相关的简单标量可直接传参；带 `Object... args` 尾参的断言与工具签名不受此限。不含业务语义的万能词不作方法名（`deal`、`handleData`、`processData`、`manage`），判定标准：看名字与所在类说不出它处理什么、产出什么即换业务动词；非行业通用缩写不用；注释解释为何而非复述代码。
+- 方法参数默认以 POJO 参数对象传递，散装形参上限两个——「签名过长」的判定线即第三个形参：第三个起必须封装参数对象（普通 POJO，命名承载业务语义，不进 API 契约——对外边界仍是 Request/Response 载体）；仅一至两个互不相关的简单标量可直接传参；带 `Object... args` 尾参的断言与工具签名不受此限。不含业务语义的万能词不作方法名（`deal`、`handleData`、`processData`、`manage`），判定标准：看名字与所在类说不出它处理什么、产出什么即换业务动词；非行业通用缩写不用。
 - 调用点实参与形参对应、实参语义明确：同类型相邻参数（两个 `String`、两个 `Long`）传参逐位核对形参声明，不凭位置臆对；实参用具名语义变量或具名常量，不以裸字面量或含糊变量（`data`、`flag`、`temp`、`str` 一类）传参。
 - 命名按英文习惯表达语义，不做中文大白话直译：先定语义再选词，不以中文语序拼英文；布尔判断用 is/has/can + 形容词（如 `isNormal`），不写 `judgeIfNormal`、`checkIsNormal` 这类逐字翻译。
 - 实现需求时禁止 import 未使用的类；新产生的多余 import、代码块与类一律删除，不依赖 IDE 自动清理兜底；存量冗余按最小变更原则不扩散、不随本次变更重写。
@@ -109,10 +109,10 @@ shop-common/
 ## 常量、控制语句与注释
 
 - 不散落魔法值；字面量收敛为具名常量并按功能归类，不维护单一巨型 Constants 杂糅类。可变状态取值优先用枚举承载。`long` 赋值用大写 `L`。
-- if/for/while/switch 即使单行也加花括号；switch 必须有 default，case 以 break/return 结束或显式注释 fall-through。
+- if/for/while/switch 即使单行也加花括号；switch case 一律以 break/return 结束，不允许 fall-through。
 - 嵌套超过 3 层用卫语句（early return）、策略或状态模式重构；少用取反逻辑；`Boolean` 对象用于条件前注意 null 语义（仅 getXxx/isXxx 场景可直接判断）。
 - 覆盖 `equals` 必须同时覆盖 `hashCode`；浮点数等值判断用 `BigDecimal` 或精度阈值，不用 `==`。
-- 注释一律英文：注释面向所有读代码的人，不参与 i18n；类、类属性、类方法用 Javadoc 说明功能、参数、返回值与异常，枚举每个元素注释含义；注释解释"为什么"，不留废弃代码，历史追溯交给版本管理。
+- 代码零注释：命名、方法提炼与类型承担全部可读性——需要靠注释才能看懂的代码按「先改名、再提炼方法」重写，不写注释补位；Javadoc、行内注释、`//` 与 `/* */` 一律不出现，类签名、枚举元素与参数的含义全部由名字表达；注释掉的旧实现删除，历史追溯交给版本管理。
 
 ## 集合与并发
 
@@ -236,9 +236,9 @@ shop-common/
 
 变更交付前按任务及其直接影响范围逐项确认；与项目实际基线冲突时以项目为准。清单不要求未修改的代码追溯达标，兼容性导致未应用的条款说明原因；历史问题与本次新增问题分别报告：
 
-- [ ] 无魔法值，命名合规（角色后缀词表、查询动词分级），equals/hashCode 成对覆盖，Javadoc 完整
+- [ ] 无魔法值，命名合规（角色后缀词表、查询动词分级），equals/hashCode 成对覆盖
 - [ ] 本次变更按 [readability-refactoring.md](readability-refactoring.md) 修剪：结构信号逐条判定，修剪点与未修剪原因已记录
-- [ ] 无未使用的 import、无本次新增的多余代码块/类、无注释掉的旧实现
+- [ ] 无未使用的 import、无本次新增的多余代码块/类、无注释、无注释掉的旧实现
 - [ ] 集合与并发合规：toArray、Iterator 删除、entrySet、ThreadPoolExecutor 显式建池、ThreadLocal 用后 remove
 - [ ] 异常未用于流程控制，finally 无 return，无空 catch；日志 SLF4J 占位符，无敏感信息与 System.out
 - [ ] 分层单向依赖，无跨层调用与循环依赖；业务数据 POJO 化，无 Map/JsonNode 替代，无承载业务语义的内部类
