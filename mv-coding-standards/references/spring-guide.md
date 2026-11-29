@@ -4,7 +4,7 @@
 
 ## 事务
 
-- `@Transactional` 置于 Service 真实业务边界，明确事务的传播、隔离与 checked exception 回滚语义；业务方法抛 checked 异常且要求回滚事务时指定 `rollbackFor`（如 `rollbackFor = Exception.class`；Spring 默认仅回滚 `RuntimeException` 与 `Error`），不模板式声明。
+- `@Transactional` 置于 Service 真实业务边界，明确事务的传播、隔离与 checked exception 回滚语义；业务方法抛 checked 异常且要求回滚事务时指定 `rollbackFor`（如 `rollbackFor = Exception.class`；Spring 默认仅回滚 `RuntimeException` 与 `Error`），不模板式声明。查询型方法（list/get/export 一类只读场景）标 `@Transactional(readOnly = true)`——驱动层优化并防护误写；写方法不标 readOnly。
 - 理解 Spring 代理与自调用问题：同类内部调用不经代理，事务等注解不生效；不在长事务中执行远程 HTTP 请求或慢操作。
 
 ## Web 与校验
@@ -73,17 +73,17 @@ public CreateOrderResponse create(@Valid @RequestBody CreateOrderRequest request
 
 - 国际化是系统基本要求，不是可选项：任意系统最低支持双语——`zh-CN`（默认）与 `en-US`，从第一个对外接口起落地，不接受「先中文、后补英文」。
 - 工程文案不参与 i18n：代码注释与日志文案一律英文——注释面向读代码的人，日志面向统一检索、聚合与跨语言排障，都不按请求 locale 渲染；i18n 的对象是「出系统边界给人看」的文案（接口响应、页面、通知、导出），判据见下方生成方条款。
-- 请求语言解析：按 `Accept-Language`（或项目既定的 locale 载体）解析目标 locale，用户手动切换语言时以项目定义的覆盖载体（自定义 header 或参数）优先，解析失败回落 `zh-CN`；locale 一经解析，本次请求的全部用户可见输出（响应文案、错误 reason、导出与通知内容）使用同一语言，不混排。
+- 请求语言解析：按 `Accept-Language`（或项目既定的 locale 载体）解析目标 locale，用户手动切换语言时以项目定义的覆盖载体（自定义 header 或参数）优先，解析失败回落 `zh-CN`；locale 一经解析，本次请求的全部用户可见输出（响应文案、错误 message、导出与通知内容）使用同一语言，不混排。
 - 生成方判据：谁生成语义，谁负责翻译。前端界面文案由前端国际化；系统生成并在响应或载荷中输出的描述性文案（原因、备注、审批意见模板、通知、导出内容）由后端在生成时刻按目标 locale 输出译文，不以 messageKey 交前端二次翻译——这些文案会被持久化、异步消费或送出系统边界，生成时不翻译就没有可靠的翻译时机。
 - 持久化形态：可能入库的系统生成文案（原因、备注、审计描述）落库存语义结构而非译文——`messageKey` + args；`remark`、`description`、`reason` 一类描述字段由系统写入时必须存 messageKey + args，不以任何语种的成品文案入库，出库展示按请求 locale 渲染（见下方渲染时机条款）；args 只装数据值（名称、单号、数量）与枚举型子原因（子原因同样 key 化），用户自由输入的原文属于数据，原样直存，不作为 i18n 对象。
 - 渲染时机：库内存 key，出库必渲染——接口默认按请求 locale 渲染为译文返回（前端原样展示），导出、邮件、第三方推送在后端渲染成目标语言；项目声明需要客户端即时切换语言时，接口改返 `{key, args}` 由前端渲染。
 - key 生命周期：key 只增不改语义，废弃 key 的译文长期保留，保证历史数据始终可渲染；仅审计强需求场景（要求留存「当时呈现的原话」）额外增加生成时快照字段并标注其 locale。
-- 错误响应双层：`code` 是契约，前端可映射通用文案；系统判定的 `reason` 等描述由后端按 locale 给译文，前端原样展示。错误译文须可定位——说明哪个对象、什么错、怎么改，或同响应携带定位明细（字段级明细、requestId）；「参数异常」「操作失败」「请求失败」一类两样皆无的通用提示禁止。
+- 错误响应双层：`code` 是契约，前端可映射通用文案；系统判定的描述由后端按 locale 渲染为包络 `message`，前端原样展示。错误译文须可定位——说明哪个对象、什么错、怎么改，或同响应携带定位明细（字段级明细、requestId）；「参数异常」「操作失败」「请求失败」一类两样皆无的通用提示禁止。
 - 载体：语言资源一律 `messages_zh_CN.properties` / `messages_en_US.properties`，与代码同源同审同回滚，不用数据库表存语言资源——表内改文案绕过审查与回滚、缺 key 无法静态发现。文案变更主语是运营的活动类内容属于内容数据，走内容管理方案，不冒充语言资源。
 - 放置判据：语言资源由可运行 `-service` 模块持有——单入口一对，按域切每服务一对、只装本服务渲染的 key；`-common`、`-api`、`-entity` 等库模块不携带 properties 文件——跨 jar 同名 basename 只有一个生效、另一个静默丢失（缺 key 不报错），公共库聚合全域 key 亦构成所有权错位；公共骨架键（`COMMON_*` 一类）的文案随各服务文件维护，齐备性按完整性条款逐服务核对。key 命名空间全局统一：类别前缀打头（`error.`、`status.`），模块信息全 key 只出现一次，不随文件拆分分家。
 - 枚举与数据字典：枚举展示名是语言资源，走 key 化 properties（如 `status.order.pending`）随代码维护；数据字典表中运营维护的业务配置值属于数据，名称列需要多语言时用多语言列或关联语言资源，按内容管理处理，与「语言资源不进库」不冲突。
 - 格式化与时区：日期、数字、货币按目标 locale 格式化（`DateTimeFormatter`/`NumberFormat` with locale），不硬编码格式模板；时间戳存储一律 UTC 或带时区，展示按目标受众 locale 与项目声明的展示时区换算，不存本地化字符串。复数等语法形态用 `MessageFormat`/ICU 机制表达，不靠拼接句子实现单复数。
-- 完整性：新增 messageKey 必须双语文件同批补齐；错误码枚举关联的 messageKey 双语齐备纳入项目检查；前端文案硬编码可用 lint 规则（如 eslint-plugin-i18n 类）机器拦截，作为规范补充。
+- 完整性：新增 messageKey 必须双语文件同批补齐；错误码枚举关联的 messageKey 双语齐备纳入项目检查；前端文案硬编码可用 lint 规则（如 eslint-plugin-i18n 类）机器拦截，作为规范补充。运行期缺键不掩盖——`MessageSource` 不开启 `useCodeAsDefaultMessage`，缺键即抛异常由全局异常处理器兜底；构建期双语齐备检查是主防线，运行期 fail-fast 防漏网键带病进生产。
 
 ## 配置绑定与多环境
 
