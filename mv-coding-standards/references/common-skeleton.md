@@ -476,6 +476,15 @@ public record CreateUserResponse(Long id) {
 }
 ```
 
+Controller 显式返回 `Result`（自动包络装配机制禁止，判据见 spring-guide「Web 与校验」）：
+
+```java
+@PostMapping("/users")
+public Result<CreateUserResponse> create(@Valid @RequestBody CreateUserRequest request) {
+    return Result.ok(userService.create(request));
+}
+```
+
 ### 任务与异步
 
 `AbstractJob` 统一异常处理与失败标记（任务执行记录见 mv-design-standards integration-patterns 租约方案），入口写 MDC；触发 cron 值定义在配置文件，不进代码默认值：
