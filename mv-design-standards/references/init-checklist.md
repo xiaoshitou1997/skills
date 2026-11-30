@@ -7,7 +7,7 @@
 1. 聚合 POM：Maven + mvnw，模块按布局判据划分，版本对齐基线（Spring Boot 4.0.x、JDK 21）。
 2. 基础设施接线：按项目范围接入开发服务器公共 infra 的 PostgreSQL、Redis、RabbitMQ、RustFS 或 SFTPGo，申请项目专用资源及凭据；数据库使用 Flyway（`V1__init.sql`）。仅在业务允许且实现安全降级时，允许缓存、消息或文件依赖缺失启动，并明确受影响功能。
 3. 横切骨架：统一包络类 `Result`（code/message/data）与固定分页结构 `Page<T>`（rows/total）、分页入参接口 `PageQuery`（page/size/sort）、全局异常处理器（`GlobalExceptionHandler`）、错误码枚举包、双语资源文件（`messages_zh_CN`/`messages_en_US`）、SLF4J 日志配置、`@ConfigurationProperties` 配置类骨架。
-4. 安全骨架：RBAC 权限点模型与入口层校验机制（`@PreAuthorize` + `hasAuthority`）；认证方案按项目确认：多用户系统走 OIDC 联邦（IdP 选型是设计前置，完整形态判据见 mv-coding-standards），单管理员工具端 env 哈希 + 内存用户。
+4. 安全骨架按认证形态：多用户系统建 RBAC 权限点模型与入口层校验机制（`@PreAuthorize` + `hasAuthority`）；认证方案按项目确认：多用户系统走 OIDC 联邦（IdP 选型是设计前置，完整形态判据见 mv-coding-standards），单管理员工具端 env 哈希 + 内存用户（无用户表与权限点种子，形态见 mv-coding-standards spring-guide「认证配置」）。
 5. 健康探测：`management.endpoint.health.probes.enabled: true`，readiness/liveness 双探针。
 6. 交付文件：每个后端入口各自定义构建目标、配置、端口、探针与 `Dockerfile.delivery`（基线镜像、非 root 10001、EXPOSE 8080）；`.dockerignore` 排除 `.git`、`.env*`。
 7. 验收：逐入口以前台命令启动成功；各自 readiness 返回 UP；Flyway V1 应用成功；对应端的包络与探针冒烟请求通过，记录命令与结果。
@@ -16,7 +16,7 @@
 
 1. 以 shadcn-admin 为基线起步：Vite + React SPA + TypeScript strict + TanStack Router/Query/Table + Tailwind + shadcn/ui。
 2. 衍生清理：移除 faker 演示数据与示例 features、Clerk 认证层替换为项目认证（守卫结构保留）、删除不用的示例路由并清理路由树。
-3. 接入骨架：服务层封装（统一 base URL、包络解析、超时与取消）、双语文案骨架、错误码映射、RBAC 权限标识消费。
+3. 接入骨架：服务层封装（统一 base URL、包络解析、超时与取消）、双语文案骨架、错误码映射、RBAC 权限标识消费（多用户系统）。
 4. 验收：dev server 启动；已确认认证范围时验证对接后端的真实登录，已确认真实列表及权限范围时验证列表包络与权限点。未确认的认证或列表不构造业务功能；记录对应验收未执行及原因，不声称通过。
 
 ## 用户端网页
