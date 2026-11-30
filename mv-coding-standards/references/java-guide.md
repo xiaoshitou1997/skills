@@ -78,7 +78,7 @@ shop-common/
 
 单模块常见目录：`controller/`、`service/`、`repository/`、`entity/`、`request/`、`response/`、`message/`、`config/`、`handler/`。
 
-`-common` 包结构固定：`web/` 承载 `Result`、`Page`、`PageQuery`、`GlobalExceptionHandler`、脱敏注解 `@Sensitive` 与包络装配；`error/` 承载错误码契约三件（`ErrorCode`、`CommonErrorCodeEnum`、`ServiceException`）与业务断言工具 `Asserts`；`i18n/` 承载 locale 解析与 MessageSource 装配（`I18nConfig`）；`config/` 承载 `XxxProperties` 类型化配置骨架；`util/` 承载 Jackson 静态封装等纯工具，首个纯工具类出现时建，无工具类不建空目录。`-common` 的 Java 包根为 `{项目根包}.common`；其余模块同一映射：包根 = `{项目根包}.{模块语义名}`，模块语义名 = 模块名去掉项目前缀段、余段去连字符小写拼接（`shop-order-service` → `shop.orderservice`、`shop-user-api` → `shop.userapi`、`shop-order-entity` → `shop.orderentity`）；单模块常见目录（`controller/`、`service/`、`request/` 等）作为子包挂各自模块包根之下。启动类置于 `{项目根包}`（`-service` 模块内），默认组件扫描覆盖全部模块组件，不另配扫描路径。
+`-common` 包结构固定：`web/` 承载 `Result`、`Page`、`PageQuery`、`GlobalExceptionHandler`、脱敏注解 `@Sensitive` 与包络装配；`error/` 承载错误码契约三件（`ErrorCode`、`CommonErrorCodeEnum`、`ServiceException`）与业务断言工具 `Asserts`；`i18n/` 承载 locale 解析、MessageSource 装配（`I18nConfig`）与枚举展示契约（`Localizable`）；`config/` 承载 `XxxProperties` 类型化配置骨架；`util/` 承载 Jackson 静态封装等纯工具，首个纯工具类出现时建，无工具类不建空目录。`-common` 的 Java 包根为 `{项目根包}.common`；其余模块同一映射：包根 = `{项目根包}.{模块语义名}`，模块语义名 = 模块名去掉项目前缀段、余段去连字符小写拼接（`shop-order-service` → `shop.orderservice`、`shop-user-api` → `shop.userapi`、`shop-order-entity` → `shop.orderentity`）；单模块常见目录（`controller/`、`service/`、`request/` 等）作为子包挂各自模块包根之下。启动类置于 `{项目根包}`（`-service` 模块内），默认组件扫描覆盖全部模块组件，不另配扫描路径。
 
 ## 代码与命名
 
@@ -164,7 +164,7 @@ shop-common/
 - 实体中的状态、类型、角色、协议等枚举型字段用 Java 枚举承载，并全链路使用（存储、方法入参、返回值、查询条件、业务判断），不以 String 中转。
 - 数据库存储的枚举值必须用可读语义字面量（如 `STARTING`/`STOPPED`/`PAUSED`），禁止用数字（1/2/3 等）作为状态值；落库映射遵循所选持久层框架（JPA 见 [spring-guide.md](spring-guide.md)「JPA 数据访问」）的既定方案，同一项目不混用。
 - 值域封闭/开放判定与三种落库形态（枚举加 CHECK、版本化种子表、真表加真外键）按 mv-design-standards「关键规则」值域条款判定；本节定封闭值域在代码中的承载。封闭值域列带 CHECK 约束兜住封闭性，新增值随发版走 CHECK 迁移；只插数据行、无代码配合的「死值」不允许出现。封闭值域全链路标识用 code 不用自增 id：出入参、存储值、日志与对接报文一律携带 code；id 是存储实现细节（跨环境不可复现、重建即漂移），不进契约与日志。种子表以 code 作唯一键，暴露给运行时行真外键引用。
-- 枚举承载完整类型：属性挂构造字段（展示名走 i18n messageKey，不硬编码文案），行为挂枚举方法或常量级覆写；按值分支的 switch/if 散落在多个 Service 中是行为未归位信号，分支收敛到枚举本体。值域枚举统一实现公共展示接口 `I18nEnum`（`messageKey()` 访问器，落 `-common`），展示名键格式同 spring-guide「国际化」；枚举自身不存翻译值。
+- 枚举承载完整类型：属性挂构造字段（展示名走 i18n messageKey，不硬编码文案），行为挂枚举方法或常量级覆写；按值分支的 switch/if 散落在多个 Service 中是行为未归位信号，分支收敛到枚举本体。值域枚举统一实现公共展示接口 `Localizable`（能力接口用真实形容词命名，如 localize 的形容词形 localizable，不用拼接缩写造词；`Enum` 后缀留给具体枚举；`messageKey()` 访问器，落 `-common` 的 `i18n/` 包）。`messageKey()` 是派生不是存储：由接口按固定公式 `status.{枚举语义名}.{取值}` 派生——枚举语义名去 `Enum` 后缀转 kebab-case、与字典端点 URL 段同源，取值小写、下划线转连字符（`OrderStatusEnum.PENDING` → `status.order-status.pending`），派生规则一处实现；枚举自身不存键、不存翻译值。值域枚举只承载展示名一个 i18n 槽位，不扩展 `nameKey`/`labelKey`/`descriptionKey` 一类多文案位家族——需要更多可运营文案位的值域是运营内容，走数据字典表（spring-guide「枚举与数据字典」条款）。
 - 复杂流程策略化：行为需要依赖注入（Repository、RestClient 等容器 bean）或流程超出枚举方法承载时，升级为策略接口加每值一个 Handler/Adapter bean；枚举拿不到容器 bean，索引由 Spring 注入全部策略实现按 code 组装，枚举只作 key，不在枚举内持有 bean 或静态单例。新增封闭值 = 新枚举常量加新策略（如有）加 CHECK 迁移，一次发版完成。
 - 开放值域（真表承载）的取值与展示名经该值域的列表或字典接口按请求 locale 返回，供给形态与实体 list 接口一致；前端消费约束见 [frontend-guide.md](frontend-guide.md)「数据获取与服务层」。
 - 前端需要枚举取值全集的场景（筛选、下拉等）提供枚举字典端点，URL 形态固定 `GET /api/v1/dicts/{枚举名}`（如 `/api/v1/dicts/order-status`），响应为 `[{value, label}]` 列表且 label 已按请求 locale 渲染（展示名渲染见 [spring-guide.md](spring-guide.md) 国际化条款）；取值全集以该端点为唯一来源，不在多个接口各自重复定义。
