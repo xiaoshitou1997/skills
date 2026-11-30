@@ -1,0 +1,548 @@
+# 通用骨架目录（字面定义）
+
+本文件是骨架类的**字面定义**——不是判据描述，是逐字可拷贝的代码。项目初始化按本文件照抄，仅替换包根与业务语义；行为判据（何时用、如何扩展）见 [java-guide.md](java-guide.md) 与 [spring-guide.md](spring-guide.md) 对应条款。骨架统一形态：值载体与包络用 `record`，需继承的基类与异常用 `class`，枚举与契约接口按节。代码零注释，语义由命名承担；示例包根为 `shop`，import 按需补齐。
+
+## error/
+
+包 `shop.common.error`：
+
+```java
+public interface Localizable {
+    String localeKey();
+}
+```
+
+```java
+public interface ErrorCode extends Localizable {
+    HttpStatus status();
+    int code();
+
+    @Override
+    default String localeKey() {
+        return LocaleKeys.baseKey("error", (Enum<?>) this);
+    }
+
+    default String message() {
+        return localeKey() + ".message";
+    }
+}
+```
+
+```java
+public enum CommonErrorCodeEnum implements ErrorCode {
+    COMMON_INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, 100001),
+    COMMON_PARAM_INVALID(HttpStatus.BAD_REQUEST, 100002),
+    COMMON_UNAUTHORIZED(HttpStatus.UNAUTHORIZED, 100003),
+    COMMON_SESSION_EXPIRED(HttpStatus.UNAUTHORIZED, 100004),
+    COMMON_LOGIN_FAILED(HttpStatus.UNAUTHORIZED, 100005),
+    COMMON_FORBIDDEN(HttpStatus.FORBIDDEN, 100006),
+    COMMON_NOT_FOUND(HttpStatus.NOT_FOUND, 100007),
+    COMMON_METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, 100008),
+    COMMON_UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, 100009),
+    COMMON_TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, 100010),
+    COMMON_SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, 100011);
+
+    private final HttpStatus status;
+    private final int code;
+
+    CommonErrorCodeEnum(HttpStatus status, int code) {
+        this.status = status;
+        this.code = code;
+    }
+
+    @Override
+    public HttpStatus status() {
+        return status;
+    }
+
+    @Override
+    public int code() {
+        return code;
+    }
+}
+```
+
+```java
+public class ServiceException extends RuntimeException {
+    private final ErrorCode errorCode;
+    private final Object[] args;
+
+    public ServiceException(ErrorCode errorCode, Object... args) {
+        super(errorCode.message());
+        this.errorCode = errorCode;
+        this.args = args.clone();
+    }
+
+    public ErrorCode errorCode() {
+        return errorCode;
+    }
+
+    public Object[] args() {
+        return args.clone();
+    }
+}
+```
+
+```java
+public final class Asserts {
+
+    private Asserts() {
+    }
+
+    public static void isTrue(boolean condition, ErrorCode errorCode, Object... args) {
+        if (!condition) {
+            throw new ServiceException(errorCode, args);
+        }
+    }
+
+    public static <T> T notNull(T value, ErrorCode errorCode, Object... args) {
+        if (value == null) {
+            throw new ServiceException(errorCode, args);
+        }
+        return value;
+    }
+
+    public static <T> Collection<T> notEmpty(Collection<T> collection, ErrorCode errorCode, Object... args) {
+        if (collection == null || collection.isEmpty()) {
+            throw new ServiceException(errorCode, args);
+        }
+        return collection;
+    }
+}
+```
+
+## i18n/
+
+包 `shop.common.i18n`。`LocaleKeys.baseKey` 是键基座派生的唯一实现点：类别前缀由各家族接口给出，语义名去 `ErrorCodeEnum`/`Enum` 家族后缀，取值小写转 kebab 并剥去与语义名重复的前缀段。
+
+```java
+public final class LocaleKeys {
+
+    private LocaleKeys() {
+    }
+
+    public static String baseKey(String category, Enum<?> value) {
+        String className = value.getDeclaringClass().getSimpleName();
+        String semantic = className.endsWith("ErrorCodeEnum")
+            ? className.substring(0, className.length() - "ErrorCodeEnum".length())
+            : className.substring(0, className.length() - "Enum".length());
+        String semanticKey = toKebab(semantic);
+        String itemKey = toKebab(value.name());
+        String tail = itemKey.startsWith(semanticKey + "-")
+            ? itemKey.substring(semanticKey.length() + 1)
+            : itemKey;
+        return category + "." + semanticKey + "." + tail;
+    }
+
+    private static String toKebab(String value) {
+        return value.replace('_', '-').toLowerCase(Locale.ROOT);
+    }
+}
+```
+
+```java
+@Configuration
+public class I18nConfig {
+
+    @Bean
+    public LocaleResolver localeResolver() {
+        AcceptHeaderLocaleResolver resolver = new AcceptHeaderLocaleResolver();
+        resolver.setDefaultLocale(Locale.SIMPLIFIED_CHINESE);
+        resolver.setSupportedLocales(List.of(Locale.SIMPLIFIED_CHINESE, Locale.forLanguageTag("en-US")));
+        return resolver;
+    }
+
+    @Bean
+    public MessageSource messageSource() {
+        ResourceBundleMessageSource messageSource = new ResourceBundleMessageSource();
+        messageSource.setBasenames("messages");
+        messageSource.setDefaultEncoding("UTF-8");
+        messageSource.setUseCodeAsDefaultMessage(false);
+        return messageSource;
+    }
+
+    @Bean
+    public LocalValidatorFactoryBean validator(MessageSource messageSource) {
+        LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
+        validator.setValidationMessageSource(messageSource);
+        return validator;
+    }
+}
+```
+
+## web/
+
+包 `shop.common.web`：
+
+```java
+public record Result<T>(int code, String message, T data) {
+
+    public static final int SUCCESS_CODE = 100000;
+    public static final String SUCCESS_MESSAGE = "OK";
+
+    public static <T> Result<T> ok(T data) {
+        return new Result<>(SUCCESS_CODE, SUCCESS_MESSAGE, data);
+    }
+
+    public static <T> Result<T> fail(ErrorCode errorCode, String message) {
+        return new Result<>(errorCode.code(), message, null);
+    }
+}
+```
+
+```java
+public record Page<T>(List<T> rows, long total) {
+
+    public Page {
+        rows = rows == null ? List.of() : List.copyOf(rows);
+    }
+
+    public static <T> Page<T> empty() {
+        return new Page<>(List.of(), 0);
+    }
+}
+```
+
+```java
+public interface PageQuery {
+    int DEFAULT_PAGE = 1;
+    int DEFAULT_SIZE = 20;
+    int MAX_SIZE = 200;
+
+    Integer page();
+
+    Integer size();
+
+    String sort();
+}
+```
+
+```java
+public record ValidationError(String field, String message) {
+}
+```
+
+```java
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    private final MessageSource messageSource;
+
+    public GlobalExceptionHandler(MessageSource messageSource) {
+        this.messageSource = messageSource;
+    }
+
+    @ExceptionHandler(ServiceException.class)
+    public Result<Void> handleServiceException(ServiceException e) {
+        return render(e.errorCode(), e.args());
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public Result<List<ValidationError>> handleValidation(MethodArgumentNotValidException e) {
+        Locale locale = LocaleContextHolder.getLocale();
+        List<ValidationError> errors = e.getBindingResult().getFieldErrors().stream()
+            .map(fe -> new ValidationError(fe.getField(), messageSource.getMessage(fe, locale)))
+            .toList();
+        return new Result<>(CommonErrorCodeEnum.COMMON_PARAM_INVALID.code(),
+            messageSource.getMessage(CommonErrorCodeEnum.COMMON_PARAM_INVALID.message(), null, locale), errors);
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public Result<Void> handleNotFound(NoResourceFoundException e) {
+        return render(CommonErrorCodeEnum.COMMON_NOT_FOUND);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public Result<Void> handleMethodNotAllowed(HttpRequestMethodNotSupportedException e) {
+        return render(CommonErrorCodeEnum.COMMON_METHOD_NOT_ALLOWED);
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public Result<Void> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException e) {
+        return render(CommonErrorCodeEnum.COMMON_UNSUPPORTED_MEDIA_TYPE);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public Result<Void> handleUnexpected(Exception e) {
+        log.error("unhandled exception", e);
+        return render(CommonErrorCodeEnum.COMMON_INTERNAL_ERROR);
+    }
+
+    private Result<Void> render(ErrorCode errorCode, Object... args) {
+        Locale locale = LocaleContextHolder.getLocale();
+        return Result.fail(errorCode, messageSource.getMessage(errorCode.message(), args, locale));
+    }
+}
+```
+
+脱敏注解与序列化器，掩码格式按 java-guide 脱敏条款：
+
+```java
+@JacksonAnnotationsInside
+@JsonSerialize(using = SensitiveSerializer.class)
+@Retention(RetentionPolicy.RUNTIME)
+@Target({ElementType.FIELD, ElementType.METHOD, ElementType.RECORD_COMPONENT})
+public @interface Sensitive {
+    SensitiveType value();
+}
+```
+
+```java
+public enum SensitiveType {
+    PHONE, ID_CARD, NAME, EMAIL, BANK_CARD
+}
+```
+
+```java
+public class SensitiveSerializer extends JsonSerializer<String> implements ContextualSerializer {
+
+    private SensitiveType type;
+
+    public SensitiveSerializer() {
+    }
+
+    private SensitiveSerializer(SensitiveType type) {
+        this.type = type;
+    }
+
+    @Override
+    public JsonSerializer<?> createContextual(SerializerProvider provider, BeanProperty property) {
+        if (property == null) {
+            return this;
+        }
+        Sensitive sensitive = property.getAnnotation(Sensitive.class);
+        return sensitive == null ? this : new SensitiveSerializer(sensitive.value());
+    }
+
+    @Override
+    public void serialize(String value, JsonGenerator generator, SerializerProvider provider) throws IOException {
+        generator.writeString(mask(value, type));
+    }
+
+    private static String mask(String value, SensitiveType type) {
+        if (value == null || value.length() <= 4) {
+            return value;
+        }
+        return switch (type) {
+            case PHONE -> value.substring(0, 3) + "****" + value.substring(value.length() - 4);
+            case ID_CARD -> value.substring(0, 6) + "****" + value.substring(value.length() - 4);
+            case NAME -> value.charAt(0) + "****";
+            case EMAIL -> value.charAt(0) + "***" + value.substring(value.indexOf('@'));
+            case BANK_CARD -> "****" + value.substring(value.length() - 4);
+        };
+    }
+}
+```
+
+## config/
+
+包 `shop.common.config`。属性载体用 record + `@ConfigurationProperties`，启用经 `@ConfigurationPropertiesScan`，key kebab-case（判据见 spring-guide「配置绑定与多环境」）：
+
+```java
+@ConfigurationProperties(prefix = "app.mail")
+public record MailProperties(String host, int port) {
+}
+```
+
+## entity/
+
+`BaseEntity` 落实体所在模块（`-entity` 模块包根如 `shop.orderentity`）：审计四字段加逻辑删除标记，时间戳 `Instant`（UTC 口径），操作人经 `AuditorAware<Long>` 从安全上下文解析（认证形态见 spring-guide「认证配置」，配置类加 `@EnableJpaAuditing`）；`@SQLRestriction` 由基类下发给继承实体，`@SQLDelete` 携带表名、按实体逐个声明。
+
+```java
+@MappedSuperclass
+@EntityListeners(AuditingEntityListener.class)
+@SQLRestriction("deleted = false")
+public abstract class BaseEntity {
+
+    @CreatedBy
+    @Column(name = "created_by", nullable = false, updatable = false)
+    private Long createdBy;
+
+    @CreatedDate
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @LastModifiedBy
+    @Column(name = "updated_by")
+    private Long updatedBy;
+
+    @LastModifiedDate
+    @Column(name = "updated_at")
+    private Instant updatedAt;
+
+    @Column(name = "deleted", nullable = false)
+    private boolean deleted = false;
+
+    public Long createdBy() {
+        return createdBy;
+    }
+
+    public Instant createdAt() {
+        return createdAt;
+    }
+
+    public Long updatedBy() {
+        return updatedBy;
+    }
+
+    public Instant updatedAt() {
+        return updatedAt;
+    }
+
+    public boolean deleted() {
+        return deleted;
+    }
+}
+```
+
+## 范式
+
+### 错误码枚举（业务域）
+
+域号从域分配表取（示例 `102` 为订单域），语义名去 `ErrorCodeEnum` 家族后缀：
+
+```java
+public enum OrderErrorCodeEnum implements ErrorCode {
+    ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, 102001),
+    INSUFFICIENT_STOCK(HttpStatus.CONFLICT, 102002);
+
+    private final HttpStatus status;
+    private final int code;
+
+    OrderErrorCodeEnum(HttpStatus status, int code) {
+        this.status = status;
+        this.code = code;
+    }
+
+    @Override
+    public HttpStatus status() {
+        return status;
+    }
+
+    @Override
+    public int code() {
+        return code;
+    }
+}
+```
+
+### 值域枚举与文案枚举
+
+```java
+public enum OrderStatusEnum implements Localizable {
+    PENDING, PAID, SHIPPED, CLOSED;
+
+    @Override
+    public String localeKey() {
+        return LocaleKeys.baseKey("status", this);
+    }
+}
+```
+
+```java
+public enum AuditMessageEnum implements Localizable {
+    ORDER_CLOSED_BY_SYSTEM;
+
+    @Override
+    public String localeKey() {
+        return LocaleKeys.baseKey("text", this);
+    }
+}
+```
+
+### 载体范式
+
+分页入参平铺 + 实现 `PageQuery`，缺省值在 compact constructor 归一，校验键格式 `validation.{载体}.{字段}.{约束}`：
+
+```java
+public record ListUserRequest(
+    @Size(max = 64, message = "{validation.listUser.username.size}") String username,
+    @Min(value = 1, message = "{validation.listUser.page.min}") Integer page,
+    @Max(value = PageQuery.MAX_SIZE, message = "{validation.listUser.size.max}") Integer size,
+    String sort
+) implements PageQuery {
+
+    public ListUserRequest {
+        page = page == null ? PageQuery.DEFAULT_PAGE : page;
+        size = size == null ? PageQuery.DEFAULT_SIZE : size;
+    }
+}
+```
+
+```java
+public record CreateUserResponse(Long id) {
+}
+```
+
+### 任务与异步
+
+`AbstractJob` 统一异常处理与失败标记（任务执行记录见 mv-design-standards integration-patterns 租约方案），入口写 MDC；触发 cron 值定义在配置文件，不进代码默认值：
+
+```java
+public abstract class AbstractJob {
+
+    private static final Logger log = LoggerFactory.getLogger(AbstractJob.class);
+
+    public void run() {
+        MDC.put("requestId", UUID.randomUUID().toString());
+        try {
+            doRun();
+        } catch (Exception e) {
+            log.error("job failed: {}", getClass().getSimpleName(), e);
+            markFailure(e);
+        } finally {
+            MDC.remove("requestId");
+        }
+    }
+
+    protected abstract void doRun();
+
+    protected abstract void markFailure(Exception e);
+}
+```
+
+```java
+public class OrderTimeoutJob extends AbstractJob {
+
+    private final OrderService orderService;
+    private final JobRunService jobRunService;
+
+    public OrderTimeoutJob(OrderService orderService, JobRunService jobRunService) {
+        this.orderService = orderService;
+        this.jobRunService = jobRunService;
+    }
+
+    @Scheduled(cron = "${app.jobs.order-timeout.cron}")
+    public void scheduledRun() {
+        run();
+    }
+
+    @Override
+    protected void doRun() {
+        orderService.closeTimedOutOrders();
+    }
+
+    @Override
+    protected void markFailure(Exception e) {
+        jobRunService.markFailed("order-timeout", e);
+    }
+}
+```
+
+`@Async` 指定专用命名执行器，`ThreadPoolExecutor` 显式参数建池（判据见 java-guide「集合与并发」）：
+
+```java
+@Configuration
+@EnableAsync
+public class AsyncConfig {
+
+    @Bean("orderImportExecutor")
+    public ThreadPoolExecutor orderImportExecutor() {
+        return new ThreadPoolExecutor(2, 4, 60, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(100),
+            new ThreadPoolExecutor.CallerRunsPolicy());
+    }
+}
+```
