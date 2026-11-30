@@ -208,7 +208,7 @@ public record Page<T>(List<T> rows, long total) {
 public interface PageQuery {
     int DEFAULT_PAGE = 1;
     int DEFAULT_SIZE = 20;
-    int MAX_SIZE = 200;
+    int MAX_SIZE = 100;
 
     Integer page();
 
@@ -556,7 +556,7 @@ public class OrderTimeoutJob extends AbstractJob {
 }
 ```
 
-`@Async` 指定专用命名执行器，`ThreadPoolExecutor` 显式参数建池（判据见 java-guide「集合与并发」）：
+`@Async` 指定专用命名执行器，`ThreadPoolExecutor` 显式参数建池（判据见 java-guide「集合与并发」）；下方示例参数仅为形态示意——池核心数、最大数与队列容量按实际负载确定后替换（同 spring-guide「Web 与校验」示例值句式）：
 
 ```java
 @Configuration
