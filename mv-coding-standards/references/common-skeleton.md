@@ -472,6 +472,29 @@ public record OrderCreatedMessage(UUID eventId, Instant occurredAt, Long orderId
 }
 ```
 
+变体配置（type 切换、字段异构）用 `sealed interface` 变族 + 每变体 `record`，统一载体装 `(type, 变族接口)`；`Map` 只出现在解析与存储的直通瞬间（判据见 java-guide「API 与错误」变体配置条款）：
+
+```java
+public sealed interface ChannelConfig permits SmsConfig, OssConfig {
+}
+
+public record SmsConfig(String provider, String templateId, String signName) implements ChannelConfig {
+}
+
+public record OssConfig(String endpoint, String bucket, String accessKey) implements ChannelConfig {
+}
+
+public record ChannelSetting(String type, ChannelConfig config) {
+}
+```
+
+开放键值参数集（键集运行期定义、值类型统一）用显式泛型 `Map<K, V>` 装命名载体字段；值类型异构的 `Map<String, Object>` 是匿名结构体，违例：
+
+```java
+public record SmsNotification(String mobile, String templateId, Map<String, String> params) {
+}
+```
+
 ### 任务与异步
 
 `AbstractJob` 统一异常处理与失败标记（任务执行记录见 mv-design-standards integration-patterns 租约方案），入口写 MDC；触发 cron 值定义在配置文件，不进代码默认值：
