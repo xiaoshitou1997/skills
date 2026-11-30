@@ -113,7 +113,7 @@ public final class Asserts {
 
 ## i18n/
 
-包 `shop.common.i18n`。`LocaleKeys.baseKey` 是键基座派生的唯一实现点：类别前缀由各家族接口给出，语义名去 `ErrorCodeEnum`/`Enum` 家族后缀，取值小写转 kebab 并剥去与语义名重复的前缀段。
+包 `shop.common.i18n`。`LocaleKeys.baseKey` 是键基座派生的唯一实现点：类别前缀即机制——`dict.` 对应 `Localizable` 家族、`error.` 对应 `ErrorCode`（接口默认方法给出）；语义名去 `ErrorCodeEnum`/`Enum` 家族后缀，取值小写转 kebab 并剥去与语义名重复的前缀段。
 
 ```java
 public final class LocaleKeys {
@@ -414,10 +414,12 @@ public enum OrderStatusEnum implements Localizable {
 
     @Override
     public String localeKey() {
-        return LocaleKeys.baseKey("status", this);
+        return LocaleKeys.baseKey("dict", this);
     }
 }
 ```
+
+文案枚举（审计原因、通知、导出表头一类）同为 `Localizable`，落 `dict.` 家族：
 
 ```java
 public enum AuditMessageEnum implements Localizable {
@@ -425,7 +427,7 @@ public enum AuditMessageEnum implements Localizable {
 
     @Override
     public String localeKey() {
-        return LocaleKeys.baseKey("text", this);
+        return LocaleKeys.baseKey("dict", this);
     }
 }
 ```
