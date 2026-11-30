@@ -16,9 +16,11 @@
 - Service 层在真实事务边界检查跨字段关系、业务状态、资源归属及操作权限，不重复基础校验——必填、长度、格式、范围已在入口经 Bean Validation 完成，方法体内手写等价判断即违规；基础校验在各自入口触发（HTTP 经 `@Valid`，MQ 消费与内部方法调用经 `@Validated` 方法级约束或 `Validator` 显式执行）。从已认证安全上下文取得主体和租户，以服务端记录或可信配置确定价格、权限、状态等敏感事实，不以客户端提交值作最终依据。涉及并发的余额、库存、唯一性等不变量用数据库约束、条件更新或锁保证，不能只依赖先查后写。
 - 校验失败按项目契约返回可定位字段及稳定错误码，不进入业务写入、不泄露堆栈或敏感输入；记录字段名、错误码与 requestId，避免输出 Token 和完整请求体。第三方响应、MQ 消息与回调按各自协议验证来源及结构，并在执行副作用前检查业务约束；文件内容校验不能只依赖扩展名或客户端声明的 MIME。
 
-示例（数值仅演示；已引入 Jakarta Bean Validation 实现，Validator 经 `LocalValidatorFactoryBean` 接入 `MessageSource`，统一错误处理随项目统一包络与错误码骨架配置）：
+示例（数值仅演示；已引入 Jakarta Bean Validation 实现，Validator 经 `LocalValidatorFactoryBean` 接入 `MessageSource`，统一错误处理随项目统一包络与错误码骨架配置）。载体落 `request/` 与 `response/` 包，入口落 `controller/` 包：
 
 ```java
+package shop.orderservice.request;
+
 public record CreateOrderRequest(
     @NotNull(message = "{validation.order.productId.notNull}")
     @Positive(message = "{validation.order.productId.positive}")
@@ -35,20 +37,31 @@ public record CreateOrderRequest(
 public record OrderLine(
     @NotBlank(message = "{validation.orderLine.sku.notBlank}") @Size(max = 64, message = "{validation.orderLine.sku.size}") String sku
 ) {}
+```
+
+```java
+package shop.orderservice.response;
+
+public record CreateOrderResponse(Long orderId) {
+}
+```
+
+```java
+package shop.orderservice.controller;
 
 @PostMapping("/orders")
-public CreateOrderResponse create(@Valid @RequestBody CreateOrderRequest request) {
-    return orderService.create(request);
+public Result<CreateOrderResponse> create(@Valid @RequestBody CreateOrderRequest request) {
+    return Result.ok(orderService.create(request));
 }
 ```
 
 示例中的 `quantity` 与 `lines` 上限须替换为实际业务契约；Service 仍须确认商品可售、库存、服务端价格和主体是否有权操作。DTO 注解不会自动保护 MQ 消费、内部方法调用等其他入口，须在对应入口显式触发等价校验。
-- 用户可见文案统一维护在 `messages*.properties`，经 MessageSource 或 `ErrorCode` 关联的 messageKey 获取；国际化细则见下方「国际化」。
+- 用户可见文案统一维护在 `messages*.properties`，经 MessageSource 或错误文案键（`ErrorCode.message()`）获取；国际化细则见下方「国际化」。
 - 路由用绑定具体 HTTP 方法的注解（`@GetMapping`、`@PostMapping` 等），不用未指定方法的 `@RequestMapping`。
 - 响应按统一包络返回（基线类名 `Result`，`code`/`message`/`data`，项目既有包络连同类名优先）：成功路径 Controller 方法签名显式返回 `Result<XxxResponse>`（或 `Result<Void>`），以静态工厂 `Result.ok(data)` 装配，HTTP 状态固定 200，不手工构造 `ResponseEntity`；禁止 `ResponseBodyAdvice` 一类自动包络装配机制（`ResultEnvelopeAdvice` 类方案）——接口签名必须与真实响应结构一致，自动包装让 Controller 签名说谎，误导调用方、文档与联调；确需自定义响应头或流式输出的特殊场景按「用户明确需求 → 本规范」偏离链记录理由；业务失败以异常表达——`throw new ServiceException(...)`，由全局异常处理器统一映射为真实 HTTP 状态与包络错误结构。`Result` 定型：泛型 `Result<T>`，`code` 为 Integer——成功 `code` 固定 `100000`（通用域 100 的 000 号，成功也走六位错误码空间不留例外）、成功 `message` 固定 `"OK"`（无文案场景，不参与 i18n），静态工厂 `Result.ok(data)` 供 Controller 显式调用、`Result.fail(ErrorCode, String message)`（message 由全局异常处理器按 locale 渲染后传入）仅全局异常处理器调用；骨架字面定义见 [common-skeleton.md](common-skeleton.md)。
 - 错误码契约 Spring 定型：`ErrorCode` 继承 `Localizable` 获得 `localeKey()` 键基座（接口内按 `error.{枚举语义名}.{取值}` 派生），自声明成员 `HttpStatus status()`（类型 `org.springframework.http.HttpStatus`，不以 int/String 承载）、`int code()`（6 位数字：高三位业务域、低三位域内错误号，域分配表人工维护、与枚举常量名无派生关系，判据同 java-guide「API 与错误」三元分离条款）、`String message()`（默认方法组合 `localeKey()` + `.message` 为完整错误文案键，不参与构造函数，各枚举不存文案键）；各模块 `XxxErrorCodeEnum` 实现该接口，`-common` 模块提供 `CommonErrorCodeEnum` 承载无业务归属错误码，全集（常量、code、HTTP 状态与场景）以 java-guide「API 与错误」通用错误域目录为唯一全文源。
 - HTTP 状态取值一律用标准定义，不自定义：接口成员与 `ResponseEntity` 路径用 `org.springframework.http.HttpStatus` 枚举常量，过滤器等 servlet 层直写响应状态用 `jakarta.servlet.http.HttpServletResponse` 的 `SC_*` 常量；不另造状态数值、常量或枚举。
-- 全局异常处理器（类名 `GlobalExceptionHandler`，`@RestControllerAdvice`，落 `-common` 模块 `web/` 包）统一映射 `ServiceException`：HTTP 状态取 `status()`，包络 `code` 取 `code()`，`message` 按 `message()`（`localeKey()` 基座组合 `.message` 属性段的完整键）经 `MessageSource` 以请求 locale 渲染、占位符参数取异常携带的 args；未捕获的其余异常兜底映射 `COMMON_INTERNAL_ERROR`，响应不带堆栈。
+- 全局异常处理器（类名 `GlobalExceptionHandler`，`@RestControllerAdvice`，落 `-common` 模块 `web/` 包）统一映射 `ServiceException`：HTTP 状态取 `status()`，包络 `code` 取 `code()`，`message` 按 `message()`（`localeKey()` 基座组合 `.message` 属性段的完整键）经 `MessageSource` 以请求 locale 渲染、占位符参数取异常携带的 args；路由级异常显式映射——`NoResourceFoundException` 映射 `COMMON_NOT_FOUND`、`HttpRequestMethodNotSupportedException` 映射 `COMMON_METHOD_NOT_ALLOWED`、`HttpMediaTypeNotSupportedException` 映射 `COMMON_UNSUPPORTED_MEDIA_TYPE`；未捕获的其余异常兜底映射 `COMMON_INTERNAL_ERROR`，响应不带堆栈。
 - Bean Validation 入口校验失败（`MethodArgumentNotValidException` 一类）统一映射 `COMMON_PARAM_INVALID`，字段级明细以列表放包络 `data`（每项含字段名与按请求 locale 渲染的提示）；明细提示即约束 `messageKey` 的渲染结果，不在处理器逐字段拼成品句；校验失败必有字段明细，包络 message 与明细成对出现，不以通用提示替代明细。
 
 ## 认证配置
