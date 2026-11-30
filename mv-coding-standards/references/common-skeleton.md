@@ -348,9 +348,11 @@ public record MailProperties(String host, int port) {
 
 ## entity/
 
-`BaseEntity` 落实体所在模块（`-entity` 模块包根如 `shop.orderentity`）：审计四字段加逻辑删除标记，时间戳 `Instant`（UTC 口径），操作人经 `AuditorAware<Long>` 从安全上下文解析（认证形态见 spring-guide「认证配置」，配置类加 `@EnableJpaAuditing`）；`@SQLRestriction` 由基类下发给继承实体，`@SQLDelete` 携带表名、按实体逐个声明。
+`BaseEntity` 落实体所在模块（`-entity` 模块包根如 `shop.orderentity`）：审计四字段加逻辑删除标记，时间戳 `Instant`（UTC 口径），操作人经 `AuditorAware<Long>` 从安全上下文解析（认证形态见 spring-guide「认证配置」，配置类加 `@EnableJpaAuditing`）；`@SQLRestriction` 由基类下发给继承实体，`@SQLDelete` 携带表名、按实体逐个声明。访问器经 Lombok `@Getter`/`@Setter` 生成（Lombok 仅实体允许注解态，判据见 java-guide「代码与命名」）。
 
 ```java
+@Getter
+@Setter
 @MappedSuperclass
 @EntityListeners(AuditingEntityListener.class)
 @SQLRestriction("deleted = false")
@@ -374,26 +376,6 @@ public abstract class BaseEntity {
 
     @Column(name = "deleted", nullable = false)
     private boolean deleted = false;
-
-    public Long createdBy() {
-        return createdBy;
-    }
-
-    public Instant createdAt() {
-        return createdAt;
-    }
-
-    public Long updatedBy() {
-        return updatedBy;
-    }
-
-    public Instant updatedAt() {
-        return updatedAt;
-    }
-
-    public boolean deleted() {
-        return deleted;
-    }
 }
 ```
 
@@ -482,6 +464,13 @@ Controller 显式返回 `Result`（自动包络装配机制禁止，判据见 sp
 @PostMapping("/users")
 public Result<CreateUserResponse> create(@Valid @RequestBody CreateUserRequest request) {
     return Result.ok(userService.create(request));
+}
+```
+
+消息体 record + 公共信封（`eventId` 幂等键、`occurredAt`），业务字段跟随：
+
+```java
+public record OrderCreatedMessage(UUID eventId, Instant occurredAt, Long orderId) {
 }
 ```
 
