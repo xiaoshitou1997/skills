@@ -40,7 +40,8 @@ public enum CommonErrorCodeEnum implements ErrorCode {
     COMMON_METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, 100008),
     COMMON_UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, 100009),
     COMMON_TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, 100010),
-    COMMON_SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, 100011);
+    COMMON_SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, 100011),
+    COMMON_CONFLICT(HttpStatus.CONFLICT, 100012);
 
     private final HttpStatus status;
     private final int code;
@@ -262,6 +263,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public Result<Void> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException e) {
         return render(CommonErrorCodeEnum.COMMON_UNSUPPORTED_MEDIA_TYPE);
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public Result<Void> handleOptimisticLocking(OptimisticLockingFailureException e) {
+        return render(CommonErrorCodeEnum.COMMON_CONFLICT);
     }
 
     @ExceptionHandler(Exception.class)
