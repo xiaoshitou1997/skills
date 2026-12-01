@@ -5,7 +5,7 @@
 ## 后端
 
 1. 聚合 POM：Maven + mvnw，模块按布局判据划分，版本对齐基线（Spring Boot 4.0.x、JDK 21）。
-2. 基础设施接线：按项目范围接入开发服务器公共 infra 的 PostgreSQL、Redis、RabbitMQ、RustFS 或 SFTPGo，申请项目专用资源及凭据；数据库使用 Flyway（`V1__init.sql`）。仅在业务允许且实现安全降级时，允许缓存、消息或文件依赖缺失启动，并明确受影响功能。
+2. 依赖纳栈：基础设施依赖不跨项目共享，按项目范围把 PostgreSQL、Redis、RabbitMQ、RustFS 或 SFTPGo 纳入项目部署栈（一项目一 stack/ns，编排、healthcheck、凭据注入按 mv-delivery-standards 的 compose 条款）；数据库使用 Flyway（`V1__init.sql`）。
 3. 横切骨架：统一包络类 `Result`（code/message/data）与固定分页结构 `Page<T>`（rows/total）、分页入参接口 `PageQuery`（page/size/sort）、全局异常处理器（`GlobalExceptionHandler`）、错误码枚举包、双语资源文件（`messages_zh_CN`/`messages_en_US`）、SLF4J 日志配置、`@ConfigurationProperties` 配置类骨架。
 4. 安全骨架按认证形态：多用户系统建 RBAC 权限点模型与入口层校验机制（`@PreAuthorize` + `hasAuthority`）；认证方案按项目确认：多用户系统走 OIDC 联邦（IdP 选型是设计前置，完整形态判据见 mv-coding-standards），单管理员工具端 env 哈希 + 内存用户（无用户表与权限点种子，形态见 mv-coding-standards spring-guide「认证配置」）。
 5. 健康探测：`management.endpoint.health.probes.enabled: true`，readiness/liveness 双探针。
@@ -35,7 +35,7 @@
 
 ## 环境与交付配置
 
-1. 公共 infra 接入说明与 `.env.example`：按 repo-layout 的本机公共 infra 配置产物流程读取和维护已确认信息；env 样例只含占位值。
+1. 依赖连接说明与 `.env.example`：连接信息走项目 `.env`（未跟踪）；env 样例只含占位值。
 2. `.gitignore` 忽略 `.env*`、`node_modules`、构建产物目录，并以 `!.env.example` 放行不含真实密钥的样例；确认各模块样例可被 Git 跟踪、真实 env 文件仍被忽略。
 3. CI 样例入仓（见 repo-layout CI 条款）。
 4. 全端收尾：宿主前台直启逐端验证并记录证据。
@@ -43,7 +43,7 @@
 ## 项目 README
 
 1. 触发时机：各端与环境配置收尾后、初始化交付前生成 `README.md`；章节与顺序固定如下，内容全部取自已确认的选型、配置与布局产物，不虚构未确认信息。
-2. 八个固定章节（顺序即文档顺序）：`# {项目名}` 加一句话业务定位；`## 仓库布局`——模块清单表（模块名、包根、职责，按五名同串与布局判据产物）；`## 技术栈`——版本基线与 PostgreSQL/Redis/RabbitMQ 中间件清单（技术栈盘点结论）；`## 本地运行`——工具链版本、公共 infra 依赖、逐模块启动命令、readiness 探针 URL、Flyway 与初始管理员环境变量名（不含值）；`## 配置`——profile 清单、环境变量映射表（kebab-case → 大写转换，含连字符 key 的属性占位符特例）、Secret 注入来源指针；`## 测试`——测试命令与覆盖率基线；`## 文档索引`——PRD/HLD/LLD/ADR/API 文档位置表；`## 交付概要`——指向 mv-delivery-standards deployment-contract 的引用，不复制内容。
+2. 八个固定章节（顺序即文档顺序）：`# {项目名}` 加一句话业务定位；`## 仓库布局`——模块清单表（模块名、包根、职责，按五名同串与布局判据产物）；`## 技术栈`——版本基线与 PostgreSQL/Redis/RabbitMQ 中间件清单（技术栈盘点结论）；`## 本地运行`——工具链版本、依赖栈启动命令、逐模块启动命令、readiness 探针 URL、Flyway 与初始管理员环境变量名（不含值）；`## 配置`——profile 清单、环境变量映射表（kebab-case → 大写转换，含连字符 key 的属性占位符特例）、Secret 注入来源指针；`## 测试`——测试命令与覆盖率基线；`## 文档索引`——PRD/HLD/LLD/ADR/API 文档位置表；`## 交付概要`——指向 mv-delivery-standards deployment-contract 的引用，不复制内容。
 3. 写作判据：只写当前有效用法，不写决策历史；配置与 `application.yml` 同源，不复制第二套；凭据只写变量名与注入来源，不写值；命令必须逐条实际执行过，如实记录结果或标「未执行」。
 4. 排除项：联调信息（前端 base URL、代理目标等）不进 README——已由 mv-coding-standards 联调信息固定入口承载，README 只留指针；部署细节不进 README——deployment-contract 是唯一全文源。
 

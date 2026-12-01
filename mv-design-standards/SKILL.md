@@ -1,6 +1,6 @@
 ---
 name: mv-design-standards
-description: 需求与方案设计时使用：需求分析与客户访谈材料梳理、业务流程与领域术语建模、业务规则与状态流转定义、验收标准制定、需求评审与范围变更分析；架构决策与架构评审、单体/按端/按域/微服务形态判定、服务边界与一致性方案、多租户与数据隔离设计、ADR 编写；技术栈选型与版本基线确定、依赖引入与升级评估、技术栈盘点；编写 PRD、HLD、LLD、RFC、API 文档、生产变更 MOP、runbook、故障复盘、实施计划；绘制架构图、物理/逻辑组网图、时序图、流程图、状态图、ER 图、页面示意并本地渲染交付，向 Markdown/Word/PPT 插入与替换配图；新项目从零初始化骨架、既有项目新增端/新增模块、仓库布局与公共 infra 接入。用户说梳理业务、明确验收口径、定架构、选技术栈、写 PRD、画架构图、画组网图、初始化项目即触发。业务代码与测试的分层写法归 mv-coding-standards；镜像构建、容器部署与 compose 编排归 mv-delivery-standards。
+description: 需求与方案设计时使用：需求分析与客户访谈材料梳理、业务流程与领域术语建模、业务规则与状态流转定义、验收标准制定、需求评审与范围变更分析；架构决策与架构评审、单体/按端/按域/微服务形态判定、服务边界与一致性方案、多租户与数据隔离设计、ADR 编写；技术栈选型与版本基线确定、依赖引入与升级评估、技术栈盘点；编写 PRD、HLD、LLD、RFC、API 文档、生产变更 MOP、runbook、故障复盘、实施计划；绘制架构图、物理/逻辑组网图、时序图、流程图、状态图、ER 图、页面示意并本地渲染交付，向 Markdown/Word/PPT 插入与替换配图；新项目从零初始化骨架、既有项目新增端/新增模块、仓库布局与依赖部署。用户说梳理业务、明确验收口径、定架构、选技术栈、写 PRD、画架构图、画组网图、初始化项目即触发。业务代码与测试的分层写法归 mv-coding-standards；镜像构建、容器部署与 compose 编排归 mv-delivery-standards。
 ---
 
 # 需求与方案设计
@@ -87,7 +87,7 @@ python3 "$SKILL_ROOT/scripts/office_figures.py" --help
 | 第三方平台 SDK | 平台专属 SDK 默认不引：RestClient 直连 + 签名/验签自封装；行业标准协议的事实标准客户端放行（S3、SFTP、SMTP 等） | 试金石：换同类供应商客户端要不要跟着换；自封装签名配单测，平台测试环境联调验签通过为完成门；测试环境信息取得见 mv-coding-standards 的外部调用条款；真引入才写 ADR 并加防腐层 |
 | 数据库 | PostgreSQL | dev/prod 统一，开发联调直连远程 |
 | SQLite | 仅限单测、临时验证 | 不作开发联调库，无双方言兼容要求 |
-| 缓存与分布式锁 | Redis | 按需引入，实例不开启持久化、不在备份范围；dev 可使用跨项目共享实例并按项目隔离，UAT、prod 等其他环境按项目和环境隔离实例 |
+| 缓存与分布式锁 | Redis | 按需引入，实例不开启持久化、不在备份范围；实例按项目与环境隔离，不跨项目共享 |
 | 消息队列 | RabbitMQ | 其他中间件按需引入，先过「依赖引入与升级」 |
 | 对象存储 | RustFS（S3 兼容） | 统一用 S3 兼容客户端接入 |
 | 文件传输 | SFTPGo（SFTP） | 不使用明文 FTP |
@@ -296,12 +296,12 @@ Taro 是使用 React 等语法开发跨平台应用的框架，按目标平台�
 3. 运营管理后台界面：共用 Web 时在同一工程内初始化管理路由与布局；独立时初始化管理端工程。以 shadcn-admin 为基线起步（Vite + React SPA + TanStack + Tailwind），衍生清理（faker 演示数据、Clerk 认证替换、示例路由）按 mv-coding-standards 的 Vite SPA 条款执行；对接后端包络与 RBAC 权限点（多用户系统；单管理员工具端无权限点）。
 4. 用户端网页（按需）：确认公开网站与用户后台（Portal）的范围；共用 Web 时在同一工程内初始化相应路由、布局和权限，独立时初始化用户端网页工程。用户网站与用户后台均以 shadcn-admin + Vite + React + TypeScript 为基线，按用户任务定制布局；网站和 Portal 可共用工程或按独立发布、技术需求分开。
 5. 用户端 H5/小程序（按需）：统一使用 Taro + React + TypeScript，按项目需要编译小程序与移动端 H5；App 使用 H5 时按项目确定原生壳与平台能力并逐项验证。工程条款见 mv-coding-standards 的 Taro 条款。
-6. 环境配置：本地开发联调默认连接开发服务器的公共 infra（PostgreSQL、Redis、RabbitMQ、RustFS、SFTPGo 按项目需要接入），按 [仓库布局参考](references/repo-layout.md) 的本机公共 infra 配置产物流程读取用户预填信息，仅询问本次缺项、写回已确认的非秘密信息并申请项目专用资源和凭据；业务进程在宿主启动，不为每个项目重复创建基础设施编排。`.env.example` 只记录配置键与占位值并纳入版本控制，真实 env 文件保持未跟踪。`.gitignore` 忽略 `.env*` 并以 `!.env.example` 放行样例。
+6. 环境配置：基础设施依赖不跨项目共享，PostgreSQL、Redis、RabbitMQ、RustFS、SFTPGo 按项目需要纳入项目部署栈（一项目一 stack/ns，编排、healthcheck、凭据注入按 mv-delivery-standards 的 compose 条款）；本地开发连接信息走项目 `.env`。`.env.example` 只记录配置键与占位值并纳入版本控制，真实 env 文件保持未跟踪。`.gitignore` 忽略 `.env*` 并以 `!.env.example` 放行样例。
 7. 首次迁移与种子数据：需要数据库的项目建立 V1；已确认的 RBAC 权限点、菜单及字典按实际范围加入种子数据（幂等 upsert），与代码同版本发布。种子脚本不含任何账号凭据：有后台项目的初始管理员由启动期初始化器按环境变量注入（见 mv-security-standards「认证」），无后台工具端不建用户表、用内存用户认证。不预置订单、会员、支付等未确认业务表，也不为无管理端的项目创建演示菜单。
 8. CI 样例：PR 触发「编译 + lint + 单测」工作流样例（GitHub Actions），作为项目最小门禁起点，按项目演进调整。
 9. 本地验证：宿主前台直启跑通每个后端入口与前端工程（前台可见窗口运行、Ctrl-C 可停），逐入口验证配置、探针和对应端联调，记录「编译/启动/首屏」证据后收尾。
 
-初始化产出可运行的骨架仓库（端按需）、env 样例与 CI 样例；需要数据库时产出首次迁移。交付说明记录布局形态与理由、公共 infra 接入和隔离方式、偏离基线项及对应 ADR、各端本地验证证据、未初始化的端与原因。
+初始化产出可运行的骨架仓库（端按需）、env 样例与 CI 样例；需要数据库时产出首次迁移。交付说明记录布局形态与理由、依赖栈组成与隔离方式、偏离基线项及对应 ADR、各端本地验证证据、未初始化的端与原因。
 
 ## 硬约束
 
@@ -357,5 +357,5 @@ Taro 是使用 React 等语法开发跨平台应用的框架，按目标平台�
 - [references/svg-diagrams.md](references/svg-diagrams.md) — layout_gen spec 用法、表达层通道字段、HTML/SVG 图源规范、Mermaid 适用边界与本地渲染命令。
 - [references/rendering.md](references/rendering.md) — 文档侧嵌入判定与图片核验。
 - [references/office-figures.md](references/office-figures.md) — Word/PPT 插入与替换命令、定位和文档核验。
-- [references/repo-layout.md](references/repo-layout.md) — 单仓多模块布局、目录树样例、共享契约与类型同步、dev 公共 infra 接入与 CI 样例。
+- [references/repo-layout.md](references/repo-layout.md) — 单仓多模块布局、目录树样例、共享契约与类型同步、依赖部署与本地拓扑、CI 样例。
 - [references/init-checklist.md](references/init-checklist.md) — 各端初始化步骤详单与逐端验收清单。

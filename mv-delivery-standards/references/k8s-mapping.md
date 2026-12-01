@@ -39,7 +39,7 @@ spec:
 
 - **环境隔离**：namespace 本身不是网络安全边界。各环境 namespace 默认配置 ingress 和 egress 双向拒绝的 NetworkPolicy，再按实际依赖放行同环境服务、DNS、入口及明确授权的外部依赖；跨环境访问默认拒绝，例外记录来源、目标、端口和责任人。先确认 CNI 实施 NetworkPolicy，否则不能宣称隔离生效。
 - **验证隔离**：在 dev 与 prod 各部署受控测试 Pod；从 dev 访问 prod 业务与数据库端口应失败，从同环境访问明确放行的服务和 DNS 应成功。记录源/目标、端口、命令与结果；策略部署成功或 DNS 解析成功不等于网络隔离已生效。
-- **凭据隔离**：生产与开发使用独立 Secret 和服务账号，RBAC 只授予目标 namespace 内所需操作，限制 list/watch/get Secret 权限；启用并验证集群 Secret 静态加密或使用外部 secrets manager。以授权和未授权身份分别执行访问验证，不输出真实 Secret 值。UAT、prod 等非 dev 环境的依赖随项目走；dev 共享 infra 按 mv-design-standards 的开发隔离要求管理。
+- **凭据隔离**：生产与开发使用独立 Secret 和服务账号，RBAC 只授予目标 namespace 内所需操作，限制 list/watch/get Secret 权限；启用并验证集群 Secret 静态加密或使用外部 secrets manager。以授权和未授权身份分别执行访问验证，不输出真实 Secret 值。各环境的依赖随项目栈交付，不跨项目共享。
 - **探针语义分离**：k8s 区分 readiness（摘流量）与 liveness（重启进程），对应应用侧双探针端点；compose healthcheck 是单探针，迁移时按端点语义拆分，不把聚合依赖检查挂到 liveness。
 - **资源上限不是全部**：k8s 还有 requests 调度语义与 LimitRange/ResourceQuota（namespace 级上限），namespace Quota 可承接「单项目不耗尽集群」的铁律意图。
 - **镜像与版本**：固定具体版本规则不变；`imagePullPolicy` 随标签语义（非固定标签禁 `Always` 之外的假设）。
