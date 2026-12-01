@@ -1,6 +1,6 @@
 # 前端测试写法
 
-前端测试代码条款，配合本 skill SKILL.md「测试」分节「关键规则」使用；覆盖管理端和用户端网页的 Vite SPA、Next.js，以及用户端 Taro H5/小程序。框架专属编码条款见本 skill「前端 React」分节；与项目已确立测试基线冲突时以项目为准。
+前端测试代码条款，配合本 skill SKILL.md「测试」分节「关键规则」使用；覆盖管理端和用户端网页的 Vite SPA 与用户端 Taro H5/小程序。框架专属编码条款见本 skill「前端 React」分节；与项目已确立测试基线冲突时以项目为准。
 
 ## 组件与交互测试（Vitest + Testing Library）
 

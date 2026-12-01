@@ -1,6 +1,6 @@
 # 前端工程规范（框架中立）
 
-适用于任意前端框架/库的前端编码、审查与测试；框架专属条款见各框架指南（如 [Next.js 条款](nextjs-guide.md)）。项目已正式采纳的规范优先于本文；本文不定义视觉风格，不决定构建与交付流程。
+适用于任意前端框架/库的前端编码、审查与测试；框架专属条款见各框架指南（[Vite SPA 条款](vite-spa-guide.md)、[Taro 条款](taro-guide.md)）。项目已正式采纳的规范优先于本文；本文不定义视觉风格，不决定构建与交付流程。
 
 ## 目录组织与命名
 
@@ -107,7 +107,7 @@ node -e "const fs=require('fs'),path=require('path'),crypto=require('crypto');le
 - 系统页品牌化：404/403/500/维护页与登录页使用项目 Logo、产品名与版权主体，替换脚手架默认示例内容；首屏加载画面在入口 HTML 内置静态品牌占位（背景色加 Logo），不以脚手架默认样式呈现首屏。
 - 页脚：公开站点页脚含版权主体，国内公开站点含 ICP 备案号；后台管理端版权主体按项目约定配置。
 - 细节着色走品牌设计令牌：文本选区（`::selection`）、focus ring、滚动条与加载指示器取令牌中的品牌色，不残留脚手架默认色。
-- 载体按端：Vite SPA 在 `index.html` 与 `public/`；Next.js 用 Metadata API（`metadata` 导出与 `app/icon.tsx` 一类约定文件）；Taro 在 `app.config.js` 配置全局 `navigationBarTitleText` 与导航栏颜色、逐页覆盖标题，tabBar 图标与选中色用品牌素材，转发经 `useShareAppMessage` 配置标题与分享卡图；小程序名称、头像、简介与隐私弹窗主体名在开放平台控制台维护并列入项目品牌资产清单，不在代码内配置。
+- 载体按端：Vite SPA 在 `index.html` 与 `public/`；Taro 在 `app.config.js` 配置全局 `navigationBarTitleText` 与导航栏颜色、逐页覆盖标题，tabBar 图标与选中色用品牌素材，转发经 `useShareAppMessage` 配置标题与分享卡图；小程序名称、头像、简介与隐私弹窗主体名在开放平台控制台维护并列入项目品牌资产清单，不在代码内配置。
 - 交付前逐端核对：本次涉及端逐项接线，未接线项在交付说明列明原因；品牌文案（标题模板、分享卡、系统页文案）属用户可见文案，走文案资源双语骨架，不在组件硬编码。
 
 ## 格式化与时区

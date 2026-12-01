@@ -11,7 +11,7 @@ MV 以一组 Skills 提供软件研发生命周期的流程与工程标准；按
 | Skill | 阶段 | 范围 |
 | --- | --- | --- |
 | `mv-design-standards` | design | 需求与方案设计：业务规则与验收建模、架构决策与评审、技术栈选型与版本基线、PRD/HLD/LLD/RFC/API/MOP 工程文档、工程制图与插图编排、新项目从零初始化骨架 |
-| `mv-coding-standards` | impl | 编码与测试规范：Java 后端（基线 Spring Boot + JDK 21）、React/TypeScript 前端（Vite SPA/shadcn-admin/Next.js/Taro）、测试分层与各端测试写法 |
+| `mv-coding-standards` | impl | 编码与测试规范：Java 后端（基线 Spring Boot + JDK 21）、React/TypeScript 前端（Vite SPA/shadcn-admin/Taro）、测试分层与各端测试写法 |
 | `mv-delivery-standards` | delivery | 镜像构建与容器交付：宿主出包、服务器构建瘦镜像、交付契约与部署诊断（部署/晋级/回滚入口当前关闭）、Compose 编排规范、探针与凭据分级 |
 | `mv-git-publisher` | 横切 | 按逻辑变更提交并推送、创建与检查 GitHub PR；纯起草/评审 commit 与 PR 短文本时只输出文稿 |
 | `mv-ops-standards` | operate | 交付后稳态运维：日志轮转、Actuator/Micrometer 指标、告警判据、数据库备份与恢复演练、镜像老化重扫、例行巡检与事故响应 |
