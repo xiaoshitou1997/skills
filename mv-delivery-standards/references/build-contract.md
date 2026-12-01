@@ -16,7 +16,7 @@
 
 ## Java 模块：Dockerfile.delivery 基线
 
-Java 模块与非 Java 栈同一条交付路径：模块内自备 `Dockerfile.delivery`，只复制宿主已构建的 jar，不做编译。团队基线（可按项目要求调整，但必须写在模块配置里）：
+Java 模块与非 Java 栈同一条交付路径：模块内自备 `Dockerfile.delivery`，只复制宿主已构建的 jar，不做编译。基线为字面模板，逐字照抄、不增删改指令；出包统一命名 `app.jar`，文件不含任何模块变量：
 
 ```dockerfile
 FROM eclipse-temurin:21-jre
@@ -27,8 +27,8 @@ EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
 ```
 
-- 基镜像默认 `eclipse-temurin:21-jre`，非 root 用户 `10001`，端口 `8080`。
-- `Dockerfile.delivery` 可声明 HEALTHCHECK（指向 liveness 端点，`start_period` 覆盖启动期）；部署门禁仍以 `FF_HEALTH_URL`（readiness）探活为准，见 [交付契约](deployment-contract.md)。
+- 基镜像 `eclipse-temurin:21-jre`、非 root 用户 `10001`、端口 `8080` 为字面定值；唯一合法增项是可选 `HEALTHCHECK` 一行（指向 liveness 端点，`start_period` 覆盖启动期），默认不加。
+- 部署门禁仍以 `FF_HEALTH_URL`（readiness）探活为准，与镜像内 HEALTHCHECK 分属两道观测，见 [交付契约](deployment-contract.md)。
 - 需要 `RUN apt-get install` 一类构建期安装时，交付镜像只复制产物不做编译，应评估预装该依赖的基镜像或改用项目内 CI/CD。
 
 ## 非 Java 模块：模块内 Dockerfile.delivery

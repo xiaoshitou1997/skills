@@ -14,6 +14,8 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 ├── <project>-entity/        可选：第二个可运行消费者出现才拆，默认并入 service 分包
 ├── <project>-web/           用户端网页（含按需 Portal）与运营管理后台共用的前端工程
 ├── <project>-user-mp/       用户端 Taro H5/小程序（按需，一工程双编译目标）
+├── docs/                    工程文档：PRD、HLD、LLD、ADR、API 文档等
+├── deploy/                  项目级交付定义：compose.delivery.yml、交付 env
 ├── .env.example             环境变量样例（占位值）
 └── .github/workflows/       CI 样例
 ```
@@ -21,6 +23,7 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 - 目录名即模块名逐字相同（Maven artifactId、npm name 均取目录名），后缀闭集与切片词规则见 mv-coding-standards 模块命名条款。
 - 前端工程不进后端聚合 pom；后端模块不引用前端目录。
 - 多仓拆分判据见正文「仓库布局判据」；跨项目集成时按消费者需要拆 api 模块并发包共享，不复制 DTO 源码。
+- 每个仓库必建 `docs/` 与 `deploy/`：`docs/` 只放工程文档（PRD、HLD、LLD、ADR、API 文档等），代码、配置与交付物不入内；`deploy/` 只放项目级交付定义——`compose.delivery.yml` 与交付用 `.env.<env>`（本地准备、未跟踪），编排细则归 mv-delivery-standards。镜像定义不进 `deploy/`：各交付模块内 `Dockerfile.delivery` 按构建契约字面模板逐字照抄。
 
 ### C 端双端产品默认形态
 
@@ -31,7 +34,9 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 ├── <project>-entity/          两入口共用的业务实现与数据访问
 ├── <project>-user-web/        用户端网页（公开网站与按需 Portal）
 ├── <project>-admin-web/       运营管理后台界面
-└── <project>-user-mp/         用户 H5/小程序（按需）
+├── <project>-user-mp/         用户 H5/小程序（按需）
+├── docs/                      工程文档（PRD、HLD、LLD、ADR、API 文档等）
+└── deploy/                    项目级交付定义（compose.delivery.yml、交付 env）
 ```
 
 用户端公开网站与 Portal 可共用 `-user-web`，按路由、布局及权限区分；有独立发布或技术需求时可分别建立前端工程。`-user-service` 服务用户网站、Portal、小程序和 App，`-admin-service` 服务运营管理后台；后台指界面，后端入口指服务。每个入口及前端工程独立构建和部署，分别配置认证、授权、探针和发布回滚；业务规则与数据由同一个实体模块负责，不按端复制。两个进程共用实体库和数据库时，并发约束依靠数据库事务、约束或锁，不能依靠进程内锁；数据库迁移须兼容两端的独立发布。分离入口不要求拆分域服务；仅有小程序时不创建用户端网页。现有 mv-delivery-standards 契约要求同项目一个 stack，且多服务 Compose 不能完成生产晋级；项目交付方案须明确这一限制和可用交付方式，不能声称当前脚本已支持该拓扑。
@@ -54,6 +59,8 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 ├── <project>-user-mp/           用户端小程序 + 移动端 H5（Taro 一工程双目标）
 ├── <project>-user-mobile/       用户端 App 壳（按需加载 Taro H5，原生能力按项目确认）
 ├── <project>-admin-web/         管理端（shadcn-admin 衍生）
+├── docs/                        工程文档（PRD、HLD、LLD、ADR、API 文档等）
+├── deploy/                      项目级交付定义（compose.delivery.yml、交付 env）
 └── .env.example  .github/workflows/
 ```
 
@@ -67,7 +74,7 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 
 ## 依赖部署与本地拓扑
 
-基础设施依赖不跨项目共享：每个项目部署自身全部服务与依赖（一项目一 stack/ns），PostgreSQL、Redis、RabbitMQ、RustFS、SFTPGo 等随项目栈交付，任何环境不共享实例；编排、healthcheck、凭据注入归 mv-delivery-standards 的 compose 条款。本地开发连接信息走项目 `.env`（保持未跟踪，`.env.example` 只含占位值）；真实凭据由用户配置到未跟踪的本地环境文件或进程环境，不进入对话、日志或仓库。本地业务进程在宿主前台直启，宿主不安装或运行 Docker。
+基础设施依赖不跨项目共享：每个项目部署自身全部服务与依赖（一项目一 stack/ns），PostgreSQL、Redis、RabbitMQ、RustFS、SFTPGo 等随项目栈交付，任何环境不共享实例；编排文件 `compose.delivery.yml` 与交付用 `.env.<env>` 落仓库 `deploy/`，编排、healthcheck、凭据注入归 mv-delivery-standards 的 compose 条款。本地开发连接信息走项目 `.env`（保持未跟踪，`.env.example` 只含占位值）；真实凭据由用户配置到未跟踪的本地环境文件或进程环境，不进入对话、日志或仓库。本地业务进程在宿主前台直启，宿主不安装或运行 Docker。
 
 ## CI 样例
 

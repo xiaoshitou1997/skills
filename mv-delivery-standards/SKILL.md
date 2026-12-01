@@ -108,7 +108,7 @@ mvn -B package              # 或 ./gradlew bootJar / npm run build
 镜像构建：
 
 - **宿主只出包**：编译出包在宿主按项目约定执行（`mvn -B package`、`./gradlew bootJar`、`npm run build`），镜像与容器不承担编译；宿主工具链未就绪先走 `mv-toolchain-manager`。宿主不安装 Docker，不执行镜像构建、镜像载入或任何容器操作。编译出包在宿主完成、镜像构建在服务器执行是团队基线，不得把镜像构建改回宿主；Dockerfile 过于复杂时，可选用严格遵循同一环境契约的项目内 CI/CD。
-- **镜像定义随模块**：各栈镜像基线写在模块内 `Dockerfile.delivery`（Node 静态前端可用 `${SKILL_ROOT}/templates/Dockerfile.web`），只复制产物不做编译；脚本与编排层不得另写一套镜像配置，否则镜像行为与模块配置脱节。
+- **镜像定义随模块且字面钉死**：各交付模块内 `Dockerfile.delivery` 按构建契约字面模板逐字照抄（Node 静态前端可用 `${SKILL_ROOT}/templates/Dockerfile.web`），只复制产物不做编译；脚本与编排层不得另写一套镜像配置，模块不得增删改指令（合法增项仅构建契约列出的 HEALTHCHECK 一行）。
 - **镜像构建在服务器**：包上传至构建点并核对 SHA-256 后执行 `docker build`；核对不匹配按构建失败处理并如实报告，不静默降级。构建点容器环境不可用时明确报错请示，不改在宿主构建。
 - **包与镜像同 Tag**：包版本标识在出包时生成，与镜像共用同一 Tag，同一 Tag 只对应一个包，重出包产生新 Tag；包落服务器 `~/.mv/delivery-standards/packages/<app>/` 并维护包清单。
 - **只构建不运行**：镜像构建不 `docker run`、不起 compose 栈；「在容器里跑/验证镜像」属容器交付职责。

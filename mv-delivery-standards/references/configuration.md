@@ -29,7 +29,7 @@ SPRING_PROFILES_ACTIVE=dev
 
 ## 项目可覆盖的模板
 
-- `compose.delivery.yml` 是项目特定运行定义；默认模板只支持一个名为 `app` 的服务。项目文件必须引用镜像 `${FF_IMAGE}`，不要声明 `build` 导致目标机重新编译。
+- `compose.delivery.yml` 是项目特定运行定义，落项目仓库 `deploy/`；默认模板只支持一个名为 `app` 的服务。项目文件必须引用镜像 `${FF_IMAGE}`，不要声明 `build` 导致目标机重新编译。
 - Compose 在目标目录运行，默认数据存放在目标用户的 `~/.mv/delivery-standards/<app>` 下，而非需要 sudo 的 `/opt`。
 - 由于 Compose 会同时用于服务变量替换及容器 env 注入，`APP_ENV` 与真实 env 文件保持一致。
 - Node 静态前端在 env 文件中设置 `CONTAINER_PORT=80`。
