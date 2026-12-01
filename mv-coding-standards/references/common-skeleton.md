@@ -361,6 +361,34 @@ public class MailProperties {
 }
 ```
 
+## util/
+
+包 `shop.common.util`。`JsonUtils` 必建——业务代码唯一 JSON 入口，mapper 自建自用、与 Spring 容器无关（判据见 java-guide「JSON 序列化」条款）；其余纯工具首个出现时建：
+
+```java
+public final class JsonUtils {
+
+    private static final JsonMapper MAPPER = JsonMapper.builder()
+        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+        .build();
+
+    private JsonUtils() {
+    }
+
+    public static String toJson(Object value) {
+        return MAPPER.writeValueAsString(value);
+    }
+
+    public static <T> T fromJson(String json, Class<T> type) {
+        return MAPPER.readValue(json, type);
+    }
+
+    public static <T> T fromJson(String json, TypeReference<T> type) {
+        return MAPPER.readValue(json, type);
+    }
+}
+```
+
 ## entity/
 
 `BaseEntity` 落实体所在模块（`-entity` 模块包根如 `shop.orderentity`）：审计四字段，时间戳 `Instant`（UTC 口径），操作人经 `AuditorAware<Long>` 从安全上下文解析（认证形态见 spring-guide「认证配置」，配置类加 `@EnableJpaAuditing`）；删除即物理删除，不设逻辑删除列（判据见 java-guide「数据库与事务」）。访问器经 Lombok `@Getter`/`@Setter` 生成（Lombok 仅实体允许注解态，判据见 java-guide「代码与命名」）。

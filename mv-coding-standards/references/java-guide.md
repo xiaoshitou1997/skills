@@ -80,7 +80,7 @@ shop-common/
 
 包内细分判据：细分评估不看类数——类数是结果不是判据：载体包（`request/`/`response/`/`message/`）随实体与动作线性增长，同质无互斥子域，百类也保持平铺；业务包聚了互斥子域，类数再少也拆。同包类聚成两个以上互斥子域（每组 ≥3 类）时按子域建子包（`request/order/`、`service/refund/`，包名即子域名词），角色目录不变、子包挂角色目录之下；不按技术类型拆（`util/string/` 一类）、不按单类拆（一类一包）；归位正确但无互斥子域的大包不拆；子域之间职责发散到需要独立部署或独立契约时按布局判据拆模块，不以拆子包替代拆模块。
 
-`-common` 包结构固定：`web/` 承载 `Result`、`Page`、`PageQuery`、`GlobalExceptionHandler` 与脱敏注解 `@Sensitive`；`error/` 承载错误码契约三件（`ErrorCode`、`CommonErrorCodeEnum`、`ServiceException`）与业务断言工具 `Asserts`；`i18n/` 承载 locale 解析、MessageSource 装配（`I18nConfig`）与枚举展示契约（`Localizable`）；`config/` 承载 `XxxProperties` 类型化配置骨架；`util/` 承载 Jackson 静态封装等纯工具，首个纯工具类出现时建，无工具类不建空目录。`-common` 的 Java 包根为 `{项目根包}.common`；其余模块同一映射：包根 = `{项目根包}.{模块语义名}`，模块语义名 = 模块名去掉项目前缀段、余段去连字符小写拼接（`shop-order-service` → `shop.orderservice`、`shop-user-api` → `shop.userapi`、`shop-order-entity` → `shop.orderentity`）；单模块常见目录（`controller/`、`service/`、`request/` 等）作为子包挂各自模块包根之下。启动类置于 `{项目根包}`（`-service` 模块内），默认组件扫描覆盖全部模块组件，不另配扫描路径。骨架类字面定义见 [common-skeleton.md](common-skeleton.md)。
+`-common` 包结构固定：`web/` 承载 `Result`、`Page`、`PageQuery`、`GlobalExceptionHandler` 与脱敏注解 `@Sensitive`；`error/` 承载错误码契约三件（`ErrorCode`、`CommonErrorCodeEnum`、`ServiceException`）与业务断言工具 `Asserts`；`i18n/` 承载 locale 解析、MessageSource 装配（`I18nConfig`）与枚举展示契约（`Localizable`）；`config/` 承载 `XxxProperties` 类型化配置骨架；`util/` 承载 `JsonUtils` 与其余纯工具（`JsonUtils` 必建，判据见「JSON 序列化」条款，其余纯工具首个出现时建，无工具类不建空目录）。`-common` 的 Java 包根为 `{项目根包}.common`；其余模块同一映射：包根 = `{项目根包}.{模块语义名}`，模块语义名 = 模块名去掉项目前缀段、余段去连字符小写拼接（`shop-order-service` → `shop.orderservice`、`shop-user-api` → `shop.userapi`、`shop-order-entity` → `shop.orderentity`）；单模块常见目录（`controller/`、`service/`、`request/` 等）作为子包挂各自模块包根之下。启动类置于 `{项目根包}`（`-service` 模块内），默认组件扫描覆盖全部模块组件，不另配扫描路径。骨架类字面定义见 [common-skeleton.md](common-skeleton.md)。
 
 ## 代码与命名
 
@@ -99,7 +99,7 @@ shop-common/
 - 实现需求时禁止 import 未使用的类；新产生的多余 import、代码块与类一律删除，不依赖 IDE 自动清理兜底；存量冗余按最小变更原则不扩散、不随本次变更重写。
 - 项目无格式化配置时 Java 代码缩进 4 空格；行宽上限取项目 Checkstyle/Spotless 配置，有配置以配置为准；避免注释掉的旧实现。
 - Request/Response 载体与 Entity 转换优先显式代码或项目既有 MapStruct；避免未受控的反射拷贝造成字段漏填/泄露。
-- JSON 序列化统一 Jackson（团队基线），不引入 fastjson、gson；ObjectMapper 统一使用 Spring Boot 自动配置的 bean，定制经 `spring.jackson.*` 配置属性集中调整，不在业务代码散落自建实例；需要静态工具入口时经构造注入把该 bean 装进封装类，封装内部不自建 mapper；第三方库内部自建的 mapper 不受此限。Jackson 3 下未知属性处理按项目契约显式验证；日期时间序列化全局 ISO-8601 UTC 字符串，与 `Instant`/`timestamptz` 存储口径一致，不依赖版本默认值。
+- JSON 序列化统一 Jackson（团队基线，Jackson 3 `tools.jackson` 命名空间），不引入 fastjson、gson；`-common` 必建 `JsonUtils`（落 `util/`），业务代码唯一的 JSON 入口：内部自建并定制一个 `JsonMapper`，团队契约全部集中在此显式声明——日期时间 ISO-8601 UTC（与 `Instant`/`timestamptz` 存储口径一致）、未知字段容忍（同「外部调用与外部数据」条款口径），不依赖 `spring.jackson.*`。该 mapper 只供 `JsonUtils` 内部使用，与 Spring 容器互不相干——HTTP 层的 mapper 归 Spring Boot 自动装配，不在本条款约束内；业务代码两侧都不许碰：禁止 `new ObjectMapper()`/`JsonMapper`、禁止注入 mapper（Spring 的也不注）、禁止直接调 mapper 读写 JSON，一律 `JsonUtils.toJson()/fromJson()`——方法闭集三件起步：`String toJson(Object)`、`T fromJson(String, Class<T>)`、`T fromJson(String, TypeReference<T>)`，新方法须有真实消费点才增；`JsonNode` 树模型仅 `JsonUtils` 内部与序列化机制层（Converter、Serializer/Deserializer、防腐层）使用、即转即离（动态容器闭集禁令同源）；运行期才知道结构的解析不走树模型——`fromJson` 配 `TypeReference<Map<String, Object>>` 或对应泛型容器在解析瞬间承接，随即转换为目标命名类型，直通瞬间口径同变体配置条款；第三方库内部自建的 mapper 不受此限。
 - 依赖一律构造器注入：协作 bean 声明为 `private final` 字段、经构造器装配（手写构造器），不使用 `@Autowired` 字段注入与 setter 注入——不可变、可脱离容器单测、漏依赖在启动期即暴露。
 - 工具方法优先 JDK 标准库、Spring 自带工具类与 Apache Commons（判空、集合、断言、IO 等）；不引入 Hutool（团队基线）。
 - 有状态组件按职责命名，避免伪装成工具类。使用 Lombok 等注解时检查嵌套类型是否遮蔽注解名。重复出现的拼写错误使用限定范围的扫描或重命名工具校验，并以编译结果确认引用完整。

@@ -89,7 +89,7 @@
 - Lombok 按类角色收窄：载体（Request/Response/Row/Message/包络/配置属性）一律 `@Value`（Lombok 不可变类；构造器绑定反序列化依赖 `-parameters` 编译标志，`spring-boot-starter-parent` 默认开启；与 Spring 属性注入的 `@Value` 同名不同物，后者仍禁止），禁 `@Data` 与 `@Builder`；JPA 实体允许 `@Getter`、`@Setter` 与需要业务构造函数时的 `@NoArgsConstructor(access = PROTECTED)`，禁 `@Data`、`@Builder`；枚举字段访问器用 `@Getter`，禁 `@Setter`；其余类（Service/组件/接口）手写构造注入，无 Lombok。
 - 依赖一律构造器注入：协作 bean 声明为 `private final` 字段、经构造器装配（手写构造器），不使用 `@Autowired` 字段注入与 setter 注入。
 - 字符串、对象、集合判空用标准工具类（StringUtils/ObjectUtils/CollectionUtils），不手写空值判断；返回集合返回空集合，不返回 null。
-- JSON 序列化统一 Jackson：ObjectMapper 统一用 Spring Boot 自动配置 bean，定制经 `spring.jackson.*` 配置集中调整，不在业务代码散落自建实例；日期时间序列化全局 ISO-8601 UTC 字符串，与 `Instant`/`timestamptz` 存储口径一致。
+- JSON 序列化统一 Jackson：`-common` 必建 `JsonUtils`，业务代码唯一 JSON 入口——内部自建定制 `JsonMapper`（ISO-8601 UTC、未知字段容忍集中声明，不依赖 `spring.jackson.*`），mapper 只供内部使用、与 Spring 容器互不相干（HTTP 层 mapper 归 Boot 自动装配）；业务代码禁止 new/注入/直调 mapper（两侧都不许碰），一律 `JsonUtils.toJson()/fromJson()`；`JsonNode` 族仅 `JsonUtils` 与机制层内部即转即离。
 - 工具方法优先 JDK 标准库、Spring 自带工具类与 Apache Commons。
 
 ## API 与错误
