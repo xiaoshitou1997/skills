@@ -38,7 +38,7 @@
 
 切片词 = 端词或域词。端词固定占用 `user`（用户端）、`admin`（管理端）；域词按业务划定（`order`、`member`、`product` 等），不得与端词重合（账号/会员域用 `member`，`user` 留给用户端）。同一层级不混用按端切与按域切；接入层端入口与域服务属两个功能层级，微服务双端项目可同时存在，端入口聚合域服务对外。
 
-依赖方向单向且全库可查：`-common` 不依赖任何业务模块；`-entity` 与 `-api` 只依赖 `-common`；`-service` 可依赖 `-common`、`-entity` 与其消费的 `-api`；反向依赖禁止；`-service` 各入口之间互不依赖，跨服务协作走接口或事件。
+依赖方向单向且全库可查：`-common` 不依赖任何业务模块；`-entity` 与 `-api` 只依赖 `-common`；`-service` 可依赖 `-common`、`-entity` 与其消费的 `-api`；反向依赖禁止；`-service` 各入口之间互不依赖，跨服务协作走接口或事件。类型词汇表（依赖倒置总则）：业务代码的数据结构与方法签名只用 JDK 类型与本方命名类型，第三方类型只出现在机制层、防腐层与本方门面内、离开即转本方类型（分则：动态容器禁令、JsonUtils 门面、防腐层转换、Repository 接口依赖；基线平台句柄与注解不属第三方库）。
 
 **五名同串**：服务名、Maven 模块名、目录名、构建产物包文件名前缀（`finalName` 去版本号）、`spring.application.name` 五者同一字符串，逐字取目录名；Maven `artifactId`、Gradle project 名、npm `name` 都直接取目录名。Java 包名按包根条款映射，不在此列。
 

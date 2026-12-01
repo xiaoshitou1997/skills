@@ -40,6 +40,7 @@
 切片词 = 端词或域词。端词固定占用 `user`（用户端）、`admin`（管理端）；域词按业务划定（`order`、`member`、`product` 等），不得与端词重合（账号/会员域用 `member`，`user` 留给用户端）。同一层级不混用按端切与按域切；接入层端入口（`user`/`admin` 切片）与域服务（域词切片）属两个功能层级，微服务双端项目可同时存在，端入口聚合域服务对外。
 
 依赖方向单向且全库可查：`-common` 不依赖任何业务模块；`-entity` 与 `-api` 只依赖 `-common`；`-service` 可依赖 `-common`、`-entity` 与其消费的 `-api`；`-entity`、`-api`、`-common` 依赖 `-service` 禁止；`-service` 各入口之间互不依赖，跨服务协作走接口或事件（同 mv-design-standards「边界与数据所有权」）。
+- 类型词汇表（依赖倒置总则，上条管模块间、本条管代码行内）：业务代码的数据结构与方法签名只用 JDK 类型与本方命名类型；第三方类型只出现在机制层、防腐层与本方门面之内（`JsonUtils`、Repository、`Converter`/`Serializer` 一类），离开即转本方类型——第三方库的版本生命周期不进领域模型（Jackson 2→3 包改名 `com.fasterxml` → `tools.jackson` 即一次实弹检验）。分则各归其位：动态容器禁令与开放键值集（「枚举与类型安全」条款）、JSON 只经 `JsonUtils` 门面（「JSON 序列化」条款）、三方载荷防腐层转换（「外部调用与外部数据」条款）、Repository 接口依赖（spring-guide「JPA 数据访问」）；注解是声明性元数据、不构成结构耦合（`@NotNull`/`@Schema` 随各自机制条款），「工具方法」条款钦定的行为工具不在此列；基线选型（JDK、Spring）的机制句柄（`RestClient`、`Clock` 一类基础设施句柄）随各自条款使用，不属第三方库——「第三方」指基线选型之外的库。
 
 **五名同串**：服务名（serviceName）、Maven 模块名、目录名、构建产物包文件名前缀（`finalName` 去掉版本号的部分）、`spring.application.name` 五者同一字符串，逐字取目录名（如 `shop-order-service`），不另起名、不改写大小写与连字符；工具侧定义的模块名必须与文件夹名完全一致，不允许工具层重命名——Maven 的 `artifactId` 与聚合 `<module>`、Gradle settings 的 project 名与 `rootProject.name`、npm 的 `package.json` `name` 都直接取目录名，根 POM、根 settings 的项目名与仓库根目录名同理。Java 包名是语言标识符不在此列，按包根条款映射。
 
