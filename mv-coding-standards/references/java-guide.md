@@ -29,17 +29,17 @@
 
 | 后缀 | 语义 | 形态与拆分判据 |
 |---|---|---|
-| `-common` | 公共异常、常量、工具 | 库；必建——统一包络、错误码契约（`ErrorCode`、`ServiceException`、`CommonErrorCodeEnum`）等横切骨架与跨模块公共契约落点，全部后端模块依赖，不并入 service（`-entity` 的并入豁免不适用于此） |
+| `-common` | 公共异常、常量、工具 | 库；必建——统一包络、错误码契约（`ErrorCode`、`ServiceException`、`CommonErrorCodeEnum`）等横切骨架与跨模块公共契约落点，全部后端模块依赖，不并入 service（实体并入 service 分包的豁免不适用于此） |
 | `-api` | 跨项目契约：服务接口 + DTO | 库；有外部集成方才拆 |
 | `-sdk` | 客户端封装（重试、鉴权、序列化） | 库；对外发布才拆 |
 | `-spring-boot-starter` | 技术组件自动装配 | 库；按 Spring 官方惯例命名 |
-| `-entity` | 实体、仓储、业务用例 | 库；业务逻辑出现第二个可运行消费者才拆 |
+| `-api` | 跨服务契约：`InternalXxxApi` 接口与 `Internal` 载体 | 库；被其他服务消费才建（跨数据边界判据见「服务间调用契约」） |
 | `-service` | 可运行后端入口，唯一含 main | 应用 |
 | `-web` / `-mp` / `-mobile` | 浏览器前端 / 小程序 / App | 前端工程，不进后端聚合 pom；两端共用 Web 工程命名 `shop-web`，独立工程带端词（如 `shop-user-web`、`shop-admin-web`、`shop-user-mp`、`shop-user-mobile`） |
 
 切片词 = 端词或域词。端词固定占用 `user`（用户端）、`admin`（管理端）；域词按业务划定（`order`、`member`、`product` 等），不得与端词重合（账号/会员域用 `member`，`user` 留给用户端）。同一层级不混用按端切与按域切；接入层端入口（`user`/`admin` 切片）与域服务（域词切片）属两个功能层级，微服务双端项目可同时存在，端入口聚合域服务对外。
 
-依赖方向单向且全库可查：`-common` 不依赖任何业务模块；`-entity` 与 `-api` 只依赖 `-common`；`-service` 可依赖 `-common`、`-entity` 与其消费的 `-api`；`-entity`、`-api`、`-common` 依赖 `-service` 禁止；`-service` 各入口之间互不依赖，跨服务协作走接口或事件（同 mv-design-standards「边界与数据所有权」）。
+依赖方向单向且全库可查：`-common` 不依赖任何业务模块；`-api` 只依赖 `-common`；`-service` 可依赖 `-common` 与其消费的 `-api`；`-api`、`-common` 依赖 `-service` 禁止；`-service` 各入口之间互不依赖，跨服务协作走接口或事件（同 mv-design-standards「边界与数据所有权」）。跨模块与服务间共享的只有两类：横切骨架 `-common`（无业务语义、公共资产、聚合仓库同版本构建）与暴露的契约 `-api`（提供方拥有、发包共享，只含接口签名与载体形状）；业务实现与数据永远私有于拥有它的服务。实体与仓储是拥有该数据的服务的私有件（`entity/`、`repository/` 子包）；`-orm`、`-core`、`-entity`、`-repo`、`-mapper` 一类跨服务共享数据访问模块不存在，任何名字的变体同样不设立——跨服务数据访问只经 `-api` 契约。
 - 类型词汇表（依赖倒置总则，上条管模块间、本条管代码行内）：业务代码的数据结构与方法签名只用 JDK 类型与本方命名类型；第三方类型只出现在机制层、防腐层与本方门面之内（`JsonUtils`、Repository、`Converter`/`Serializer` 一类），离开即转本方类型——第三方库的版本生命周期不进领域模型（Jackson 2→3 包改名 `com.fasterxml` → `tools.jackson` 即一次实弹检验）。分则各归其位：动态容器禁令与开放键值集（「枚举与类型安全」条款）、JSON 只经 `JsonUtils` 门面（「JSON 序列化」条款）、三方载荷防腐层转换（「外部调用与外部数据」条款）、Repository 接口依赖（spring-guide「JPA 数据访问」）；注解是声明性元数据、不构成结构耦合（`@NotNull`/`@Schema` 随各自机制条款），「工具方法」条款钦定的行为工具不在此列；基线选型（JDK、Spring）的机制句柄（`RestClient`、`Clock` 一类基础设施句柄）随各自条款使用，不属第三方库——「第三方」指基线选型之外的库。
 
 **五名同串**：服务名（serviceName）、Maven 模块名、目录名、构建产物包文件名前缀（`finalName` 去掉版本号的部分）、`spring.application.name` 五者同一字符串，逐字取目录名（如 `shop-order-service`），不另起名、不改写大小写与连字符；工具侧定义的模块名必须与文件夹名完全一致，不允许工具层重命名——Maven 的 `artifactId` 与聚合 `<module>`、Gradle settings 的 project 名与 `rootProject.name`、npm 的 `package.json` `name` 都直接取目录名，根 POM、根 settings 的项目名与仓库根目录名同理。Java 包名是语言标识符不在此列，按包根条款映射。
@@ -52,48 +52,44 @@
 
 ```text
 shop-service/            唯一入口：controller/ 平铺，端点按域资源组织
-shop-entity/            共享业务核心（出现第二个可运行消费者前可并入 service 内分包）
 shop-common/
 ```
 
 端点统一 `/api/v1/{资源}`：同一资源同一操作是一个端点、按角色授权（`@PreAuthorize` 权限点集中在入口层校验），数据范围随主体与权限点收敛；不同操作用不同资源词或子资源；不建分端路径段，`controller/` 不按端分包。
 
-按端切——面向 C 端消费者且同时有两端的产品默认分离；其他项目有独立伸缩、网络边界或发布节奏时采用：
+按端切与按域切同属微服务形态——域可以按端划（用户域、管理侧域），也可以按业务域划（订单、会员），判据相同：**每服务独占自己的数据库与实体，跨服务数据访问只经 `-api` 契约**：
 
 ```text
-shop-user-service/       用户端入口
-shop-admin-service/      管理端入口
-shop-task-service/       定时任务与消息消费进程
-shop-entity/  shop-common/
+shop-user-service/       用户域服务：独占用户数据与库（entity/、repository/ 自持）
+shop-admin-service/      管理域服务：独占管理侧数据；访问用户域经 shop-user-api 契约
+shop-task-service/       定时任务与消息消费进程（数据归所服务的域）
+shop-common/
 ```
 
-两个入口可调用同一实体模块，由该模块统一负责业务规则与数据写入；实体库不必然是独立运行的微服务。前端分别按需创建 `shop-user-web`、`shop-admin-web`，各入口和前端独立构建部署；仅有 H5/小程序时不强制创建用户 Web。
+前端分别按需创建 `shop-user-web`、`shop-admin-web`，各入口和前端独立构建部署；仅有 H5/小程序时不强制创建用户 Web。不设跨服务共享的数据访问模块：实体与仓储是拥有该数据的服务私有件，共享实体 jar 即共享数据库反模式。
 
 按域切——微服务化，每域一个可运行服务：
 
 ```text
 shop-order-service/  shop-member-service/  shop-product-service/
 shop-order-api/         被其他服务调用即必建（契约与载体发包共享）
-shop-order-entity/      跨服务共享实现的域才拆
 shop-common/
 ```
 
-**服务间调用契约（-api 模块与 Feign）**：微服务间有调用关系时统一走 OpenFeign（`spring-cloud-starter-openfeign`），不用 RestClient 直调其他自家服务；外部系统与第三方平台的 HTTP 调用仍按「外部 HTTP 调用」条款走 RestClient。提供方声明 `-api` 模块（`shop-order-service` → `shop-order-api`），构建发包共享；消费方仅以 Maven 依赖引用该模块、注入契约接口调用——不复制契约源码，不定义对方契约，不引提供方 `-service`/`-entity` 模块。api 模块包根按包根映射（`shop.orderapi`），其下固定三子包：`api/` 放契约接口，`request/` 放 `@Data` 请求载体，`response/` 放 record 响应载体。
+**服务暴露面与路径前缀**：所有暴露面统一 `/api/v1` 根，资源段取业务语义名词；按消费方分三面。web 面向自家端（浏览器、App、小程序）：`XxxController` 落 `controller/`（平铺，不按端分包——端是 RBAC 角色维度，不是路径维度），路径 `/api/v1/{资源}`。external 面向外部系统开放（按需）：`ExternalXxxController` 落 `controller/external/`，路径 `/api/v1/external/**`。internal 面向其他微服务：实现 `InternalXxxController` 落 `controller/internal/`，路径 `/api/v1/internal/**`。面词前缀族全名单：`InternalXxxApi`/`InternalXxxController`/`InternalXxx` 载体、`ExternalXxxController`/`ExternalXxx` 载体——三类类名互不同名，bean 名无冲突。载体命名三面同守 `${Action}${Entity}` 规则（成对出现、裸 `UserRequest`/`UserResponse` 禁止，判据见「API 与错误」载体命名条款；列表端点按分页条款用 `Page<${Action}${Entity}Row>` 不另造 Response 类）；面词只叠加于 internal/external 面——web 面无前缀（`CreateUserRequest`、`GetUserResponse`、`ListUserRow`），internal 面载体一律 `Internal` 前缀并按端点动作命名（`InternalCreateUserRequest`、`InternalGetUserResponse`），external 面载体一律 `External` 前缀并按端点动作命名（`ExternalGetUserResponse`），三面不落裸资源名。springdoc 按 web 与 external 分组导出契约文档（前端类型真源与第三方文档分开），internal 面永不导出。
 
-**服务暴露面与路径前缀**：所有暴露面统一 `/api/v1` 根，资源段取业务语义名词；按消费方分三面。web 面向自家端（浏览器、App、小程序）：`XxxController` 落 `controller/`（平铺，不按端分包——端是 RBAC 角色维度，不是路径维度），路径 `/api/v1/{资源}`。external 面向外部系统开放（按需）：`XxxExternalController` 落 `controller/external/`，路径 `/api/v1/external/**`。internal 面向其他微服务：实现 `XxxInternalController` 落 `controller/internal/`，路径 `/api/v1/internal/**`。三类类名互不同名，bean 名无冲突。springdoc 按 web 与 external 分组导出契约文档（前端类型真源与第三方文档分开），internal 面永不导出。
-
-**服务间调用契约（-api 模块与 Feign）**：internal 面统一走 OpenFeign（`spring-cloud-starter-openfeign`），不用 RestClient 直调其他自家服务；外部系统与第三方平台的出站调用按「外部 HTTP 调用」条款走 RestClient。提供方声明 `-api` 模块（`shop-order-service` → `shop-order-api`），构建发包共享；消费方仅以 Maven 依赖引用该模块、注入契约接口调用——不复制契约源码，不定义对方契约，不引提供方 `-service`/`-entity` 模块。api 模块包根按包根映射（`shop.orderapi`），其下固定三子包：`api/` 放契约接口，`request/` 放 `@Data` 请求载体，`response/` 放 record 响应载体。契约接口标注 `@FeignClient(name = 目标服务名)`（服务名即 `spring.application.name`，五名同串），方法标 Spring MVC 注解（`@GetMapping`、`@PostMapping` 等），注解即契约：消费方按注解生成请求，提供方按注解映射，不重复声明路径。提供方应用自身的 Feign 客户端扫描会为自己的契约接口注册自指客户端，不注入即无网络行为，属机制产物，不据此拆包或排除扫描。
+**服务间调用契约（-api 模块与 Feign）**：跨数据边界的服务间调用统一走 OpenFeign（`spring-cloud-starter-openfeign`），不用 RestClient 直调其他自家服务；跨数据边界的判据是**各守各的数据库且不共享 ORM 层**——暴露 `-api` 的目的就是不让消费方随意访问数据库，同一仓库内多入口共享 `-orm` 模块（同一数据库）时数据访问本就共享，不建 `-api`、不走 Feign，入口间经共享 `-orm` 的 service 进程内协作；微服务形态统一 Nacos 做注册中心（`spring-cloud-starter-alibaba-nacos-discovery`，Spring Cloud Alibaba 版本对齐 Spring Cloud 列车），Feign 服务名寻址经注册中心解析，不引 Nacos 配置中心——配置统一 env 注入；外部系统与第三方平台的出站调用按「外部 HTTP 调用」条款走 RestClient。提供方声明 `-api` 模块（`shop-order-service` → `shop-order-api`），构建发包共享；消费方仅以 Maven 依赖引用该模块、注入契约接口调用——不复制契约源码，不定义对方契约，不引提供方 `-service`/`-orm` 模块。api 模块包根按包根映射（`shop.orderapi`）：契约接口落包根（`InternalOrderApi`），`request/` 放 `@Data` 请求载体（`Internal` 前缀），`response/` 放 record 响应载体（`Internal` 前缀）；internal 面代码件——契约接口、controller、载体——一律 `Internal` 前缀，共享业务核心不属任何一面，不加面词前缀。契约接口标注 `@FeignClient(name = 目标服务名)`（服务名即 `spring.application.name`，五名同串），方法标 Spring MVC 注解（`@GetMapping`、`@PostMapping` 等），注解即契约：消费方按注解生成请求，提供方按注解映射，不重复声明路径；契约方法出参统一 `Result<InternalXxxResponse>` 包装（与 web 面包络同规），api 模块依赖 `-common` 取 `Result`。提供方应用自身的 Feign 客户端扫描会为自己的契约接口注册自指客户端，不注入即无网络行为，属机制产物，不据此拆包或排除扫描。
 
 ```java
 @FeignClient(name = "order-service")
 @RequestMapping("/api/v1/internal")
-public interface OrderApi {
+public interface InternalOrderApi {
 
     @GetMapping("/orders/{id}")
-    OrderResponse getOrder(@PathVariable Long id);
+    InternalOrderResponse getOrder(@PathVariable Long id);
 
     @PostMapping("/orders")
-    CreateOrderResponse create(@RequestBody CreateOrderRequest request);
+    InternalCreateOrderResponse create(@RequestBody InternalCreateOrderRequest request);
 }
 ```
 
@@ -101,13 +97,13 @@ public interface OrderApi {
 
 包内细分判据：细分评估不看类数——类数是结果不是判据：载体包（`request/`/`response/`/`message/`）随实体与动作线性增长，同质无互斥子域，百类也保持平铺；业务包聚了互斥子域，类数再少也拆。同包类聚成两个以上互斥子域（每组 ≥3 类）时按子域建子包（`request/order/`、`service/refund/`，包名即子域名词），角色目录不变、子包挂角色目录之下；不按技术类型拆（`util/string/` 一类）、不按单类拆（一类一包）；归位正确但无互斥子域的大包不拆；子域之间职责发散到需要独立部署或独立契约时按布局判据拆模块，不以拆子包替代拆模块。
 
-`-common` 包结构固定：`web/` 承载 `Result`、`Page`、`PageQuery`、`GlobalExceptionHandler` 与脱敏注解 `@Sensitive`；`error/` 承载错误码契约三件（`ErrorCode`、`CommonErrorCodeEnum`、`ServiceException`）与业务断言工具 `Asserts`；`i18n/` 承载 locale 解析、MessageSource 装配（`I18nConfig`）与枚举展示契约（`Localizable`）；`config/` 承载 `XxxProperties` 类型化配置骨架；`util/` 承载 `JsonUtils` 与其余纯工具（`JsonUtils` 必建，判据见「JSON 序列化」条款，其余纯工具首个出现时建，无工具类不建空目录）。`-common` 的 Java 包根为 `{项目根包}.common`；其余模块同一映射：包根 = `{项目根包}.{模块语义名}`，模块语义名 = 模块名去掉项目前缀段、余段去连字符小写拼接（`shop-order-service` → `shop.orderservice`、`shop-user-api` → `shop.userapi`、`shop-order-entity` → `shop.orderentity`）；单模块常见目录（`controller/`、`service/`、`request/` 等）作为子包挂各自模块包根之下。启动类置于 `{项目根包}`（`-service` 模块内），默认组件扫描覆盖全部模块组件，不另配扫描路径。骨架类字面定义见 [common-skeleton.md](common-skeleton.md)。
+`-common` 包结构固定：`web/` 承载 `Result`、`Page`、`PageQuery`、`GlobalExceptionHandler` 与脱敏注解 `@Sensitive`；`error/` 承载错误码契约三件（`ErrorCode`、`CommonErrorCodeEnum`、`ServiceException`）与业务断言工具 `Asserts`；`i18n/` 承载 locale 解析、MessageSource 装配（`I18nConfig`）与枚举展示契约（`Localizable`）；`config/` 承载 `XxxProperties` 类型化配置骨架；`util/` 承载 `JsonUtils` 与其余纯工具（`JsonUtils` 必建，判据见「JSON 序列化」条款，其余纯工具首个出现时建，无工具类不建空目录）。`-common` 的 Java 包根为 `{项目根包}.common`；其余模块同一映射：包根 = `{项目根包}.{模块语义名}`，模块语义名 = 模块名去掉项目前缀段、余段去连字符小写拼接（`shop-order-service` → `shop.orderservice`、`shop-user-api` → `shop.userapi`）；单模块常见目录（`controller/`、`service/`、`request/` 等）作为子包挂各自模块包根之下。启动类置于 `{项目根包}`（`-service` 模块内），默认组件扫描覆盖全部模块组件，不另配扫描路径。骨架类字面定义见 [common-skeleton.md](common-skeleton.md)。
 
 ## 代码与命名
 
 - Controller `UserController`; Service `UserService`; Repository `UserRepository`; 载体 `CreateUserRequest`/`CreateUserResponse`、`ListUserRequest`/`ListUserResponse`。Controller 薄：方法体一行委托 Service，不写业务条件与数据组装——业务 if 出现在 Controller 即分层违规。
 - 载体命名 `${Action}${Entity}Request`/`${Action}${Entity}Response`，按端点成对出现（`CreateUserRequest`/`CreateUserResponse`、`ListUserRequest`/`ListUserResponse`、`GetUserRequest`/`GetUserResponse`）；裸 `UserRequest`/`UserResponse`（顶层实体名 + 后缀）禁止——名字须能回答「服务于哪个行为」。Model/DTO/VO/View 一律不作载体后缀，裸 `XxxRow`（实体名 + Row、不带动作）同样禁止；方向与行为由 Action 前缀加 Request/Response 后缀表达，既有项目沿用旧后缀的按「用户明确需求 → 本规范」偏离链记录理由；不用 `UpdatingXxx`/`UpdatedXxx` 一类时态对命名。异步消息体同族：`${Entity}${Event}Message`（`OrderCreatedMessage`、`UserSyncMessage` 一类），同为强类型契约载体，落 `message/` 目录。消息体用 `@Data` 类（消费端反序列化走 setter 绑定），公共信封字段 `eventId`（UUID 字符串，消费幂等键）与 `occurredAt`（`Instant`）必带，业务字段跟随其后；消费端以 `eventId` 幂等去重。
-- Controller 入参出参只认载体对象形态：出参为 `Result<ActionEntityResponse>` 或 `Result<Void>`——包络 `data` 要么 `Void` 要么强类型载体对象，不作裸标量与裸 List/Map（创建返回 id 也包进 `CreateUserResponse` 的 `id` 字段返回 `Result<CreateUserResponse>`，不直接返回 `String`/`Long`）；入参为「`@PathVariable` 标识（可带）+ `ActionEntityRequest`（可带）」四种组合——标识与载体（`PUT /users/{id}` + `UpdateUserRequest`）、纯载体（`POST /users` + `CreateUserRequest`）、仅标识（`GET /users/{id}`、`DELETE /users/{id}`，RESTful 资源寻址是入参唯一的非对象形态）、全 Void（无入参端点）；单对象响应用字段承载（`GetUserResponse` 内 `user` 字段），批量入参以字段承载（`DeleteUsersRequest` 内 `ids` 字段）；列表端点响应载体为固定分页结构 `Page<...Row>`（见下方分页条款）；形态相同的端点可复用同一载体类。
+- Controller 入参出参只认载体对象形态：出参为 `Result<ActionEntityResponse>` 或 `Result<Void>`——包络 `data` 要么 `Void` 要么强类型载体对象，不作裸标量与裸 List/Map（创建返回 id 也包进 `CreateUserResponse` 的 `id` 字段返回 `Result<CreateUserResponse>`，不直接返回 `String`/`Long`）；入参为「`@PathVariable` 标识（可带）+ `ActionEntityRequest`（可带）」四种组合——标识与载体（`PUT /users/{id}` + `UpdateUserRequest`）、纯载体（`POST /users` + `CreateUserRequest`）、仅标识（`GET /users/{id}`、`DELETE /users/{id}`，RESTful 资源寻址是入参唯一的非对象形态）、全 Void（无入参端点）；单对象响应以字段承载（`GetUserResponse` 平铺业务字段，不包装嵌套行对象），批量入参以字段承载（`DeleteUsersRequest` 内 `ids` 字段）；`XxxRow` 只在列表/分页场景定义（行元素），单对象响应不定义 Row；列表端点响应载体为固定分页结构 `Page<...Row>`（见下方分页条款）；形态相同的端点可复用同一载体类。
 - 分页机制分层各归其位：分页入参在各 `ListXxxRequest` 内平铺声明并实现固定接口 `PageQuery`（落 `-common` `web/` 包，`getPage()`/`getSize()`/`getSort()` 三个访问器由接口钉死，字段名漂移即编译失败；不用基类继承，接口即固定契约；不嵌套分页对象）；默认 `page` 为 1、`size` 为 20（常量钉在 `PageQuery`，缺省值手写归一版 setter 归一——`setPage`/`setSize` 判空赋默认，Lombok 对手写 setter 不再生成），`size` 上限按项目契约以约束注解声明（骨架默认钉在 `PageQuery.MAX_SIZE`，项目契约不同时按项目值覆盖），`sort` 为 `字段,方向` 格式字符串（如 `createdAt,desc`），方向仅 `asc`/`desc`（大小写不敏感），排序字段必须在查询声明的可排序字段白名单内，白名单外字段或非法方向即 `COMMON_PARAM_INVALID`——白名单同时封住 order by 注入与未知列异常；列表查询必须有稳定默认排序（兜底 `created_at,id`），`sort` 只调整顺序不替代稳定性——无稳定排序的分页在不同页之间会重复或丢行；入口可用 `@PageableDefault` 绑定。`Pageable`/`PageRequest` 与 Spring 的 `Page<T>` 止步 Service 内部——仓库返回的 `Page<T>` 在 Service 消费并转成本方分页结构，`PageImpl` 不出 Service（序列化形态随版本漂移、等价性只按 content 与 total 判定）。列表端点响应载体用固定分页结构 `Page<T>`（与 `Result` 同级的固定通用结构，落 `-common` `web/` 包，字段固定为 `rows`/`total`，行元素 `${Action}${Entity}Row`，包络 `data` 直接为 `Page<ListUserRow>`）；列表端点不另造 `ListXxxResponse` 类，其余端点仍按 `XxxRequest`/`XxxResponse` 成对。
 - 方法参数默认以 POJO 参数对象传递，散装形参上限三个——「签名过长」的判定线即第四个形参：第四个起必须封装参数对象（普通 POJO，命名承载业务语义，不进 API 契约——对外边界仍是 Request/Response 载体）；仅一至三个互不相关的简单标量可直接传参；带 `Object... args` 尾参的断言与工具签名不受此限。不含业务语义的万能词不作方法名，例词（例词不尽，判据为准）：处置 `handle`/`handleData`/`process`/`processData`/`deal`/`manage`/`operate`、泛执行 `execute`/`perform`/`invoke`/`call`/`trigger`、转换 `convert`/`transform`/`transfer`、校验 `check`/`verify`/`ensure`/`test`；判定标准：看名字与所在类说不出它处理什么、产出什么即换业务动词；例词是复核清单不是禁用清单——词表词与领域业务对象组合即合格（`executeTask`、`createReport`、`syncOrders`，动作与对象俱全），违例是词表词裸用或配泛指词（`execute()`、`processData()`、`handleInfo`）；非行业通用缩写不用——与「语义主体」「对象补全」条款同源：动词位说不出做什么、名词位说不出是什么，同一病根双向适用；既定词表动词（CRUD 五动词、查询动词分级、成对动词、静态工厂词表、`do` 前缀工作方法、`onXxx` 回调）由各自动词表条款管辖，不入此列。
 - 调用点实参与形参对应、实参语义明确：同类型相邻参数（两个 `String`、两个 `Long`）传参逐位核对形参声明，不凭位置臆对；实参用具名语义变量或具名常量，不以裸字面量或含糊变量（`data`、`flag`、`temp`、`str` 一类）传参。

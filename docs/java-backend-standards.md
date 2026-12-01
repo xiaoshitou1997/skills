@@ -32,13 +32,13 @@
 | `-api` | 跨项目契约：服务接口 + DTO | 库；有外部集成方才拆 |
 | `-sdk` | 客户端封装（重试、鉴权、序列化） | 库；对外发布才拆 |
 | `-spring-boot-starter` | 技术组件自动装配 | 库；按 Spring 官方惯例命名 |
-| `-entity` | 实体、仓储、业务用例 | 库；业务逻辑出现第二个可运行消费者才拆 |
+| `-api` | 跨服务契约：`InternalXxxApi` 接口与 `Internal` 载体 | 库；被其他服务消费才建 |
 | `-service` | 可运行后端入口，唯一含 main | 应用 |
 | `-web` / `-mp` / `-mobile` | 浏览器前端 / 小程序 / App | 前端工程，不进后端聚合 pom |
 
 切片词 = 端词或域词。端词固定占用 `user`（用户端）、`admin`（管理端）；域词按业务划定（`order`、`member`、`product` 等），不得与端词重合（账号/会员域用 `member`，`user` 留给用户端）。同一层级不混用按端切与按域切；接入层端入口与域服务属两个功能层级，微服务双端项目可同时存在，端入口聚合域服务对外。
 
-依赖方向单向且全库可查：`-common` 不依赖任何业务模块；`-entity` 与 `-api` 只依赖 `-common`；`-service` 可依赖 `-common`、`-entity` 与其消费的 `-api`；反向依赖禁止；`-service` 各入口之间互不依赖，跨服务协作走接口或事件。类型词汇表（依赖倒置总则）：业务代码的数据结构与方法签名只用 JDK 类型与本方命名类型，第三方类型只出现在机制层、防腐层与本方门面内、离开即转本方类型（分则：动态容器禁令、JsonUtils 门面、防腐层转换、Repository 接口依赖；基线平台句柄与注解不属第三方库）。
+依赖方向单向且全库可查：`-common` 不依赖任何业务模块；`-api` 只依赖 `-common`；`-service` 可依赖 `-common` 与其消费的 `-api`；反向依赖禁止；`-service` 各入口之间互不依赖，跨服务协作走接口或事件。实体与仓储是拥有该数据的服务的私有件；`-orm`、`-core`、`-entity`、`-repo`、`-mapper` 一类跨服务共享数据访问模块不存在。类型词汇表（依赖倒置总则）：业务代码的数据结构与方法签名只用 JDK 类型与本方命名类型，第三方类型只出现在机制层、防腐层与本方门面内、离开即转本方类型（分则：动态容器禁令、JsonUtils 门面、防腐层转换、Repository 接口依赖；基线平台句柄与注解不属第三方库）。
 
 **五名同串**：服务名、Maven 模块名、目录名、构建产物包文件名前缀（`finalName` 去版本号）、`spring.application.name` 五者同一字符串，逐字取目录名；Maven `artifactId`、Gradle project 名、npm `name` 都直接取目录名。Java 包名按包根条款映射，不在此列。
 
@@ -46,9 +46,9 @@
 
 任意后端聚合 POM 最少两个模块：一个 `-common`（必建）加至少一个可运行 `-service`；其余按拆分判据增拆。包内细分判据：细分评估不看类数——类数是结果不是判据：载体包（`request/`/`response/`/`message/`）随实体与动作线性增长，同质无互斥子域，百类也保持平铺；业务包聚了互斥子域，类数再少也拆。同包类聚成两个以上互斥子域（每组 ≥3 类）时按子域建子包（`request/order/`、`service/refund/`，包名即子域名词），角色目录不变、子包挂角色目录之下；不按技术类型拆（`util/string/` 一类）、不按单类拆（一类一包）；归位正确但无互斥子域的大包不拆；子域之间职责发散到需要独立部署或独立契约时按布局判据拆模块，不以拆子包替代拆模块。
 
-- **单入口**（多数项目默认）：两端共用 `shop-service` 与 `shop-web`，端以 RBAC 权限点区分、不用路径分端；`controller/` 平铺，端点统一 `/api/v1/{资源}`，同一资源同一操作一个端点按角色授权。所有暴露面统一 `/api/v1` 根：web 面 `/api/v1/{资源}`，external 面 `/api/v1/external/**`（`XxxExternalController`，落 `controller/external/`），internal 面 `/api/v1/internal/**`（契约接口 + `XxxInternalController`，判据见 mv-coding-standards 服务间调用契约）。
+- **单入口**（多数项目默认）：两端共用 `shop-service` 与 `shop-web`，端以 RBAC 权限点区分、不用路径分端；`controller/` 平铺，端点统一 `/api/v1/{资源}`，同一资源同一操作一个端点按角色授权。所有暴露面统一 `/api/v1` 根：web 面 `/api/v1/{资源}`，external 面 `/api/v1/external/**`（`ExternalXxxController`，落 `controller/external/`），internal 面 `/api/v1/internal/**`（`InternalXxxApi` 契约 + `InternalXxxController`，判据见 mv-coding-standards 服务间调用契约）。
 - **按端切**（面向 C 端且同时有两端的产品默认；或有独立伸缩、网络边界、发布节奏需求）：`shop-user-service`、`shop-admin-service`、`shop-task-service`（定时任务与消息消费）加共享 `shop-entity`、`shop-common`；两个入口可调用同一实体模块，由该模块统一负责业务规则与数据写入。
-- **按域切**（微服务化）：每域一个可运行服务（`shop-order-service`、`shop-member-service`…）；跨服务共享实现的域才拆 `shop-order-entity`，跨项目契约拆 `shop-order-api`。
+- **按域切**（微服务化）：每域一个可运行服务（`shop-order-service`、`shop-member-service`…），各服务独占自己的数据库与实体；跨项目契约拆 `shop-order-api`。
 
 `-common` 包结构固定：`web/`（`Result`、`Page`、`PageQuery`、`GlobalExceptionHandler` 与脱敏注解 `@Sensitive`）、`error/`（错误码契约三件 `ErrorCode`、`CommonErrorCodeEnum`、`ServiceException` 与业务断言工具 `Asserts`）、`i18n/`（locale 解析、MessageSource 装配 `I18nConfig` 与枚举展示契约 `Localizable`）、`config/`（`XxxProperties` 类型化配置骨架）、`util/`（Jackson 静态封装等纯工具，首个纯工具类出现时建，无工具类不建空目录）。包根映射：`-common` 为 `{项目根包}.common`；其余模块包根 = `{项目根包}.{模块语义名}`，模块语义名 = 模块名去项目前缀、余段去连字符小写拼接（`shop-order-service` → `shop.orderservice`）。单模块常见目录（`controller/`、`service/`、`request/` 等）作为子包挂各自模块包根之下。启动类置于 `{项目根包}`，默认组件扫描覆盖全部模块组件，不另配扫描路径。骨架类（`-common` 五包全部基类与载体/任务范式）的字面定义（逐字 Java）见 mv-coding-standards 仓库 `references/common-skeleton.md`。
 
@@ -202,7 +202,7 @@
 - **外部接口响应、MQ 消息、第三方回调与导入数据先校验结构、取值与来源（验签、来源标识）再使用；反序列化与校验失败按业务失败处理并记日志，不静默降级、不用兜底默认值掩盖失败。**
 - **外部返回的成功标志不替代本方执行结果的确认**，以本地事务状态或幂等记录为准；**外部传入的标识与取值不直接用作授权、资金等敏感决策依据**，先按本方规则校验归属与合法性。
 - 调用外部系统显式设置连接与读取超时，超时值小于上游请求预算；失败路径明确：重试只用于瞬时故障，指数退避 + 抖动 + 次数上限，非幂等、参数错误、鉴权失败不重试；熔断按失败率与慢调用比例触发，降级返回明确业务语义，不静默吞错。
-- Spring 应用统一用 RestClient，复用项目 Jackson 转换器与既有拦截器；外部 HTTP 调用优先声明式（Spring HTTP Interface，`@HttpExchange` 系注解 + `HttpServiceProxyFactory` + `RestClientAdapter`）；仅动态 URL 等固定接口签名覆盖不了的场景用编程式 RestClient；非 Spring 场景用 JDK 原生 HttpClient。微服务间调用不走 RestClient，统一 OpenFeign 共享契约接口：提供方声明 `-api` 模块（`api/` 契约接口 + `request/`、`response/` 载体），`controller/internal/` 包 `XxxInternalController` 实现，路径 `/api/v1/internal/**`；springdoc 按 web 与 external 分组导出契约文档，internal 面不导出。
+- Spring 应用统一用 RestClient，复用项目 Jackson 转换器与既有拦截器；外部 HTTP 调用优先声明式（Spring HTTP Interface，`@HttpExchange` 系注解 + `HttpServiceProxyFactory` + `RestClientAdapter`）；仅动态 URL 等固定接口签名覆盖不了的场景用编程式 RestClient；非 Spring 场景用 JDK 原生 HttpClient。微服务间调用不走 RestClient，统一 OpenFeign 共享契约接口：提供方声明 `-api` 模块（包根直落 `InternalXxxApi` 契约接口 + `request/`、`response/` 两个子包装 `Internal` 载体），`controller/internal/` 包 `InternalXxxController` 实现，路径 `/api/v1/internal/**`；springdoc 按 web 与 external 分组导出契约文档，internal 面不导出。
 - 对接第三方平台按平台一接口；签名、公共头、错误码归一等公共逻辑放 RestClient 拦截器，不写进业务方法。第三方平台 SDK 默认不引：RestClient 直连 + 签名/验签自封装；自封装签名配单测，平台测试环境联调验签通过为完成门。
 - 第三方平台联调先采用用户提供的测试环境信息，再查项目集成文档和已有测试配置；缺项向用户询问，不在对话中索取密钥。凭据从项目密钥管理或未跟踪配置注入，不输出到日志；测试环境或凭据不可用时记录未验证的接口和阻塞项，不将单测冒充真实验签通过。
 - 防腐层：第三方 SDK、协议与数据模型在边界处转换成本方业务模型，不让外部类型渗透到 Service 层；防腐层负责鉴权签名、协议包络、超时、重试、错误码映射、字段校验与脱敏；换供应商时只改防腐层。

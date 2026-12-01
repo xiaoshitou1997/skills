@@ -382,7 +382,7 @@ public final class JsonUtils {
 
 ## entity/
 
-`BaseEntity` 落实体所在模块（`-entity` 模块包根如 `shop.orderentity`）：审计四字段，时间戳 `Instant`（UTC 口径），操作人经 `AuditorAware<Long>` 从安全上下文解析（认证形态见 spring-guide「认证配置」，配置类加 `@EnableJpaAuditing`）；删除即物理删除，不设逻辑删除列（判据见 java-guide「数据库与事务」）。访问器经 Lombok `@Getter`/`@Setter` 生成（Lombok 仅实体允许注解态，判据见 java-guide「代码与命名」）。
+`BaseEntity` 落拥有该数据的服务的 `entity/` 子包：审计四字段，时间戳 `Instant`（UTC 口径），操作人经 `AuditorAware<Long>` 从安全上下文解析（认证形态见 spring-guide「认证配置」，配置类加 `@EnableJpaAuditing`）；删除即物理删除，不设逻辑删除列（判据见 java-guide「数据库与事务」）。访问器经 Lombok `@Getter`/`@Setter` 生成（Lombok 仅实体允许注解态，判据见 java-guide「代码与命名」）。
 
 ```java
 @Getter

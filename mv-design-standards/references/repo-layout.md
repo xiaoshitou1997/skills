@@ -25,21 +25,25 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 - 多仓拆分判据见正文「仓库布局判据」；微服务间调用与跨项目集成的暴露方必建对应 api 模块并发包共享，消费方仅引用该模块，不复制 DTO 源码（结构与 Feign 契约判据见 mv-coding-standards 服务间调用契约）。
 - 每个仓库必建 `docs/` 与 `deploy/`：`docs/` 只放工程文档（PRD、HLD、LLD、ADR、API 文档等），代码、配置与交付物不入内；`deploy/` 只放项目级交付定义——`compose.delivery.yml` 与交付用 `.env.<env>`（本地准备、未跟踪），编排细则归 mv-delivery-standards。镜像定义不进 `deploy/`：各交付模块内 `Dockerfile.delivery` 按构建契约字面模板逐字照抄。
 
-### C 端双端产品默认形态
+### C 端双端产品形态
+
+后端按体量取两种形态之一：**单入口**（默认，`<project>-service` 一个可运行服务，controller/ 平铺、RBAC 权限点区分端，判据见 mv-coding-standards「三种布局」单入口）或**按域微服务**（每服务独占自己的数据库与实体，跨服务数据访问只经 `-api` 契约）。不存在共享数据访问模块的多入口形态——服务分离即各自管库，共享数据层的多部署单元是分布式单体反模式。前端多工程照旧：`<project>-user-web/`（公开网站与按需 Portal，选型按产品与用户确认）、`<project>-admin-web/`（material-kit-react 衍生）、`<project>-user-mp/`（按需），各工程独立构建部署，分别配置认证、授权、探针和发布回滚。仅有小程序时不创建用户端网页。
 
 ```text
 <project>/
-├── <project>-user-service/    用户端后端入口
-├── <project>-admin-service/   管理端后端入口
-├── <project>-entity/          两入口共用的业务实现与数据访问
-├── <project>-user-web/        用户端网页（公开网站与按需 Portal）
-├── <project>-admin-web/       运营管理后台界面
-├── <project>-user-mp/         用户 H5/小程序（按需）
-├── docs/                      工程文档（PRD、HLD、LLD、ADR、API 文档等）
-└── deploy/                    项目级交付定义（compose.delivery.yml、交付 env）
+├── <project>-service/           单入口形态（默认）：用户端与管理端共用
+│   …或按域微服务形态：
+├── <project>-user-service/      用户域服务：独占用户数据与库
+├── <project>-admin-service/     管理域服务：独占管理侧数据；跨域数据经 -api 契约访问
+├── <project>-<域>-api/          被其他服务消费的域才建
+├── <project>-user-web/          用户端网页（公开网站与按需 Portal）
+├── <project>-admin-web/         运营管理后台界面
+├── <project>-user-mp/           用户 H5/小程序（按需）
+├── docs/                        工程文档（PRD、HLD、LLD、ADR、API 文档等）
+└── deploy/                      项目级交付定义（compose.delivery.yml、交付 env）
 ```
 
-用户端公开网站与 Portal 可共用 `-user-web`，按路由、布局及权限区分；有独立发布或技术需求时可分别建立前端工程。`-user-service` 服务用户网站、Portal、小程序和 App，`-admin-service` 服务运营管理后台；后台指界面，后端入口指服务。每个入口及前端工程独立构建和部署，分别配置认证、授权、探针和发布回滚；业务规则与数据由同一个实体模块负责，不按端复制。两个进程共用实体库和数据库时，并发约束依靠数据库事务、约束或锁，不能依靠进程内锁；数据库迁移须兼容两端的独立发布。分离入口不要求拆分域服务；仅有小程序时不创建用户端网页。现有 mv-delivery-standards 契约要求同项目一个 stack，且多服务 Compose 不能完成生产晋级；项目交付方案须明确这一限制和可用交付方式，不能声称当前脚本已支持该拓扑。
+每个服务独立构建和部署，分别配置认证、授权、探针和发布回滚；数据所有权随服务划定——谁拥有数据，谁提供契约，消费方只见契约不见表。分离入口不要求拆分域服务；仅有小程序时不创建用户端网页。现有 mv-delivery-standards 契约要求同项目一个 stack，且多服务 Compose 不能完成生产晋级；项目交付方案须明确这一限制和可用交付方式，不能声称当前脚本已支持该拓扑。
 
 ### 双端微服务完整形态
 
