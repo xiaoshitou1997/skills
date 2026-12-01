@@ -131,7 +131,7 @@
 - 全局异常处理器（类名 `GlobalExceptionHandler`，`@RestControllerAdvice`，落 `-common` `web/` 包）统一映射 `ServiceException`：HTTP 状态取 `getStatus()`，包络 `code` 取 `getCode()`，`message` 按 `getMessage()` 键经 `MessageSource` 以请求 locale 渲染、占位符参数取异常携带的 args；路由级异常显式映射——`NoResourceFoundException` 映射 `COMMON_NOT_FOUND`、`HttpRequestMethodNotSupportedException` 映射 `COMMON_METHOD_NOT_ALLOWED`、`HttpMediaTypeNotSupportedException` 映射 `COMMON_UNSUPPORTED_MEDIA_TYPE`、`OptimisticLockingFailureException`（未预判并发修改）映射 `COMMON_CONFLICT`；未捕获异常兜底映射 `COMMON_INTERNAL_ERROR`，响应不带堆栈。Bean Validation 失败统一映射 `COMMON_PARAM_INVALID`，字段级明细以列表放包络 `data`（每项含字段名与按请求 locale 渲染的提示），明细提示即约束 messageKey 的渲染结果，不在处理器逐字段拼成品句；校验失败必有字段明细，包络 message 与明细成对出现。
 - HTTP 状态取值一律用标准定义（`HttpStatus` 枚举常量、servlet 层 `SC_*` 常量），不自定义状态数值。
 - 生产错误仅返回错误码、message 与 requestId，不返回堆栈；错误经全局异常处理器统一记录，不制造日志风暴。
-- 用户可见文案不在业务代码硬编码，统一走国际化资源（见「国际化」）。
+- 用户可见文案不在业务代码硬编码，统一走国际化资源（见「国际化」）；命令式渲染统一经 `MessageSourceAccessor`（locale 内部解析，不手取），合法调用点仅机制层——全局异常处理器、字典端点渲染、通知与导出文案组装。
 
 ### 输入校验
 

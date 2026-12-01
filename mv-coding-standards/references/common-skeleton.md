@@ -159,6 +159,11 @@ public class I18nConfig {
         validator.setValidationMessageSource(messageSource);
         return validator;
     }
+
+    @Bean
+    public MessageSourceAccessor messageSourceAccessor(MessageSource messageSource) {
+        return new MessageSourceAccessor(messageSource, Locale.SIMPLIFIED_CHINESE);
+    }
 }
 ```
 
