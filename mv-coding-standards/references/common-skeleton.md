@@ -1,6 +1,6 @@
 # 通用骨架目录（字面定义）
 
-本文件是骨架类的**字面定义**——不是判据描述，是逐字可拷贝的代码。项目初始化按本文件照抄，仅替换包根与业务语义；行为判据（何时用、如何扩展）见 [java-guide.md](java-guide.md) 与 [spring-guide.md](spring-guide.md) 对应条款。骨架统一形态：值载体与包络用 Lombok `@Value` 不可变类，需继承的基类与异常用 `class`，枚举字段访问器经 `@Getter`，契约接口按节。代码零注释，语义由命名承担；示例包根为 `shop`，import 按需补齐。
+本文件是骨架类的**字面定义**——不是判据描述，是逐字可拷贝的代码。项目初始化按本文件照抄，仅替换包根与业务语义；行为判据（何时用、如何扩展）见 [java-guide.md](java-guide.md) 与 [spring-guide.md](spring-guide.md) 对应条款。骨架统一形态：载体按可变性分治——需 setter 的可变载体（请求、消息、变体、配置属性）用 `@Data` 类，不可变载体（响应、包络）用 `record`，枚举字段访问器经 `@Getter`，需继承的基类与异常用 `class`。代码零注释，语义由命名承担；示例包根为 `shop`，import 按需补齐。
 
 ## error/
 
@@ -167,15 +167,10 @@ public class I18nConfig {
 包 `shop.common.web`：
 
 ```java
-@Value
-public class Result<T> {
+public record Result<T>(int code, String message, T data) {
 
     public static final int SUCCESS_CODE = 100000;
     public static final String SUCCESS_MESSAGE = "OK";
-
-    int code;
-    String message;
-    T data;
 
     public static <T> Result<T> ok(T data) {
         return new Result<>(SUCCESS_CODE, SUCCESS_MESSAGE, data);
@@ -188,15 +183,10 @@ public class Result<T> {
 ```
 
 ```java
-@Value
-public class Page<T> {
+public record Page<T>(List<T> rows, long total) {
 
-    List<T> rows;
-    long total;
-
-    public Page(List<T> rows, long total) {
-        this.rows = rows == null ? List.of() : List.copyOf(rows);
-        this.total = total;
+    public Page {
+        rows = rows == null ? List.of() : List.copyOf(rows);
     }
 
     public static <T> Page<T> empty() {
@@ -220,11 +210,7 @@ public interface PageQuery {
 ```
 
 ```java
-@Value
-public class ValidationError {
-
-    String field;
-    String message;
+public record ValidationError(String field, String message) {
 }
 ```
 
@@ -349,15 +335,15 @@ public class SensitiveSerializer extends JsonSerializer<String> implements Conte
 
 ## config/
 
-包 `shop.common.config`。属性载体用 Lombok `@Value` + `@ConfigurationProperties`（构造器绑定），启用经 `@ConfigurationPropertiesScan`，key kebab-case（判据见 spring-guide「配置绑定与多环境」）：
+包 `shop.common.config`。属性载体用 Lombok `@Data` + `@ConfigurationProperties`（无参构造 + setter 绑定），启用经 `@ConfigurationPropertiesScan`，key kebab-case（判据见 spring-guide「配置绑定与多环境」）：
 
 ```java
-@Value
+@Data
 @ConfigurationProperties(prefix = "app.mail")
 public class MailProperties {
 
-    String host;
-    int port;
+    private String host;
+    private int port;
 }
 ```
 
@@ -468,31 +454,29 @@ public enum AuditMessageEnum implements Localizable {
 
 ### 载体范式
 
-分页入参平铺 + 实现 `PageQuery`，缺省值在显式同签名构造器归一（`@Value` 类手写全参构造器，Lombok 不再生成），校验键格式 `validation.{载体}.{字段}.{约束}`：
+分页入参平铺 + 实现 `PageQuery`，缺省值手写归一版 setter（Lombok 对手写 setter 不再生成），校验键格式 `validation.{载体}.{字段}.{约束}`：
 
 ```java
-@Value
+@Data
 public class ListUserRequest implements PageQuery {
 
-    @Size(max = 64, message = "{validation.listUser.username.size}") String username;
-    @Min(value = 1, message = "{validation.listUser.page.min}") Integer page;
-    @Max(value = PageQuery.MAX_SIZE, message = "{validation.listUser.size.max}") Integer size;
-    String sort;
+    @Size(max = 64, message = "{validation.listUser.username.size}") private String username;
+    @Min(value = 1, message = "{validation.listUser.page.min}") private Integer page;
+    @Max(value = PageQuery.MAX_SIZE, message = "{validation.listUser.size.max}") private Integer size;
+    private String sort;
 
-    public ListUserRequest(String username, Integer page, Integer size, String sort) {
-        this.username = username;
+    public void setPage(Integer page) {
         this.page = page == null ? PageQuery.DEFAULT_PAGE : page;
+    }
+
+    public void setSize(Integer size) {
         this.size = size == null ? PageQuery.DEFAULT_SIZE : size;
-        this.sort = sort;
     }
 }
 ```
 
 ```java
-@Value
-public class CreateUserResponse {
-
-    Long id;
+public record CreateUserResponse(Long id) {
 }
 ```
 
@@ -505,57 +489,57 @@ public Result<CreateUserResponse> create(@Valid @RequestBody CreateUserRequest r
 }
 ```
 
-消息体 `@Value` 类 + 公共信封（`eventId` 幂等键、`occurredAt`），业务字段跟随：
+消息体 `@Data` 类 + 公共信封（`eventId` 幂等键、`occurredAt`），业务字段跟随：
 
 ```java
-@Value
+@Data
 public class OrderCreatedMessage {
 
-    UUID eventId;
-    Instant occurredAt;
-    Long orderId;
+    private UUID eventId;
+    private Instant occurredAt;
+    private Long orderId;
 }
 ```
 
-变体配置（type 切换、字段异构）用 `sealed interface` 变族 + 每变体 `@Value` 类，统一载体装 `(type, 变族接口)`；`Map` 只出现在解析与存储的直通瞬间（判据见 java-guide「API 与错误」变体配置条款）：
+变体配置（type 切换、字段异构）用 `sealed interface` 变族 + 每变体 `@Data` 类，统一载体装 `(type, 变族接口)`；`Map` 只出现在解析与存储的直通瞬间（判据见 java-guide「API 与错误」变体配置条款）：
 
 ```java
 public sealed interface ChannelConfig permits SmsConfig, OssConfig {
 }
 
-@Value
+@Data
 public class SmsConfig implements ChannelConfig {
 
-    String provider;
-    String templateId;
-    String signName;
+    private String provider;
+    private String templateId;
+    private String signName;
 }
 
-@Value
+@Data
 public class OssConfig implements ChannelConfig {
 
-    String endpoint;
-    String bucket;
-    String accessKey;
+    private String endpoint;
+    private String bucket;
+    private String accessKey;
 }
 
-@Value
+@Data
 public class ChannelSetting {
 
-    String type;
-    ChannelConfig config;
+    private String type;
+    private ChannelConfig config;
 }
 ```
 
 开放键值参数集（键集运行期定义、值类型统一）用显式泛型 `Map<K, V>` 装命名载体字段；值类型异构的 `Map<String, Object>` 是匿名结构体，违例：
 
 ```java
-@Value
+@Data
 public class SmsNotification {
 
-    String mobile;
-    String templateId;
-    Map<String, String> params;
+    private String mobile;
+    private String templateId;
+    private Map<String, String> params;
 }
 ```
 

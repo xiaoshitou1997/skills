@@ -21,37 +21,34 @@
 ```java
 package shop.orderservice.request;
 
-@Value
+@Data
 public class CreateOrderRequest {
 
     @NotNull(message = "{validation.order.productId.notNull}")
     @Positive(message = "{validation.order.productId.positive}")
-    Long productId;
+    private Long productId;
 
     @NotNull(message = "{validation.order.quantity.notNull}")
     @Min(value = 1, message = "{validation.order.quantity.min}")
     @Max(value = 100, message = "{validation.order.quantity.max}")
-    Integer quantity;
+    private Integer quantity;
 
     @NotEmpty(message = "{validation.order.lines.notEmpty}")
     @Size(max = 20, message = "{validation.order.lines.size}")
-    List<@NotNull(message = "{validation.order.lines.notNull}") @Valid OrderLine> lines;
+    private List<@NotNull(message = "{validation.order.lines.notNull}") @Valid OrderLine> lines;
 }
 
-@Value
+@Data
 public class OrderLine {
 
-    @NotBlank(message = "{validation.orderLine.sku.notBlank}") @Size(max = 64, message = "{validation.orderLine.sku.size}") String sku;
+    @NotBlank(message = "{validation.orderLine.sku.notBlank}") @Size(max = 64, message = "{validation.orderLine.sku.size}") private String sku;
 }
 ```
 
 ```java
 package shop.orderservice.response;
 
-@Value
-public class CreateOrderResponse {
-
-    Long orderId;
+public record CreateOrderResponse(Long orderId) {
 }
 ```
 
@@ -113,7 +110,7 @@ public Result<CreateOrderResponse> create(@Valid @RequestBody CreateOrderRequest
 - 业务自定义配置用 `@ConfigurationProperties` 类型化绑定并按业务域拆分，不合并为单一巨量配置类；key 用 kebab-case（如 `app.cache.expire-minutes`）。
 - 环境变量覆盖默认经宽松绑定生效，名称转换规则为点换下划线、去连字符、转大写（`app.mail.host` → `APP_MAIL_HOST`）；不含连字符的 key 无需单独定义环境变量。
 - 含连字符的 key 在该转换中丢失词界（`expire-minutes` → `EXPIREMINUTES`），环境变量名与 key 分段不再对应：此类配置项在配置文件中用属性占位符显式声明环境变量与默认值（`cache-expire-minutes: ${CACHE_EXPIRE_MINUTES:30}`）。属性占位符是独立于宽松绑定的核心 Spring 机制，默认值随占位符定义在配置文件，不进代码。
-- 禁止 Spring `@Value` 注解注入配置（Lombok `@Value` 载体不受此限）；代码（字段初始化、构造器默认参）不定义配置默认值。
+- 禁止 `@Value` 注入配置；代码（字段初始化、构造器默认参）不定义配置默认值。
 
 ## JPA 数据访问
 
