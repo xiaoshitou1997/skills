@@ -126,8 +126,24 @@ public final class LocaleKeys {
         return category + "." + semanticKey + "." + tail;
     }
 
+    // 语义名与取值统一 kebab：下划线转连字符，驼峰边界断词（UserStatusEnum -> user-status）
     private static String toKebab(String value) {
-        return value.replace('_', '-').toLowerCase(Locale.ROOT);
+        StringBuilder kebab = new StringBuilder();
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c == '_') {
+                kebab.append('-');
+            } else if (Character.isUpperCase(c)) {
+                char prev = i > 0 ? value.charAt(i - 1) : 'x';
+                if (i > 0 && prev != '_' && !Character.isUpperCase(prev)) {
+                    kebab.append('-');
+                }
+                kebab.append(Character.toLowerCase(c));
+            } else {
+                kebab.append(c);
+            }
+        }
+        return kebab.toString();
     }
 }
 ```
@@ -162,7 +178,8 @@ public class I18nConfig {
 
     @Bean
     public MessageSourceAccessor messageSourceAccessor(MessageSource messageSource) {
-        return new MessageSourceAccessor(messageSource, Locale.SIMPLIFIED_CHINESE);
+        // 不传显式默认 locale：显式默认优先于 LocaleContextHolder，无 locale 重载会钉死一种语言，Accept-Language 解析失效
+        return new MessageSourceAccessor(messageSource);
     }
 }
 ```
@@ -225,56 +242,111 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    private final MessageSource messageSource;
+    private final MessageSourceAccessor messageSourceAccessor;
 
-    public GlobalExceptionHandler(MessageSource messageSource) {
-        this.messageSource = messageSource;
+    public GlobalExceptionHandler(MessageSourceAccessor messageSourceAccessor) {
+        this.messageSourceAccessor = messageSourceAccessor;
     }
 
     @ExceptionHandler(ServiceException.class)
-    public Result<Void> handleServiceException(ServiceException e) {
-        return render(e.getErrorCode(), e.getArgs());
+    public Result<Void> handleServiceException(HttpServletResponse response, ServiceException e) {
+        return render(response, e.getErrorCode(), e.getArgs());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public Result<List<ValidationError>> handleValidation(MethodArgumentNotValidException e) {
+    public Result<List<ValidationError>> handleValidation(HttpServletResponse response,
+        MethodArgumentNotValidException e) {
+        response.setStatus(CommonErrorCodeEnum.COMMON_PARAM_INVALID.getStatus().value());
         Locale locale = LocaleContextHolder.getLocale();
         List<ValidationError> errors = e.getBindingResult().getFieldErrors().stream()
-            .map(fe -> new ValidationError(fe.getField(), messageSource.getMessage(fe, locale)))
+            .map(fe -> new ValidationError(fe.getField(), messageSourceAccessor.getMessage(fe, locale)))
             .toList();
         return new Result<>(CommonErrorCodeEnum.COMMON_PARAM_INVALID.getCode(),
-            messageSource.getMessage(CommonErrorCodeEnum.COMMON_PARAM_INVALID.getMessage(), null, locale), errors);
+            messageSourceAccessor.getMessage(CommonErrorCodeEnum.COMMON_PARAM_INVALID.getMessage(), null, locale), errors);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
-    public Result<Void> handleNotFound(NoResourceFoundException e) {
-        return render(CommonErrorCodeEnum.COMMON_NOT_FOUND);
+    public Result<Void> handleNotFound(HttpServletResponse response, NoResourceFoundException e) {
+        return render(response, CommonErrorCodeEnum.COMMON_NOT_FOUND);
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-    public Result<Void> handleMethodNotAllowed(HttpRequestMethodNotSupportedException e) {
-        return render(CommonErrorCodeEnum.COMMON_METHOD_NOT_ALLOWED);
+    public Result<Void> handleMethodNotAllowed(HttpServletResponse response, HttpRequestMethodNotSupportedException e) {
+        return render(response, CommonErrorCodeEnum.COMMON_METHOD_NOT_ALLOWED);
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
-    public Result<Void> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException e) {
-        return render(CommonErrorCodeEnum.COMMON_UNSUPPORTED_MEDIA_TYPE);
+    public Result<Void> handleUnsupportedMediaType(HttpServletResponse response, HttpMediaTypeNotSupportedException e) {
+        return render(response, CommonErrorCodeEnum.COMMON_UNSUPPORTED_MEDIA_TYPE);
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
-    public Result<Void> handleOptimisticLocking(OptimisticLockingFailureException e) {
-        return render(CommonErrorCodeEnum.COMMON_CONFLICT);
+    public Result<Void> handleOptimisticLocking(HttpServletResponse response, OptimisticLockingFailureException e) {
+        return render(response, CommonErrorCodeEnum.COMMON_CONFLICT);
     }
 
     @ExceptionHandler(Exception.class)
-    public Result<Void> handleUnexpected(Exception e) {
+    public Result<Void> handleUnexpected(HttpServletResponse response, Exception e) {
         log.error("unhandled exception", e);
-        return render(CommonErrorCodeEnum.COMMON_INTERNAL_ERROR);
+        return render(response, CommonErrorCodeEnum.COMMON_INTERNAL_ERROR);
     }
 
-    private Result<Void> render(ErrorCode errorCode, Object... args) {
+    private Result<Void> render(HttpServletResponse response, ErrorCode errorCode, Object... args) {
+        response.setStatus(errorCode.getStatus().value());
         Locale locale = LocaleContextHolder.getLocale();
-        return Result.fail(errorCode, messageSource.getMessage(errorCode.getMessage(), args, locale));
+        return Result.fail(errorCode, messageSourceAccessor.getMessage(errorCode.getMessage(), args, locale));
+    }
+}
+```
+
+认证异常出口——未认证与授权失败按「认证配置」错误码映射渲染包络（机制层渲染调用点）：
+
+```java
+@Component
+public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
+
+    private final MessageSourceAccessor messageSourceAccessor;
+    private final ObjectMapper objectMapper;
+
+    public RestAuthenticationEntryPoint(MessageSourceAccessor messageSourceAccessor, ObjectMapper objectMapper) {
+        this.messageSourceAccessor = messageSourceAccessor;
+        this.objectMapper = objectMapper;
+    }
+
+    @Override
+    public void commence(HttpServletRequest request, HttpServletResponse response,
+        AuthenticationException authException) throws IOException {
+        render(response, CommonErrorCodeEnum.COMMON_UNAUTHORIZED, messageSourceAccessor, objectMapper);
+    }
+
+    static void render(HttpServletResponse response, ErrorCode errorCode,
+        MessageSourceAccessor messageSourceAccessor, ObjectMapper objectMapper) throws IOException {
+        response.setStatus(errorCode.getStatus().value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        objectMapper.writeValue(response.getWriter(), Result.fail(errorCode,
+            messageSourceAccessor.getMessage(errorCode.getMessage(), (Object[]) null, LocaleContextHolder.getLocale())));
+    }
+}
+```
+
+```java
+@Component
+public class RestAccessDeniedHandler implements AccessDeniedHandler {
+
+    private final MessageSourceAccessor messageSourceAccessor;
+    private final ObjectMapper objectMapper;
+
+    public RestAccessDeniedHandler(MessageSourceAccessor messageSourceAccessor, ObjectMapper objectMapper) {
+        this.messageSourceAccessor = messageSourceAccessor;
+        this.objectMapper = objectMapper;
+    }
+
+    @Override
+    public void handle(HttpServletRequest request, HttpServletResponse response,
+        AccessDeniedException accessDeniedException) throws IOException {
+        RestAuthenticationEntryPoint.render(response, CommonErrorCodeEnum.COMMON_FORBIDDEN,
+            messageSourceAccessor, objectMapper);
     }
 }
 ```
@@ -282,7 +354,6 @@ public class GlobalExceptionHandler {
 脱敏注解与序列化器，掩码格式按 java-guide 脱敏条款：
 
 ```java
-@JacksonAnnotationsInside
 @JsonSerialize(using = SensitiveSerializer.class)
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.FIELD, ElementType.METHOD})
@@ -382,7 +453,7 @@ public final class JsonUtils {
 
 ## entity/
 
-`BaseEntity` 落拥有该数据的服务的 `entity/` 子包：审计四字段，时间戳 `Instant`（UTC 口径），操作人经 `AuditorAware<Long>` 从安全上下文解析（认证形态见 spring-guide「认证配置」，配置类加 `@EnableJpaAuditing`）；删除即物理删除，不设逻辑删除列（判据见 java-guide「数据库与事务」）。访问器经 Lombok `@Getter`/`@Setter` 生成（Lombok 仅实体允许注解态，判据见 java-guide「代码与命名」）。
+`BaseEntity` 落拥有该数据的服务的 `entity/` 子包：审计四字段，时间戳 `Instant`（UTC 口径），操作人经 `AuditorAware<Long>` 从安全上下文解析（认证形态见 spring-guide「认证配置」，配置类加 `@EnableJpaAuditing`），无认证上下文的公开端点（注册等）操作人回落占位 id 1；删除即物理删除，不设逻辑删除列（判据见 java-guide「数据库与事务」）。访问器经 Lombok `@Getter`/`@Setter` 生成（Lombok 仅实体允许注解态，判据见 java-guide「代码与命名」）。
 
 ```java
 @Getter

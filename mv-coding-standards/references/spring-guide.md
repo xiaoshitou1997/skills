@@ -72,12 +72,13 @@ public Result<CreateOrderResponse> create(@Valid @RequestBody CreateOrderRequest
 
 ## 认证配置
 
-- Spring Security 按认证形态配置过滤器链，不按端分段：多用户 OIDC 用服务端 session，无浏览器会话的纯 API 服务 STATELESS；端与角色以 RBAC 权限点区分（`@PreAuthorize` 入口层校验）；CSRF 按 API 形态显式决策并记录理由。
+- Spring Security 按认证形态配置过滤器链，不按端分段：多用户（本地密码账号或 OIDC）用服务端 session，无浏览器会话的纯 API 服务 STATELESS；端与角色以 RBAC 权限点区分（`@PreAuthorize` 入口层校验）；CSRF 按 API 形态显式决策并记录理由。
 - 令牌校验在过滤器层完成，业务代码从安全上下文取当前主体；认证授权异常统一映射公共错误码——未认证映射 `COMMON_UNAUTHORIZED`，会话或令牌过期映射 `COMMON_SESSION_EXPIRED`，入口层功能授权失败（`AccessDeniedException` 一类）映射 `COMMON_FORBIDDEN`；登录端点失败响应统一 `COMMON_LOGIN_FAILED`，不区分账号不存在与凭据错误（口径见 java-guide「认证与会话」）；Service 层资源归属与数据范围失败按业务语义走业务错误码枚举，不统一吞成 `COMMON_FORBIDDEN`。不向客户端泄漏堆栈。认证与会话条款（认证通道、双端隔离、会话）见 java-guide「认证与会话」。
 - 密码编码器用 BCrypt（团队基线）；CORS 显式白名单来源，不放开 `*` 与凭据并用的组合；开发期跨域经前端 dev proxy 承担，不为此放宽生产 CORS。
 - 浏览器自动携带凭据（session cookie）保护的写入与登出端点须实施 CSRF 防护，并核对 Origin 与 SameSite 策略；仅手工设置 Authorization 头且不接受自动凭据的 API 可评估关闭对应 CSRF 检查，记录适用范围，不因 STATELESS 全局关闭。
 - 单管理员工具端（无用户表）：自定义 `InMemoryUserDetailsManager` bean，从环境变量取 `*_ADMIN_USERNAME` 与 `*_ADMIN_PASSWORD_HASH`（BCrypt 哈希，编码器 `matches` 做恒定时间比较）；该 bean 存在时 Boot 自动配置的随机密码默认用户退位。会话模型服务端 session（登出即失效自然成立），不自建令牌认证；CSRF 按 cookie 会话形态显式决策并记录理由；公网可达时登录端点加限流，登录成败留审计日志（政策见 mv-security-standards「认证」）。
-- 多用户系统 OIDC 联邦认证（原则与完整形态四项见 java-guide「认证与会话」）：`spring-boot-starter-oauth2-client` 对接项目已确认的 IdP，登录走授权码流程（`oauth2Login()`；公共客户端框架自动 PKCE，机密客户端按 IdP 能力启用并记录）；ID Token 校验由框架完成，不自研解析；登出配 `OidcClientInitiatedLogoutSuccessHandler` 跳 IdP `end_session_endpoint` 并失效本地 session；令牌过期经 refresh 或重新授权，过期令牌按未认证处理；身份经 `OAuth2UserService` 把 claims 映射本地用户与角色，`AuditorAware` 从 OIDC 主体解析操作人衔接审计基类；会话模型服务端 session，过滤器链按端分段沿用本节既有条款。
+- 多用户本地密码账号认证：账号落用户表（唯一用户名、BCrypt 哈希、状态），只存哈希不存明文与可逆加密，经 `PasswordEncoder`（BCrypt）编码与比对；登录走 `AuthenticationManager` + `DaoAuthenticationProvider`（`UserDetailsService` 从用户表装载，禁用状态账号拒绝登录），会话模型服务端 session；注册与改密走用户自服务端点，改密先校验旧密码，改密后当前会话保持有效；密码强度最低限以 Bean Validation 在入口声明；登录端点失败统一 `COMMON_LOGIN_FAILED`，不区分账号不存在与凭据错误；公网可达时登录端点加限流，登录成败留审计日志（政策见 mv-security-standards「认证」）；审计操作人从会话主体解析衔接审计基类。
+- 多用户系统 OIDC 联邦认证（与本地密码账号通道按项目需求选配或并存，原则与完整形态四项见 java-guide「认证与会话」）：`spring-boot-starter-oauth2-client` 对接项目已确认的 IdP，登录走授权码流程（`oauth2Login()`；公共客户端框架自动 PKCE，机密客户端按 IdP 能力启用并记录）；ID Token 校验由框架完成，不自研解析；登出配 `OidcClientInitiatedLogoutSuccessHandler` 跳 IdP `end_session_endpoint` 并失效本地 session；令牌过期经 refresh 或重新授权，过期令牌按未认证处理；身份经 `OAuth2UserService` 把 claims 映射本地用户与角色，`AuditorAware` 从 OIDC 主体解析操作人衔接审计基类；会话模型服务端 session，过滤器链按端分段沿用本节既有条款。
 - 有后台项目的初始管理员：`ApplicationRunner` 在 Flyway 迁移完成后按 env 幂等 upsert 管理员账号与角色授予（env 为准，每次启动对齐；env 未配置且账号缺失时抛出明确错误终止启动，日志记 created/updated/skipped 不记凭据值）。种子脚本只含权限点、菜单、字典与内置角色定义，不含任何账号行。
 
 ## 外部 HTTP 调用
@@ -102,7 +103,7 @@ public Result<CreateOrderResponse> create(@Valid @RequestBody CreateOrderRequest
 - 放置判据：语言资源由可运行 `-service` 模块持有——单入口一对，按域切每服务一对、只装本服务渲染的 key；`-common`、`-api` 等库模块不携带 properties 文件——跨 jar 同名 basename 只有一个生效、另一个静默丢失（缺 key 不报错），公共库聚合全域 key 亦构成所有权错位；公共骨架键（`COMMON_*` 一类）的文案随各服务文件维护，齐备性按完整性条款逐服务核对。key 命名空间全局统一：键语法全域四段 `{类别前缀}.{语义名}.{取值}.{属性}`，类别前缀与机制一一对应——前缀的唯一职能是把键路由到机制，同机制的第二前缀路由结果完全重合、纯冗余；现有三个：`dict.` 对应 `Localizable` 家族（值域展示名与文案枚举）、`error.` 对应 `ErrorCode` 家族（错误文案）、`validation.` 对应 Bean Validation 注解家族（校验文案，结构 `{entity}.{field}.{constraint}`），新前缀仅当出现新机制（新承载接口或新渲染路径）；末段必为属性段且无隐式默认——错误与系统文案默认属性 `message`、值域展示名 `label`、附加槽位 `desc`/`hint` 一类按需扩展，属性取全域统一属性词表；前三段是枚举派生的键基座（validation 除外）；模块信息全 key 只出现一次，不随文件拆分分家。
 - 枚举与数据字典：枚举展示名是语言资源，走 key 化 properties（如 `dict.order-status.pending.label`，基座加属性段派生判据见 java-guide「Localizable」条款）随代码维护；数据字典表中运营维护的业务配置值属于数据，名称列需要多语言时用多语言列或关联语言资源，按内容管理处理，与「语言资源不进库」不冲突。
 - 格式化与时区：日期、数字、货币按目标 locale 格式化（`DateTimeFormatter`/`NumberFormat` with locale），不硬编码格式模板；时间戳存储一律 UTC 或带时区，展示按目标受众 locale 与项目声明的展示时区换算，不存本地化字符串。复数等语法形态用 `MessageFormat`/ICU 机制表达，不靠拼接句子实现单复数。
-- 命令式渲染入口：业务代码渲染文案统一经 `MessageSourceAccessor`（`I18nConfig` 装配），`getMessage(key)`/`getMessage(key, args)` 内部按 `LocaleContextHolder` 解析 locale，不直接注入 `MessageSource` 手取 locale；`getMessage` 的合法调用点仅机制层——全局异常处理器、字典端点渲染、通知与导出文案组装，业务散点大面积出现即文案未归位信号（应归位错误/校验/字典三条通道）。
+- 命令式渲染入口：业务代码渲染文案统一经 `MessageSourceAccessor`（`I18nConfig` 装配），`getMessage(key)`/`getMessage(key, args)` 内部按 `LocaleContextHolder` 解析 locale，不直接注入 `MessageSource` 手取 locale；`getMessage` 的合法调用点仅机制层——全局异常处理器、字典端点渲染、通知与导出文案组装、认证出口渲染（入口点与拒绝处理器），业务散点大面积出现即文案未归位信号（应归位错误/校验/字典三条通道）。
 - 完整性：新增 messageKey 必须双语文件同批补齐；错误码枚举关联的 messageKey 双语齐备纳入项目检查；前端文案硬编码可用 lint 规则（如 eslint-plugin-i18n 类）机器拦截，作为规范补充。运行期缺键不掩盖——`MessageSource` 不开启 `useCodeAsDefaultMessage`，缺键即抛异常由全局异常处理器兜底；构建期双语齐备检查是主防线，运行期 fail-fast 防漏网键带病进生产。
 
 ## 配置绑定与多环境
