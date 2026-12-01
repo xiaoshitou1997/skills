@@ -62,31 +62,31 @@
 
 ### 载体与签名
 
-- 载体命名 `${Action}${Entity}Request`/`${Action}${Entity}Response`，按端点成对出现（`CreateUserRequest`/`CreateUserResponse`、`ListUserRequest`/`ListUserResponse`）；裸 `UserRequest`/`UserResponse` 禁止——名字须能回答「服务于哪个行为」。Model/DTO/VO/View 一律不作载体后缀，裸 `XxxRow`（实体名 + Row、不带动作）同样禁止；不用 `UpdatingXxx`/`UpdatedXxx` 时态对命名。异步消息体同族：`${Entity}${Event}Message`（`OrderCreatedMessage` 一类），落 `message/` 目录；消息体用 `record`，公共信封字段 `eventId`（UUID 字符串，消费幂等键）与 `occurredAt`（`Instant`）必带，业务字段跟随其后，消费端以 `eventId` 幂等去重。
+- 载体命名 `${Action}${Entity}Request`/`${Action}${Entity}Response`，按端点成对出现（`CreateUserRequest`/`CreateUserResponse`、`ListUserRequest`/`ListUserResponse`）；裸 `UserRequest`/`UserResponse` 禁止——名字须能回答「服务于哪个行为」。Model/DTO/VO/View 一律不作载体后缀，裸 `XxxRow`（实体名 + Row、不带动作）同样禁止；不用 `UpdatingXxx`/`UpdatedXxx` 时态对命名。异步消息体同族：`${Entity}${Event}Message`（`OrderCreatedMessage` 一类），落 `message/` 目录；消息体用 `@Value` 类，公共信封字段 `eventId`（UUID 字符串，消费幂等键）与 `occurredAt`（`Instant`）必带，业务字段跟随其后，消费端以 `eventId` 幂等去重。
 - Controller 入参出参只认载体对象形态。出参为 `Result<ActionEntityResponse>` 或 `Result<Void>`——包络 `data` 要么 `Void` 要么强类型载体对象，不作裸标量与裸 List/Map（创建返回 id 也包进 `CreateUserResponse` 的 `id` 字段返回 `Result<CreateUserResponse>`，不直接返回 `String`/`Long`）；入参为「`@PathVariable` 标识（可带）+ `ActionEntityRequest`（可带）」四种组合——标识与载体（`PUT /users/{id}` + `UpdateUserRequest`）、纯载体（`POST /users` + `CreateUserRequest`）、仅标识（`GET /users/{id}`、`DELETE /users/{id}`，RESTful 资源寻址是入参唯一的非对象形态）、全 Void（无入参端点）；单对象响应用字段承载（`GetUserResponse` 内 `user` 字段），批量入参以字段承载（`DeleteUsersRequest` 内 `ids` 字段）；列表端点响应载体为固定分页结构 `Page<...Row>`；形态相同的端点可复用同一载体类。
-- 分页：入参在各 `ListXxxRequest` 内平铺声明并实现固定接口 `PageQuery`（落 `-common` `web/` 包，`page()`/`size()`/`sort()` 三个访问器由接口钉死，字段名漂移即编译失败；不用基类继承，不嵌套分页对象）；默认 `page=1`、`size=20`，`size` 上限按项目契约以约束注解声明，`sort` 为 `字段,方向` 格式字符串（如 `createdAt,desc`），方向仅 `asc`/`desc`（大小写不敏感），排序字段必须在查询声明的可排序字段白名单内，白名单外字段或非法方向即 `COMMON_PARAM_INVALID`——白名单同时封住 order by 注入与未知列异常；列表查询必须有稳定默认排序（兜底 `created_at,id`）。`Pageable`/`Page<T>` 止步 Service 内部，`PageImpl` 不出 Service。列表端点响应载体用固定分页结构 `Page<T>`（与 `Result` 同级，落 `-common` `web/` 包，字段固定 `rows`/`total`，行元素 `${Action}${Entity}Row`）；列表端点不另造 `ListXxxResponse`。
+- 分页：入参在各 `ListXxxRequest` 内平铺声明并实现固定接口 `PageQuery`（落 `-common` `web/` 包，`getPage()`/`getSize()`/`getSort()` 三个访问器由接口钉死，字段名漂移即编译失败；不用基类继承，不嵌套分页对象）；默认 `page=1`、`size=20`，缺省值在载体显式同签名构造器归一，`size` 上限按项目契约以约束注解声明，`sort` 为 `字段,方向` 格式字符串（如 `createdAt,desc`），方向仅 `asc`/`desc`（大小写不敏感），排序字段必须在查询声明的可排序字段白名单内，白名单外字段或非法方向即 `COMMON_PARAM_INVALID`——白名单同时封住 order by 注入与未知列异常；列表查询必须有稳定默认排序（兜底 `created_at,id`）。`Pageable`/`Page<T>` 止步 Service 内部，`PageImpl` 不出 Service。列表端点响应载体用固定分页结构 `Page<T>`（与 `Result` 同级，落 `-common` `web/` 包，字段固定 `rows`/`total`，行元素 `${Action}${Entity}Row`）；列表端点不另造 `ListXxxResponse`。
 - 方法参数默认以 POJO 参数对象传递，散装形参上限三个——第四个起必须封装参数对象；仅一至三个互不相关的简单标量可直接传参。调用点实参与形参逐位核对，实参用具名语义变量或具名常量，不以裸字面量或含糊变量（`data`、`flag`、`temp`、`str`）传参。
-- 结构确定（编译期写得出字段与类型清单）的业务数据一律命名类型承载：载体 POJO/`record`、实体、专用参数对象。动态容器闭集禁用——Jackson 系 `JsonNode`/`ObjectNode`/`ArrayNode`/`TreeNode`、fastjson/org.json 系 `JSONObject`/`JSONArray`；裸 `Map`/`List` 不作业务数据形态（`List<Map<String, Object>>` 行集不裸出现在方法签名与契约 `data`）；万能型 `Object` 与无界通配符 `?` 不作方法参数、返回值、集合元素与字段类型（PECS 有界通配符 `? extends`/`? super` 按 JDK 惯例不受限）；`Pair`/`Tuple`/`Object[]` 匿名组装改命名 `record`；多值字段用集合类型，不用分隔符拼接字符串承载；二进制内容（文件、摘要、加密结果）不是结构化业务数据，`byte[]` 合法；真正的键值索引（code → 名称查找表、分组聚合）用明确泛型并命名用途，不作业务对象形态。序列化与转换机制层（Jackson 封装、Converter、Serializer/Deserializer）内部处理动态结构豁免、即转即离；三方协议载荷在防腐层内转换为命名类型，离开防腐层即为本方类型。
-- 变体配置按值类型分治：类型切换、字段异构的配置（通知渠道、支付渠道、存储渠道一类）不是结构不确定——每个变体的字段清单编译期写得出，按命名类型承载：`sealed interface` 变族 + 每变体一个 `record`，统一载体装 `(type, 变族接口)` 字段；`Map` 只允许出现在解析与存储的直通瞬间（多态反序列化工厂、`jsonb` 列透传），即转即离，不进契约与业务层；新增变体 = 新 `record` + `permits` + 工厂分支。键集运行期定义、值类型统一的开放键值集（短信模板占位符、标签、元数据一类）允许显式泛型 `Map<K, V>` 装命名载体字段（如 `SmsNotification.params` 的 `Map<String, String>`）；判据是值类型必须统一——值类型异构的 `Map<String, Object>` 是匿名结构体冒充类型，违例，按变体配置建模。Request/Response 与 Entity 转换优先显式代码或项目既有 MapStruct，避免未受控反射拷贝。
+- 结构确定（编译期写得出字段与类型清单）的业务数据一律命名类型承载：载体 POJO/`@Value` 类、实体、专用参数对象。动态容器闭集禁用——Jackson 系 `JsonNode`/`ObjectNode`/`ArrayNode`/`TreeNode`、fastjson/org.json 系 `JSONObject`/`JSONArray`；裸 `Map`/`List` 不作业务数据形态（`List<Map<String, Object>>` 行集不裸出现在方法签名与契约 `data`）；万能型 `Object` 与无界通配符 `?` 不作方法参数、返回值、集合元素与字段类型（PECS 有界通配符 `? extends`/`? super` 按 JDK 惯例不受限）；`Pair`/`Tuple`/`Object[]` 匿名组装改命名 `@Value` 类；多值字段用集合类型，不用分隔符拼接字符串承载；二进制内容（文件、摘要、加密结果）不是结构化业务数据，`byte[]` 合法；真正的键值索引（code → 名称查找表、分组聚合）用明确泛型并命名用途，不作业务对象形态。序列化与转换机制层（Jackson 封装、Converter、Serializer/Deserializer）内部处理动态结构豁免、即转即离；三方协议载荷在防腐层内转换为命名类型，离开防腐层即为本方类型。
+- 变体配置按值类型分治：类型切换、字段异构的配置（通知渠道、支付渠道、存储渠道一类）不是结构不确定——每个变体的字段清单编译期写得出，按命名类型承载：`sealed interface` 变族 + 每变体一个 `@Value` 类，统一载体装 `(type, 变族接口)` 字段；`Map` 只允许出现在解析与存储的直通瞬间（多态反序列化工厂、`jsonb` 列透传），即转即离，不进契约与业务层；新增变体 = 新 `@Value` 类 + `permits` + 工厂分支。键集运行期定义、值类型统一的开放键值集（短信模板占位符、标签、元数据一类）允许显式泛型 `Map<K, V>` 装命名载体字段（如 `SmsNotification.params` 的 `Map<String, String>`）；判据是值类型必须统一——值类型异构的 `Map<String, Object>` 是匿名结构体冒充类型，违例，按变体配置建模。Request/Response 与 Entity 转换优先显式代码或项目既有 MapStruct，避免未受控反射拷贝。
 - 具备独立业务语义的类定义为顶层类，不以嵌套类形式存在；一次性匿名实现不受限。
 
 ### 命名与风格
 
-- 命名语义明确：类与方法 camelCase/PascalCase，数据库字段 snake_case；按英文习惯表达语义，不做中文直译——布尔判断用 is/has/can + 形容词（`isNormal`），不写 `judgeIfNormal`。
+- 命名语义明确：类与方法 camelCase/PascalCase，数据库字段 snake_case；按英文习惯表达语义，不做中文直译——布尔判断用 is/has/can + 形容词（`isNormal`），不写 `judgeIfNormal`。词性位格：包名、类型、变量用名词（能力接口形容词名是既定例外），动作方法用动词性、动宾优先（布尔 `isXxx` 谓词形、事件回调 `onXxx`、静态工厂词表是既定例外；访问器全线 `get`/`set`/`is`），位格错装即改名——判据与例外清单见 java-guide「代码与命名」词性位格条款。
 - 万能词不作方法名（`deal`、`handleData`、`processData`、`manage`）：看名字与所在类说不出它处理什么、产出什么即换业务动词；非行业通用缩写不用。
-- 接口访问器 record 风格不带 `get` 前缀，名字即语义（`status()`、`code()`、`page()`）；键基座访问器以键服务的域命名（`localeKey()`），不预支属性段；属性全键方法以属性命名（`message()`）。
+- 访问器全线 JavaBeans 契约：读 `getXxx`、布尔 `isXxx`、写 `setXxx`（`getStatus()`、`getCode()`、`getPage()`），接口、类、枚举同一套，手写或 Lombok 生成皆此形；键基座访问器 `getLocaleKey()`（locale 渲染域），不预支属性段；属性全键方法 `getMessage()`（`message` 属性的完整键）。
 - 查询动词分级编码返回契约，同一接口对同一数据只用其一：`getXxx` 必得，缺失抛业务异常；`findXxx` 可空；`resolveXxx` 经策略规范化输入；`loadXxx` 装载可缓存状态；`obtainXxx` 内部获取必然就绪的实例。
 - 成对操作动词对称且全库唯一（register/remove、before/after、pre/post）；近邻概念用复合名词写全作用对象消歧。
 - 角色后缀取固定词表：`Resolver` 策略式转换、`Handler` 输入处置、`Processor` 流水线钩子、`Adapter` 接口桥接、`Registry` 可注册容器、`Holder` 对象载体、`Template` 操作模板、`Configurer` 配置定制装配、`Listener` 事件监听、`Interceptor` 拦截横切、`Properties` 类型化配置载体、`Utils` 纯静态工具类（配 private 构造器）。表外职责词先给出仓外既定用法证据再使用。
 - 接口实现类以策略命名，不用 `Impl` 后缀（`JpaOrderRepository`、`DefaultUserService`）；策略不分化时不造形式化接口+实现两件套。`Manager` 仅限拥有某资源族生命周期的所有者角色。
-- 对外方法薄封装，真实逻辑下沉 `do` 前缀内部方法；静态工厂动词按语义从 `of`/`from`/`valueOf`/`for`/`parse` 选词；事件回调用 `on` + 事件名；组件生命周期收口到框架注解或接口。
+- 对外方法薄封装，真实逻辑下沉 `do` 前缀内部方法；静态工厂按语义选词：聚合 `of`、转换 `from`/`valueOf`、定位 `for`、解析 `parse`、无实例 `empty`/`none`、构建器入口 `builder()`；事件回调用 `on` + 事件名；组件生命周期收口到框架注解或接口。
 - 接口小而单一，接口名即能力名；常量定义在所属类上，不建 `XxxConstants` 收容类。
 - 禁止通配符导入与代码正文全限定名；不引入未使用的 import，新产生的多余 import、代码块与类一律删除；存量冗余按最小变更原则不扩散。
 - 项目无格式化配置时缩进 4 空格；避免注释掉的旧实现。
 - 不散落魔法值，字面量收敛为具名常量并按功能归类；可变状态取值优先用枚举承载；`long` 赋值用大写 `L`。
 - if/for/while/switch 即使单行也加花括号；switch case 一律以 break/return 结束，不允许 fall-through；嵌套超过 3 层用卫语句、策略或状态模式重构；覆盖 `equals` 必须同时覆盖 `hashCode`；浮点等值判断用 `BigDecimal` 或精度阈值。
 - **代码零注释**：命名、方法提炼与类型承担全部可读性——需要靠注释才能看懂的代码按「先改名、再提炼方法」重写，不写注释补位；Javadoc、行内注释、`//` 与 `/* */` 一律不出现，类签名、枚举元素与参数的含义全部由名字表达；注释掉的旧实现删除，历史追溯交给版本管理。
-- Lombok 按类角色收窄：载体（Request/Response/Row/Message/包络/配置属性）一律 `record`，不引 Lombok——不可变契约、compact constructor 归一校验、Jackson 原生反序列化；JPA 实体不适用 record，允许 `@Getter`、`@Setter` 与需要业务构造函数时的 `@NoArgsConstructor(access = PROTECTED)`（JPA 无参构造要求），禁 `@Data`（自动 equals/hashCode/toString 触发懒加载代理灾难）与 `@Builder`；其余类（Service/组件/枚举/接口）手写构造注入，无 Lombok。
+- Lombok 按类角色收窄：载体（Request/Response/Row/Message/包络/配置属性）一律 `@Value`（Lombok 不可变类；构造器绑定反序列化依赖 `-parameters` 编译标志，`spring-boot-starter-parent` 默认开启；与 Spring 属性注入的 `@Value` 同名不同物，后者仍禁止），禁 `@Data` 与 `@Builder`；JPA 实体允许 `@Getter`、`@Setter` 与需要业务构造函数时的 `@NoArgsConstructor(access = PROTECTED)`，禁 `@Data`、`@Builder`；枚举字段访问器用 `@Getter`，禁 `@Setter`；其余类（Service/组件/接口）手写构造注入，无 Lombok。
 - 依赖一律构造器注入：协作 bean 声明为 `private final` 字段、经构造器装配（手写构造器），不使用 `@Autowired` 字段注入与 setter 注入。
 - 字符串、对象、集合判空用标准工具类（StringUtils/ObjectUtils/CollectionUtils），不手写空值判断；返回集合返回空集合，不返回 null。
 - JSON 序列化统一 Jackson：ObjectMapper 统一用 Spring Boot 自动配置 bean，定制经 `spring.jackson.*` 配置集中调整，不在业务代码散落自建实例；日期时间序列化全局 ISO-8601 UTC 字符串，与 `Instant`/`timestamptz` 存储口径一致。
@@ -98,7 +98,7 @@
 
 - RESTful 动词语义清晰：查询 GET、新增 POST、更新 PUT、删除 DELETE。URL 小写名词复数、不含动词，可带版本前缀（`/api/v1/users`）。CRUD 五件套端点形态固定（`GET /users`、`GET /users/{id}`、`POST /users`、`PUT /users/{id}`、`DELETE /users/{id}`），Controller 方法名即该动词（`list`/`get`/`create`/`update`/`delete`）；非 CRUD 动作用 POST 加动词子路径（`POST /users/{id}/reset-password`）。存量路由不批量改写，新端点按本条执行。
 - 路由用绑定具体 HTTP 方法的注解（`@GetMapping` 等），不用未指定方法的 `@RequestMapping`。
-- 响应按统一包络返回（基线类名 `Result`，`code`/`message`/`data`）：成功路径 Controller 方法签名显式返回 `Result<XxxResponse>`（或 `Result<Void>`），以静态工厂 `Result.ok(data)` 装配，HTTP 状态固定 200，不手工构造 `ResponseEntity`；禁止 `ResponseBodyAdvice` 一类自动包络装配机制——接口签名必须与真实响应结构一致，自动包装让 Controller 签名说谎，误导调用方、文档与联调；确需自定义响应头或流式输出的特殊场景按「用户明确需求 → 本规范」偏离链记录理由。`Result` 定型：泛型 `Result<T>`（record），`code` 为 Integer——成功 `code` 固定 `100000`（通用域 100 的 000 号，成功也走六位错误码空间不留例外）、成功 `message` 固定 `"OK"`（无文案场景，不参与 i18n），静态工厂 `Result.ok(data)` 供 Controller 显式调用、`Result.fail(ErrorCode, String message)`（message 由全局异常处理器按 locale 渲染后传入）仅全局异常处理器调用。
+- 响应按统一包络返回（基线类名 `Result`，`code`/`message`/`data`）：成功路径 Controller 方法签名显式返回 `Result<XxxResponse>`（或 `Result<Void>`），以静态工厂 `Result.ok(data)` 装配，HTTP 状态固定 200，不手工构造 `ResponseEntity`；禁止 `ResponseBodyAdvice` 一类自动包络装配机制——接口签名必须与真实响应结构一致，自动包装让 Controller 签名说谎，误导调用方、文档与联调；确需自定义响应头或流式输出的特殊场景按「用户明确需求 → 本规范」偏离链记录理由。`Result` 定型：泛型 `Result<T>`（`@Value` 类），`code` 为 Integer——成功 `code` 固定 `100000`（通用域 100 的 000 号，成功也走六位错误码空间不留例外）、成功 `message` 固定 `"OK"`（无文案场景，不参与 i18n），静态工厂 `Result.ok(data)` 供 Controller 显式调用、`Result.fail(ErrorCode, String message)`（message 由全局异常处理器按 locale 渲染后传入）仅全局异常处理器调用。
 - 请求/响应载体与 API Contract 不直接泄露持久层 Entity。
 - 区分 HTTP 状态、平台包络码和内层业务码；HTTP 200 不保证业务成功。业务状态冲突（库存不足、状态机不允许、重复提交命中唯一约束）统一 `409 Conflict`；`422` 不使用，请求体语义错误并入 `400`。
 - API 改动考虑兼容老客户端、分页约定、幂等请求、限流与鉴权权限边界。
@@ -107,8 +107,8 @@
 ### 错误码
 
 - 每个独立业务失败场景对应唯一错误码枚举常量，一个 code 唯一映射一个业务语义；不复用既有错误码扩展语义。常量名落到具体失败场景（`ORDER_NOT_FOUND`、`INSUFFICIENT_STOCK`），`OPERATION_FAILED` 一类笼统常量禁止；系统级兜底由 `-common` 的 `CommonErrorCodeEnum` 承担，业务枚举内不自造同类兜底。前端按 code 分支，前后端语义严格对齐。
-- **三元分离，一词一职**：`enumName` 是代码侧标识——以模块语义前缀开头（`ORDER_NOT_FOUND`、`USER_NOT_FOUND`），供代码引用与可读性；`code` 是数字契约——客户端与监控消费的唯一数字编号，`int` 类型，6 位数字、高三位业务域标识、低三位域内错误码标识；`message()` 是文案键——完整资源键由接口派生（见下）。三者互不派生、互不混用：`code` 与枚举常量名没有任何派生关系，域号由域分配表人工维护、每业务域一号（100 为通用错误域），域分配表是 `code` 唯一事实源；序号 000 全表仅成功码 `100000` 占用，业务错误从所在域 `001` 起；全集唯一性（域号不越表、域内序号不重复）由单元测试扫描全部错误码枚举校验。
-- 错误码载体定型：每模块一个错误码枚举，类名 `XxxErrorCodeEnum`（模块语义名），统一实现公共 `ErrorCode` 接口；接口继承 `Localizable` 获得 `localeKey()` 键基座，自声明三个成员——`HttpStatus status()`、`int code()`、`String message()`（默认方法组合 `localeKey()` + `.message` 为完整错误文案键，不参与构造函数），是 `ServiceException`、全局异常处理器与文案解析共同依赖的唯一类型，处理器与框架接线不耦合具体模块枚举。枚举构造函数只装 `status` 与 `code` 两个值，message 族一律不参与构造——键与文案是派生物不是字段。
+- **三元分离，一词一职**：`enumName` 是代码侧标识——以模块语义前缀开头（`ORDER_NOT_FOUND`、`USER_NOT_FOUND`），供代码引用与可读性；`code` 是数字契约——客户端与监控消费的唯一数字编号，`int` 类型，6 位数字、高三位业务域标识、低三位域内错误码标识；`getMessage()` 是文案键——完整资源键由接口派生（见下）。三者互不派生、互不混用：`code` 与枚举常量名没有任何派生关系，域号由域分配表人工维护、每业务域一号（100 为通用错误域），域分配表是 `code` 唯一事实源；序号 000 全表仅成功码 `100000` 占用，业务错误从所在域 `001` 起；全集唯一性（域号不越表、域内序号不重复）由单元测试扫描全部错误码枚举校验。
+- 错误码载体定型：每模块一个错误码枚举，类名 `XxxErrorCodeEnum`（模块语义名），统一实现公共 `ErrorCode` 接口；接口继承 `Localizable` 获得 `getLocaleKey()` 键基座，自声明三个成员——`HttpStatus getStatus()`、`int getCode()`、`String getMessage()`（默认方法组合 `getLocaleKey()` + `.message` 为完整错误文案键，不参与构造函数），是 `ServiceException`、全局异常处理器与文案解析共同依赖的唯一类型，处理器与框架接线不耦合具体模块枚举。枚举构造函数只装 `status` 与 `code` 两个值，message 族一律不参与构造——键与文案是派生物不是字段。
 - 通用错误域全域定死，域 `100` 由 `-common` 的 `CommonErrorCodeEnum` 承载——通用码是系统级具体场景（有明确 HTTP 语义与触发机制），不受笼统常量禁令限制，但业务代码不得复用通用域语义、也不得在业务域内另造同类兜底；新增通用码评审后接续序号进目录：
 
 | 常量 | code | HTTP | 场景 |
@@ -126,9 +126,9 @@
 | `COMMON_SERVICE_UNAVAILABLE` | 100011 | 503 | 依赖不可用或熔断降级 |
 | `COMMON_CONFLICT` | 100012 | 409 | 乐观锁冲突与未预判并发修改 |
 
-- `localeKey` 不作为枚举存储字段，由继承的 `Localizable` 按固定公式派生：`error.{枚举语义名}.{取值}`——枚举语义名去 `ErrorCodeEnum` 家族后缀转 kebab-case（`OrderErrorCodeEnum.ORDER_NOT_FOUND` → `error.order.not-found`），与值域的 `dict.` 公式同构、仅类别前缀不同；`message()` 默认方法组合基座 + `.message` 为完整错误文案资源键；将来扩展 `hint`、`suggestion` 一类属性即加属性段与 properties 条目，枚举与接口不动；派生规则一处实现。
+- `getLocaleKey` 不作为枚举存储字段，由继承的 `Localizable` 按固定公式派生：`error.{枚举语义名}.{取值}`——枚举语义名去 `ErrorCodeEnum` 家族后缀转 kebab-case（`OrderErrorCodeEnum.ORDER_NOT_FOUND` → `error.order.not-found`），与值域的 `dict.` 公式同构、仅类别前缀不同；`getMessage()` 默认方法组合基座 + `.message` 为完整错误文案资源键；将来扩展 `hint`、`suggestion` 一类属性即加属性段与 properties 条目，枚举与接口不动；派生规则一处实现。
 - 业务失败统一抛 `ServiceException`（`RuntimeException` 子类，落 `-common`）：构造只接受 `ErrorCode` 与占位符 args，args 只装数据值；不提供裸文案构造——文案在输出时刻按 locale 渲染，异常携带成品文案即绕过国际化。项目自定义异常有且只有 `ServiceException` 一个：业务代码不自建异常继承树、不定义第二个异常类，框架与第三方库异常原样抛出、由全局异常处理器兜底。业务失败断言经 `Asserts` 表达，不手写 `throw new ServiceException(...)`：`isTrue(condition, errorCode, args...)` 业务条件断言，`notNull(obj, errorCode, args...)` 与 `notEmpty(collection, errorCode, args...)` 存在性断言且返回原值供直接赋值（`User user = Asserts.notNull(repository.findById(id).orElse(null), UserErrorCodeEnum.USER_NOT_FOUND, id)`）；不提供字符串基础校验断言——必填、格式属入口 Bean Validation，Service 不重复；新增断言方法按同一签名规约扩展（条件在前、`ErrorCode` 与 args 在后，失败即抛 `ServiceException(errorCode, args)`），不适用断言形态的复杂失败才直接 `throw`。
-- 全局异常处理器（类名 `GlobalExceptionHandler`，`@RestControllerAdvice`，落 `-common` `web/` 包）统一映射 `ServiceException`：HTTP 状态取 `status()`，包络 `code` 取 `code()`，`message` 按 `message()` 键经 `MessageSource` 以请求 locale 渲染、占位符参数取异常携带的 args；路由级异常显式映射——`NoResourceFoundException` 映射 `COMMON_NOT_FOUND`、`HttpRequestMethodNotSupportedException` 映射 `COMMON_METHOD_NOT_ALLOWED`、`HttpMediaTypeNotSupportedException` 映射 `COMMON_UNSUPPORTED_MEDIA_TYPE`、`OptimisticLockingFailureException`（未预判并发修改）映射 `COMMON_CONFLICT`；未捕获异常兜底映射 `COMMON_INTERNAL_ERROR`，响应不带堆栈。Bean Validation 失败统一映射 `COMMON_PARAM_INVALID`，字段级明细以列表放包络 `data`（每项含字段名与按请求 locale 渲染的提示），明细提示即约束 messageKey 的渲染结果，不在处理器逐字段拼成品句；校验失败必有字段明细，包络 message 与明细成对出现。
+- 全局异常处理器（类名 `GlobalExceptionHandler`，`@RestControllerAdvice`，落 `-common` `web/` 包）统一映射 `ServiceException`：HTTP 状态取 `getStatus()`，包络 `code` 取 `getCode()`，`message` 按 `getMessage()` 键经 `MessageSource` 以请求 locale 渲染、占位符参数取异常携带的 args；路由级异常显式映射——`NoResourceFoundException` 映射 `COMMON_NOT_FOUND`、`HttpRequestMethodNotSupportedException` 映射 `COMMON_METHOD_NOT_ALLOWED`、`HttpMediaTypeNotSupportedException` 映射 `COMMON_UNSUPPORTED_MEDIA_TYPE`、`OptimisticLockingFailureException`（未预判并发修改）映射 `COMMON_CONFLICT`；未捕获异常兜底映射 `COMMON_INTERNAL_ERROR`，响应不带堆栈。Bean Validation 失败统一映射 `COMMON_PARAM_INVALID`，字段级明细以列表放包络 `data`（每项含字段名与按请求 locale 渲染的提示），明细提示即约束 messageKey 的渲染结果，不在处理器逐字段拼成品句；校验失败必有字段明细，包络 message 与明细成对出现。
 - HTTP 状态取值一律用标准定义（`HttpStatus` 枚举常量、servlet 层 `SC_*` 常量），不自定义状态数值。
 - 生产错误仅返回错误码、message 与 requestId，不返回堆栈；错误经全局异常处理器统一记录，不制造日志风暴。
 - 用户可见文案不在业务代码硬编码，统一走国际化资源（见「国际化」）。
@@ -170,8 +170,8 @@
 - 状态、类型、角色、协议等枚举型字段用 Java 枚举全链路承载（存储、入参、返回值、查询条件、业务判断），不以 String 中转。
 - 数据库存储的枚举值必须用可读语义字面量（`STARTING`/`STOPPED`/`PAUSED`），禁止数字状态值；落库映射遵循所选持久层框架（JPA 用 `@Enumerated(EnumType.STRING)`），同一项目不混用；映射变更作为独立迁移评估。
 - 值域形态按扩展驱动方定：用户操作即可新增值（数据驱动）建真表加真外键；新增值必须发版（代码驱动）用枚举。封闭值域列带 CHECK 约束兜住封闭性，新增值随发版走 CHECK 迁移；封闭值域全链路标识用 code 不用自增 id——出入参、存储值、日志与对接报文一律携带 code，id 是存储实现细节不进契约与日志。种子表以 code 作唯一键，暴露给运行时行真外键引用。
-- 枚举承载完整类型：数据属性挂构造字段（枚举引用、数字、标识一类），需要国际化的属性一律不参与构造——实现为 `localeKey() + "." + 属性名` 派生完整资源键（`message()` → `error.order.not-found.message`），不硬编码文案也不存键；行为挂枚举方法或常量级覆写；按值分支的 switch/if 散落在多个 Service 是行为未归位信号，分支收敛到枚举本体。
-- 值域枚举统一实现公共展示接口 `Localizable`（能力接口用真实形容词命名，`localeKey()` 访问器——键基座，落 `-common` 的 `i18n/` 包）。`localeKey()` 是派生不是存储：由接口按固定公式 `dict.{枚举语义名}.{取值}` 派生——枚举语义名去 `Enum` 后缀转 kebab-case、与字典端点 URL 段同源，取值小写、下划线转连字符（`OrderStatusEnum.PENDING` → `dict.order-status.pending`），派生规则一处实现；枚举自身不存键、不存翻译值。资源键 = `localeKey()` 基座 + `.` + 属性段，属性词表全域统一维护（`message`/`label`/`desc`/`hint` 起步，新词登记后使用）：值域展示名默认属性 `label`（字典端点渲染），错误与系统文案默认属性 `message`；枚举需要更多 i18n 字段时不再新增访问器——加属性段与对应 properties 条目即可；属性词一词一义，展示名就是 `label`，不设 `name`/`title` 同义属性；字段本身是取值域时建模独立枚举、构造装枚举引用（如 `DataTypeEnum` 展示名走 `label`，分类 `kind` 建模独立枚举，展示名各自派生）。
+- 枚举承载完整类型：数据属性挂构造字段（枚举引用、数字、标识一类），需要国际化的属性一律不参与构造——实现为 `getLocaleKey() + "." + 属性名` 派生完整资源键（`getMessage()` → `error.order.not-found.message`），不硬编码文案也不存键；行为挂枚举方法或常量级覆写；按值分支的 switch/if 散落在多个 Service 是行为未归位信号，分支收敛到枚举本体。
+- 值域枚举统一实现公共展示接口 `Localizable`（能力接口用真实形容词命名，`getLocaleKey()` 访问器——键基座，落 `-common` 的 `i18n/` 包）。`getLocaleKey()` 是派生不是存储：由接口按固定公式 `dict.{枚举语义名}.{取值}` 派生——枚举语义名去 `Enum` 后缀转 kebab-case、与字典端点 URL 段同源，取值小写、下划线转连字符（`OrderStatusEnum.PENDING` → `dict.order-status.pending`），派生规则一处实现；枚举自身不存键、不存翻译值。资源键 = `getLocaleKey()` 基座 + `.` + 属性段，属性词表全域统一维护（`message`/`label`/`desc`/`hint` 起步，新词登记后使用）：值域展示名默认属性 `label`（字典端点渲染），错误与系统文案默认属性 `message`；枚举需要更多 i18n 字段时不再新增访问器——加属性段与对应 properties 条目即可；属性词一词一义，展示名就是 `label`，不设 `name`/`title` 同义属性；字段本身是取值域时建模独立枚举、构造装枚举引用（如 `DataTypeEnum` 展示名走 `label`，分类 `kind` 建模独立枚举，展示名各自派生）。
 - 复杂流程策略化：行为需要依赖注入或流程超出枚举方法承载时，升级为策略接口加每值一个 Handler/Adapter bean；枚举拿不到容器 bean，索引由 Spring 注入全部策略实现按 code 组装，枚举只作 key，不在枚举内持有 bean 或静态单例。新增封闭值 = 新枚举常量 + 新策略（如有）+ CHECK 迁移，一次发版完成。
 - 开放值域取值与展示名经该值域的列表或字典接口按请求 locale 返回；前端需要取值全集的场景（筛选、下拉）提供枚举字典端点，URL 形态固定 `GET /api/v1/dicts/{枚举名}`（如 `/api/v1/dicts/order-status`），响应 `[{value, label}]` 且 label 已按请求 locale 渲染；取值全集以该端点为唯一来源。
 
@@ -277,7 +277,7 @@
 - 每个新增配置项必须先在配置文件定义，不在代码中定义默认值（字段初始化、构造器默认参均不允许）。
 - 环境变量覆盖默认走宽松绑定：点换下划线、去连字符、转大写（`app.mail.host` → `APP_MAIL_HOST`）；不含连字符的 key 无需单独定义环境变量。
 - 含连字符的 key 转换后丢失词界（`expire-minutes` → `EXPIREMINUTES`），此类配置项须在配置文件用属性占位符显式声明环境变量与默认值（`cache-expire-minutes: ${CACHE_EXPIRE_MINUTES:30}`）。
-- 注入用 `@ConfigurationProperties` 类型化绑定并按业务域拆分，属性载体用 record，启用经 `@ConfigurationPropertiesScan`；禁止 `@Value` 注入；key 用 kebab-case。
+- 注入用 `@ConfigurationProperties` 类型化绑定并按业务域拆分，属性载体用 Lombok `@Value` 不可变类（构造器绑定；与 Spring 属性注入的 `@Value` 同名不同物），启用经 `@ConfigurationPropertiesScan`；禁止 Spring `@Value` 注解注入；key 用 kebab-case。
 
 ## 健康探测与运行期约束
 
@@ -365,7 +365,7 @@
 - [ ] 异常未用于流程控制，finally 无 return，无空 catch；日志 SLF4J 占位符，无敏感信息与 System.out
 - [ ] 分层单向依赖，无跨层调用与循环依赖；业务数据 POJO 化，无 Map/JsonNode 替代，无承载业务语义的内部类
 - [ ] 枚举字段全链路枚举类型；错误码一场景一码，三元分离（enumName/code/message），六位 code 域号不越表、域内序号不重复且有扫描校验；用户可见文案走国际化资源且 key 可溯源到枚举派生
-- [ ] 载体一律 record；Controller 显式返回 `Result`，无自动包络装配；消息体带 `eventId`/`occurredAt` 信封
+- [ ] 载体一律 `@Value`；Controller 显式返回 `Result`，无自动包络装配；消息体带 `eventId`/`occurredAt` 信封
 - [ ] 多用户系统角色权限走 RBAC（单管理员工具端与纯内部服务不建 RBAC）：功能权限点在入口层统一校验，Service 校验资源归属与数据范围；前后端共用权限点标识，权限点/菜单为种子数据、无运行时管理入口
 - [ ] 配置类型化绑定、kebab-case，配置项全部定义在配置文件（优先 YAML），含连字符 key 的环境变量用属性占位符显式声明、默认值不进代码、无 `@Value`，敏感配置外置
 - [ ] 审计字段、时间类型、分页（sort 白名单）、SQL 参数化符合基线；REST 动词/URL/载体校验/统一响应/响应载体脱敏合规

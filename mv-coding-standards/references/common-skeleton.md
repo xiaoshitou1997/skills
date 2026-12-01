@@ -1,6 +1,6 @@
 # 通用骨架目录（字面定义）
 
-本文件是骨架类的**字面定义**——不是判据描述，是逐字可拷贝的代码。项目初始化按本文件照抄，仅替换包根与业务语义；行为判据（何时用、如何扩展）见 [java-guide.md](java-guide.md) 与 [spring-guide.md](spring-guide.md) 对应条款。骨架统一形态：值载体与包络用 `record`，需继承的基类与异常用 `class`，枚举与契约接口按节。代码零注释，语义由命名承担；示例包根为 `shop`，import 按需补齐。
+本文件是骨架类的**字面定义**——不是判据描述，是逐字可拷贝的代码。项目初始化按本文件照抄，仅替换包根与业务语义；行为判据（何时用、如何扩展）见 [java-guide.md](java-guide.md) 与 [spring-guide.md](spring-guide.md) 对应条款。骨架统一形态：值载体与包络用 Lombok `@Value` 不可变类，需继承的基类与异常用 `class`，枚举字段访问器经 `@Getter`，契约接口按节。代码零注释，语义由命名承担；示例包根为 `shop`，import 按需补齐。
 
 ## error/
 
@@ -8,27 +8,28 @@
 
 ```java
 public interface Localizable {
-    String localeKey();
+    String getLocaleKey();
 }
 ```
 
 ```java
 public interface ErrorCode extends Localizable {
-    HttpStatus status();
-    int code();
+    HttpStatus getStatus();
+    int getCode();
 
     @Override
-    default String localeKey() {
+    default String getLocaleKey() {
         return LocaleKeys.baseKey("error", (Enum<?>) this);
     }
 
-    default String message() {
-        return localeKey() + ".message";
+    default String getMessage() {
+        return getLocaleKey() + ".message";
     }
 }
 ```
 
 ```java
+@Getter
 public enum CommonErrorCodeEnum implements ErrorCode {
     COMMON_INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, 100001),
     COMMON_PARAM_INVALID(HttpStatus.BAD_REQUEST, 100002),
@@ -50,16 +51,6 @@ public enum CommonErrorCodeEnum implements ErrorCode {
         this.status = status;
         this.code = code;
     }
-
-    @Override
-    public HttpStatus status() {
-        return status;
-    }
-
-    @Override
-    public int code() {
-        return code;
-    }
 }
 ```
 
@@ -69,16 +60,16 @@ public class ServiceException extends RuntimeException {
     private final Object[] args;
 
     public ServiceException(ErrorCode errorCode, Object... args) {
-        super(errorCode.message());
+        super(errorCode.getMessage());
         this.errorCode = errorCode;
         this.args = args.clone();
     }
 
-    public ErrorCode errorCode() {
+    public ErrorCode getErrorCode() {
         return errorCode;
     }
 
-    public Object[] args() {
+    public Object[] getArgs() {
         return args.clone();
     }
 }
@@ -176,26 +167,36 @@ public class I18nConfig {
 包 `shop.common.web`：
 
 ```java
-public record Result<T>(int code, String message, T data) {
+@Value
+public class Result<T> {
 
     public static final int SUCCESS_CODE = 100000;
     public static final String SUCCESS_MESSAGE = "OK";
+
+    int code;
+    String message;
+    T data;
 
     public static <T> Result<T> ok(T data) {
         return new Result<>(SUCCESS_CODE, SUCCESS_MESSAGE, data);
     }
 
     public static <T> Result<T> fail(ErrorCode errorCode, String message) {
-        return new Result<>(errorCode.code(), message, null);
+        return new Result<>(errorCode.getCode(), message, null);
     }
 }
 ```
 
 ```java
-public record Page<T>(List<T> rows, long total) {
+@Value
+public class Page<T> {
 
-    public Page {
-        rows = rows == null ? List.of() : List.copyOf(rows);
+    List<T> rows;
+    long total;
+
+    public Page(List<T> rows, long total) {
+        this.rows = rows == null ? List.of() : List.copyOf(rows);
+        this.total = total;
     }
 
     public static <T> Page<T> empty() {
@@ -210,16 +211,20 @@ public interface PageQuery {
     int DEFAULT_SIZE = 20;
     int MAX_SIZE = 100;
 
-    Integer page();
+    Integer getPage();
 
-    Integer size();
+    Integer getSize();
 
-    String sort();
+    String getSort();
 }
 ```
 
 ```java
-public record ValidationError(String field, String message) {
+@Value
+public class ValidationError {
+
+    String field;
+    String message;
 }
 ```
 
@@ -237,7 +242,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ServiceException.class)
     public Result<Void> handleServiceException(ServiceException e) {
-        return render(e.errorCode(), e.args());
+        return render(e.getErrorCode(), e.getArgs());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -246,8 +251,8 @@ public class GlobalExceptionHandler {
         List<ValidationError> errors = e.getBindingResult().getFieldErrors().stream()
             .map(fe -> new ValidationError(fe.getField(), messageSource.getMessage(fe, locale)))
             .toList();
-        return new Result<>(CommonErrorCodeEnum.COMMON_PARAM_INVALID.code(),
-            messageSource.getMessage(CommonErrorCodeEnum.COMMON_PARAM_INVALID.message(), null, locale), errors);
+        return new Result<>(CommonErrorCodeEnum.COMMON_PARAM_INVALID.getCode(),
+            messageSource.getMessage(CommonErrorCodeEnum.COMMON_PARAM_INVALID.getMessage(), null, locale), errors);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
@@ -278,7 +283,7 @@ public class GlobalExceptionHandler {
 
     private Result<Void> render(ErrorCode errorCode, Object... args) {
         Locale locale = LocaleContextHolder.getLocale();
-        return Result.fail(errorCode, messageSource.getMessage(errorCode.message(), args, locale));
+        return Result.fail(errorCode, messageSource.getMessage(errorCode.getMessage(), args, locale));
     }
 }
 ```
@@ -289,7 +294,7 @@ public class GlobalExceptionHandler {
 @JacksonAnnotationsInside
 @JsonSerialize(using = SensitiveSerializer.class)
 @Retention(RetentionPolicy.RUNTIME)
-@Target({ElementType.FIELD, ElementType.METHOD, ElementType.RECORD_COMPONENT})
+@Target({ElementType.FIELD, ElementType.METHOD})
 public @interface Sensitive {
     SensitiveType value();
 }
@@ -344,11 +349,15 @@ public class SensitiveSerializer extends JsonSerializer<String> implements Conte
 
 ## config/
 
-包 `shop.common.config`。属性载体用 record + `@ConfigurationProperties`，启用经 `@ConfigurationPropertiesScan`，key kebab-case（判据见 spring-guide「配置绑定与多环境」）：
+包 `shop.common.config`。属性载体用 Lombok `@Value` + `@ConfigurationProperties`（构造器绑定），启用经 `@ConfigurationPropertiesScan`，key kebab-case（判据见 spring-guide「配置绑定与多环境」）：
 
 ```java
+@Value
 @ConfigurationProperties(prefix = "app.mail")
-public record MailProperties(String host, int port) {
+public class MailProperties {
+
+    String host;
+    int port;
 }
 ```
 
@@ -388,6 +397,7 @@ public abstract class BaseEntity {
 域号从域分配表取（示例 `102` 为订单域），语义名去 `ErrorCodeEnum` 家族后缀：
 
 ```java
+@Getter
 public enum OrderErrorCodeEnum implements ErrorCode {
     ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, 102001),
     INSUFFICIENT_STOCK(HttpStatus.CONFLICT, 102002);
@@ -399,16 +409,6 @@ public enum OrderErrorCodeEnum implements ErrorCode {
         this.status = status;
         this.code = code;
     }
-
-    @Override
-    public HttpStatus status() {
-        return status;
-    }
-
-    @Override
-    public int code() {
-        return code;
-    }
 }
 ```
 
@@ -419,7 +419,7 @@ public enum OrderStatusEnum implements Localizable {
     PENDING, PAID, SHIPPED, CLOSED;
 
     @Override
-    public String localeKey() {
+    public String getLocaleKey() {
         return LocaleKeys.baseKey("dict", this);
     }
 }
@@ -432,7 +432,7 @@ public enum AuditMessageEnum implements Localizable {
     ORDER_CLOSED_BY_SYSTEM;
 
     @Override
-    public String localeKey() {
+    public String getLocaleKey() {
         return LocaleKeys.baseKey("dict", this);
     }
 }
@@ -440,25 +440,31 @@ public enum AuditMessageEnum implements Localizable {
 
 ### 载体范式
 
-分页入参平铺 + 实现 `PageQuery`，缺省值在 compact constructor 归一，校验键格式 `validation.{载体}.{字段}.{约束}`：
+分页入参平铺 + 实现 `PageQuery`，缺省值在显式同签名构造器归一（`@Value` 类手写全参构造器，Lombok 不再生成），校验键格式 `validation.{载体}.{字段}.{约束}`：
 
 ```java
-public record ListUserRequest(
-    @Size(max = 64, message = "{validation.listUser.username.size}") String username,
-    @Min(value = 1, message = "{validation.listUser.page.min}") Integer page,
-    @Max(value = PageQuery.MAX_SIZE, message = "{validation.listUser.size.max}") Integer size,
-    String sort
-) implements PageQuery {
+@Value
+public class ListUserRequest implements PageQuery {
 
-    public ListUserRequest {
-        page = page == null ? PageQuery.DEFAULT_PAGE : page;
-        size = size == null ? PageQuery.DEFAULT_SIZE : size;
+    @Size(max = 64, message = "{validation.listUser.username.size}") String username;
+    @Min(value = 1, message = "{validation.listUser.page.min}") Integer page;
+    @Max(value = PageQuery.MAX_SIZE, message = "{validation.listUser.size.max}") Integer size;
+    String sort;
+
+    public ListUserRequest(String username, Integer page, Integer size, String sort) {
+        this.username = username;
+        this.page = page == null ? PageQuery.DEFAULT_PAGE : page;
+        this.size = size == null ? PageQuery.DEFAULT_SIZE : size;
+        this.sort = sort;
     }
 }
 ```
 
 ```java
-public record CreateUserResponse(Long id) {
+@Value
+public class CreateUserResponse {
+
+    Long id;
 }
 ```
 
@@ -471,33 +477,57 @@ public Result<CreateUserResponse> create(@Valid @RequestBody CreateUserRequest r
 }
 ```
 
-消息体 record + 公共信封（`eventId` 幂等键、`occurredAt`），业务字段跟随：
+消息体 `@Value` 类 + 公共信封（`eventId` 幂等键、`occurredAt`），业务字段跟随：
 
 ```java
-public record OrderCreatedMessage(UUID eventId, Instant occurredAt, Long orderId) {
+@Value
+public class OrderCreatedMessage {
+
+    UUID eventId;
+    Instant occurredAt;
+    Long orderId;
 }
 ```
 
-变体配置（type 切换、字段异构）用 `sealed interface` 变族 + 每变体 `record`，统一载体装 `(type, 变族接口)`；`Map` 只出现在解析与存储的直通瞬间（判据见 java-guide「API 与错误」变体配置条款）：
+变体配置（type 切换、字段异构）用 `sealed interface` 变族 + 每变体 `@Value` 类，统一载体装 `(type, 变族接口)`；`Map` 只出现在解析与存储的直通瞬间（判据见 java-guide「API 与错误」变体配置条款）：
 
 ```java
 public sealed interface ChannelConfig permits SmsConfig, OssConfig {
 }
 
-public record SmsConfig(String provider, String templateId, String signName) implements ChannelConfig {
+@Value
+public class SmsConfig implements ChannelConfig {
+
+    String provider;
+    String templateId;
+    String signName;
 }
 
-public record OssConfig(String endpoint, String bucket, String accessKey) implements ChannelConfig {
+@Value
+public class OssConfig implements ChannelConfig {
+
+    String endpoint;
+    String bucket;
+    String accessKey;
 }
 
-public record ChannelSetting(String type, ChannelConfig config) {
+@Value
+public class ChannelSetting {
+
+    String type;
+    ChannelConfig config;
 }
 ```
 
 开放键值参数集（键集运行期定义、值类型统一）用显式泛型 `Map<K, V>` 装命名载体字段；值类型异构的 `Map<String, Object>` 是匿名结构体，违例：
 
 ```java
-public record SmsNotification(String mobile, String templateId, Map<String, String> params) {
+@Value
+public class SmsNotification {
+
+    String mobile;
+    String templateId;
+    Map<String, String> params;
 }
 ```
 
