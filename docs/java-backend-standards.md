@@ -72,7 +72,7 @@
 
 ### 命名与风格
 
-- 命名语义明确：类与方法 camelCase/PascalCase，数据库字段 snake_case；按英文习惯表达语义，不做中文直译——布尔判断用 is/has/can + 形容词（`isNormal`），不写 `judgeIfNormal`。词性位格：包名、类型、变量用名词（能力接口形容词名是既定例外），动作方法用动词性、动宾优先（布尔 `isXxx` 谓词形、事件回调 `onXxx`、静态工厂词表是既定例外；访问器全线 `get`/`set`/`is`），位格错装即改名——判据与例外清单见 java-guide「代码与命名」词性位格条款。
+- 命名语义明确：类与方法 camelCase/PascalCase，数据库字段 snake_case；按英文习惯表达语义，不做中文直译——布尔判断用 is/has/can + 形容词（`isNormal`），不写 `judgeIfNormal`。词性位格：包名、类型、变量用名词（能力接口形容词名是既定例外），动作方法用动词性、动宾优先（布尔 `isXxx` 谓词形、事件回调 `onXxx`、静态工厂词表是既定例外；访问器全线 `get`/`set`/`is`），位格错装即改名——判据与例外清单见 java-guide「代码与命名」词性位格条款。语义完备两判据——语义主体：名字自含业务对象，方向/关系词（`Outcome`/`Output`/`Data`/`Info`/`Payload` 一类，例词为复核清单非禁用清单，领域业务物组合合格如 `executeTask`/`AIAssistant`）不作语义主体，骨架结构角色名（`Result`/`Page`）豁免；对象补全：动作名补全对象、命名不设长度上限（`RecentSend` → `RecentSendMessage`）。判据见 java-guide「代码与命名」语义主体与对象补全条款。万能词双向词表与复核清单判据见 java-guide「代码与命名」万能词条款。
 - 万能词不作方法名（`deal`、`handleData`、`processData`、`manage`）：看名字与所在类说不出它处理什么、产出什么即换业务动词；非行业通用缩写不用。
 - 访问器全线 JavaBeans 契约：读 `getXxx`、布尔 `isXxx`、写 `setXxx`（`getStatus()`、`getCode()`、`getPage()`），接口、类、枚举同一套，手写或 Lombok 生成皆此形；键基座访问器 `getLocaleKey()`（locale 渲染域），不预支属性段；属性全键方法 `getMessage()`（`message` 属性的完整键）。
 - 查询动词分级编码返回契约，同一接口对同一数据只用其一：`getXxx` 必得，缺失抛业务异常；`findXxx` 可空；`resolveXxx` 经策略规范化输入；`loadXxx` 装载可缓存状态；`obtainXxx` 内部获取必然就绪的实例。
