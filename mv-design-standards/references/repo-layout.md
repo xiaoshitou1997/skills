@@ -10,7 +10,7 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 <project>/
 ├── pom.xml                  根父 POM：聚合后端模块，项目名 = 仓库根目录名
 ├── <project>-common/        公共设施：异常、常量、工具（不带端词）
-├── <project>-service/       可运行入口：controller/admin/ 与 controller/uc/ 分包
+├── <project>-service/       可运行入口：controller/ 平铺，端点按域资源组织
 ├── <project>-entity/        可选：第二个可运行消费者出现才拆，默认并入 service 分包
 ├── <project>-web/           用户端网页（含按需 Portal）与运营管理后台共用的前端工程
 ├── <project>-user-mp/       用户端 Taro H5/小程序（按需，一工程双编译目标）
@@ -22,7 +22,7 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 
 - 目录名即模块名逐字相同（Maven artifactId、npm name 均取目录名），后缀闭集与切片词规则见 mv-coding-standards 模块命名条款。
 - 前端工程不进后端聚合 pom；后端模块不引用前端目录。
-- 多仓拆分判据见正文「仓库布局判据」；跨项目集成时按消费者需要拆 api 模块并发包共享，不复制 DTO 源码。
+- 多仓拆分判据见正文「仓库布局判据」；微服务间调用与跨项目集成的暴露方必建对应 api 模块并发包共享，消费方仅引用该模块，不复制 DTO 源码（结构与 Feign 契约判据见 mv-coding-standards 服务间调用契约）。
 - 每个仓库必建 `docs/` 与 `deploy/`：`docs/` 只放工程文档（PRD、HLD、LLD、ADR、API 文档等），代码、配置与交付物不入内；`deploy/` 只放项目级交付定义——`compose.delivery.yml` 与交付用 `.env.<env>`（本地准备、未跟踪），编排细则归 mv-delivery-standards。镜像定义不进 `deploy/`：各交付模块内 `Dockerfile.delivery` 按构建契约字面模板逐字照抄。
 
 ### C 端双端产品默认形态
@@ -64,11 +64,11 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 └── .env.example  .github/workflows/
 ```
 
-接入层（端词切片的入口）与域服务层（域词切片）是两个功能层级：端入口聚合域服务、对外提供 `/uc` 与 `/admin` 契约，域服务不对公网暴露；两者共存不构成「同一层级混用按端切与按域切」。归属单一端的模块带端词切片：网页走 `-user-web`，移动端 H5 与小程序是 `-user-mp` 的两个编译目标（一份代码两个部署物），App 壳按需使用 `-user-mobile` 并加载 Taro H5，壳与原生能力方案按项目确认；契约模块按端拆 `-user-api`/`-admin-api`（有外部集成的端才建）；`-common` 为跨端公共设施，不带端词。
+接入层（端词切片的入口）与域服务层（域词切片）是两个功能层级：端入口聚合域服务、对外提供 `/api/v1` 契约，域服务不对公网暴露；两者共存不构成「同一层级混用按端切与按域切」。归属单一端的模块带端词切片：网页走 `-user-web`，移动端 H5 与小程序是 `-user-mp` 的两个编译目标（一份代码两个部署物），App 壳按需使用 `-user-mobile` 并加载 Taro H5，壳与原生能力方案按项目确认；契约模块按端拆 `-user-api`/`-admin-api`；`-common` 为跨端公共设施，不带端词。
 
 ## 共享契约与类型同步
 
-- 契约真源是后端：接口经 springdoc/OpenAPI 暴露（`springdoc-openapi` starter，`/v3/api-docs`），接口文档与契约同源生成，不手写第二份。
+- 契约真源是后端：接口经 springdoc/OpenAPI 暴露（`springdoc-openapi` starter，`/v3/api-docs`），接口文档与契约同源生成，不手写第二份。OpenAPI 文档按面分组导出：web 面（`/api/v1/uc`、`/api/v1/admin`）与 external 面（`/api/v1/external`）各自成组——前者是前端类型真源，后者供外部系统；internal 面（`/api/v1/internal`）面向 Feign 消费方，不导出。
 - 前端类型来源二选一并全项目一致：经 OpenAPI 生成器从 `/v3/api-docs` 生成 TS 类型，或依据后端接口契约集中映射（`types/api` 集中定义）；不散落各页面重复声明，也不强制创建 api 模块。
 - 后端字段变更同步前端类型的责任在变更方：契约变更交付说明或 PR 描述列出受影响端，前端类型与映射层在同一变更内更新。
 

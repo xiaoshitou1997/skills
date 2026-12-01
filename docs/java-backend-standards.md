@@ -14,7 +14,7 @@
 | 持久层 | JPA | MyBatis/MyBatis-Plus、tk-mapper |
 | JSON 序列化 | Jackson | fastjson、gson |
 | 工具类库 | JDK 标准库、Spring 自带工具类、Apache Commons | Hutool |
-| HTTP 客户端 | RestClient（优先声明式 Spring HTTP Interface）；非 Spring 场景用 JDK HttpClient | RestTemplate、OpenFeign、Retrofit；WebClient 仅响应式栈 |
+| HTTP 客户端 | 微服务间调用用 OpenFeign（契约接口共享）；其余 HTTP 调用用 RestClient（优先声明式 Spring HTTP Interface）；非 Spring 场景用 JDK HttpClient | RestTemplate、Retrofit；WebClient 仅响应式栈 |
 | 数据库 | PostgreSQL（dev/prod 统一） | SQLite 仅限单测与临时验证 |
 | 缓存与分布式锁 | Redis（按需引入，实例不持久化） | |
 | 消息队列 | RabbitMQ | |
@@ -46,7 +46,7 @@
 
 任意后端聚合 POM 最少两个模块：一个 `-common`（必建）加至少一个可运行 `-service`；其余按拆分判据增拆。包内细分判据：细分评估不看类数——类数是结果不是判据：载体包（`request/`/`response/`/`message/`）随实体与动作线性增长，同质无互斥子域，百类也保持平铺；业务包聚了互斥子域，类数再少也拆。同包类聚成两个以上互斥子域（每组 ≥3 类）时按子域建子包（`request/order/`、`service/refund/`，包名即子域名词），角色目录不变、子包挂角色目录之下；不按技术类型拆（`util/string/` 一类）、不按单类拆（一类一包）；归位正确但无互斥子域的大包不拆；子域之间职责发散到需要独立部署或独立契约时按布局判据拆模块，不以拆子包替代拆模块。
 
-- **单入口**（多数项目默认）：两端共用 `shop-service` 与 `shop-web`，`controller/admin/`（管理端）与 `controller/uc/`（用户端）分包；两端共用进程时以路径前缀分段（`/admin/**`、`/uc/**`），安全配置按路径独立。
+- **单入口**（多数项目默认）：两端共用 `shop-service` 与 `shop-web`，端以 RBAC 权限点区分、不用路径分端；`controller/` 平铺，端点统一 `/api/v1/{资源}`，同一资源同一操作一个端点按角色授权。所有暴露面统一 `/api/v1` 根：web 面 `/api/v1/{资源}`，external 面 `/api/v1/external/**`（`XxxExternalController`，落 `controller/external/`），internal 面 `/api/v1/internal/**`（契约接口 + `XxxInternalController`，判据见 mv-coding-standards 服务间调用契约）。
 - **按端切**（面向 C 端且同时有两端的产品默认；或有独立伸缩、网络边界、发布节奏需求）：`shop-user-service`、`shop-admin-service`、`shop-task-service`（定时任务与消息消费）加共享 `shop-entity`、`shop-common`；两个入口可调用同一实体模块，由该模块统一负责业务规则与数据写入。
 - **按域切**（微服务化）：每域一个可运行服务（`shop-order-service`、`shop-member-service`…）；跨服务共享实现的域才拆 `shop-order-entity`，跨项目契约拆 `shop-order-api`。
 
@@ -190,7 +190,7 @@
 - OIDC 接入必须完整形态，四项缺一按未完成处理：授权码登录并校验 ID Token（签名、`iss`、`aud`、`exp`、`nonce`）；RP 发起登出跳 IdP `end_session_endpoint` 并同步失效本地会话；令牌生命周期闭环（过期刷新或重新授权，失效与过期令牌按未认证处理）；身份映射衔接（claims 映射本地用户与角色，审计操作人从 OIDC 主体解析）。不交付只含登录的半截接入。
 - Spring 承载：`spring-boot-starter-oauth2-client` 对接 IdP，登录走授权码流程（`oauth2Login()`）；ID Token 校验由框架完成，不自研解析；登出配 `OidcClientInitiatedLogoutSuccessHandler`；身份经 `OAuth2UserService` 映射本地用户与角色。
 - 认证与授权分离：入口层校验令牌并建立可信主体，按 RBAC 统一校验功能权限点；Service 从安全上下文取主体，检查对象级授权，不自行解析令牌。
-- Spring Security 过滤器链按端分段（`/admin/**` 与 `/uc/**` 独立 `SecurityFilterChain`）；多用户 OIDC 用服务端 session，纯 API 服务 STATELESS；CSRF 按 API 形态显式决策并记录理由。浏览器 session cookie 保护的写入与登出端点须实施 CSRF 防护并核对 Origin 与 SameSite；仅手工设置 Authorization 头的 API 可评估关闭对应 CSRF 检查并记录适用范围，不因 STATELESS 全局关闭。
+- Spring Security 按认证形态配置过滤器链，不按端分段；多用户 OIDC 用服务端 session，纯 API 服务 STATELESS；CSRF 按 API 形态显式决策并记录理由。浏览器 session cookie 保护的写入与登出端点须实施 CSRF 防护并核对 Origin 与 SameSite；仅手工设置 Authorization 头的 API 可评估关闭对应 CSRF 检查并记录适用范围，不因 STATELESS 全局关闭。
 - admin 端与 user 端会话相互独立：两端在 IdP 注册独立客户端，本地服务端会话各自建立互不互认。
 - 认证授权异常统一映射公共错误码：未认证 `COMMON_UNAUTHORIZED`、过期 `COMMON_SESSION_EXPIRED`、入口功能授权失败 `COMMON_FORBIDDEN`；登录端点失败统一 `COMMON_LOGIN_FAILED`，不区分「用户不存在」与「密码错误」，防账号枚举；Service 层资源归属失败按业务语义走业务错误码，不统一吞成 `COMMON_FORBIDDEN`。
 - 管理员口令哈希用 BCrypt/Argon2 自适应慢散列，经环境变量注入哈希值（`*_ADMIN_USERNAME`、`*_ADMIN_PASSWORD_HASH`）。单管理员工具端用自定义 `InMemoryUserDetailsManager` bean + 内存用户认证，不建用户表；有后台项目由启动期初始化器（`ApplicationRunner`，Flyway 迁移完成后）按 env 幂等 upsert 管理员账号及角色授予，该账户不提供 UI 改密入口，改密 = 改 env 重启；账号缺失且 env 未配置时拒绝启动并明确报错，日志记 created/updated/skipped 不记凭据值。种子脚本只含权限点、菜单、字典与内置角色定义，不含任何账号行。
@@ -202,7 +202,7 @@
 - **外部接口响应、MQ 消息、第三方回调与导入数据先校验结构、取值与来源（验签、来源标识）再使用；反序列化与校验失败按业务失败处理并记日志，不静默降级、不用兜底默认值掩盖失败。**
 - **外部返回的成功标志不替代本方执行结果的确认**，以本地事务状态或幂等记录为准；**外部传入的标识与取值不直接用作授权、资金等敏感决策依据**，先按本方规则校验归属与合法性。
 - 调用外部系统显式设置连接与读取超时，超时值小于上游请求预算；失败路径明确：重试只用于瞬时故障，指数退避 + 抖动 + 次数上限，非幂等、参数错误、鉴权失败不重试；熔断按失败率与慢调用比例触发，降级返回明确业务语义，不静默吞错。
-- Spring 应用统一用 RestClient，复用项目 Jackson 转换器与既有拦截器；外部 HTTP 调用优先声明式（Spring HTTP Interface，`@HttpExchange` 系注解 + `HttpServiceProxyFactory` + `RestClientAdapter`）；仅动态 URL 等固定接口签名覆盖不了的场景用编程式 RestClient；非 Spring 场景用 JDK 原生 HttpClient。
+- Spring 应用统一用 RestClient，复用项目 Jackson 转换器与既有拦截器；外部 HTTP 调用优先声明式（Spring HTTP Interface，`@HttpExchange` 系注解 + `HttpServiceProxyFactory` + `RestClientAdapter`）；仅动态 URL 等固定接口签名覆盖不了的场景用编程式 RestClient；非 Spring 场景用 JDK 原生 HttpClient。微服务间调用不走 RestClient，统一 OpenFeign 共享契约接口：提供方声明 `-api` 模块（`api/` 契约接口 + `request/`、`response/` 载体），`controller/internal/` 包 `XxxInternalController` 实现，路径 `/api/v1/internal/**`；springdoc 按 web 与 external 分组导出契约文档，internal 面不导出。
 - 对接第三方平台按平台一接口；签名、公共头、错误码归一等公共逻辑放 RestClient 拦截器，不写进业务方法。第三方平台 SDK 默认不引：RestClient 直连 + 签名/验签自封装；自封装签名配单测，平台测试环境联调验签通过为完成门。
 - 第三方平台联调先采用用户提供的测试环境信息，再查项目集成文档和已有测试配置；缺项向用户询问，不在对话中索取密钥。凭据从项目密钥管理或未跟踪配置注入，不输出到日志；测试环境或凭据不可用时记录未验证的接口和阻塞项，不将单测冒充真实验签通过。
 - 防腐层：第三方 SDK、协议与数据模型在边界处转换成本方业务模型，不让外部类型渗透到 Service 层；防腐层负责鉴权签名、协议包络、超时、重试、错误码映射、字段校验与脱敏；换供应商时只改防腐层。

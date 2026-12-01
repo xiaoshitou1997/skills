@@ -72,7 +72,7 @@ public Result<CreateOrderResponse> create(@Valid @RequestBody CreateOrderRequest
 
 ## 认证配置
 
-- Spring Security 过滤器链按端分段（`/admin/**` 与 `/uc/**` 独立配置或独立 `SecurityFilterChain`）；会话策略按认证形态定：多用户 OIDC 用服务端 session，无浏览器会话的纯 API 服务 STATELESS；CSRF 按 API 形态显式决策并记录理由。
+- Spring Security 按认证形态配置过滤器链，不按端分段：多用户 OIDC 用服务端 session，无浏览器会话的纯 API 服务 STATELESS；端与角色以 RBAC 权限点区分（`@PreAuthorize` 入口层校验）；CSRF 按 API 形态显式决策并记录理由。
 - 令牌校验在过滤器层完成，业务代码从安全上下文取当前主体；认证授权异常统一映射公共错误码——未认证映射 `COMMON_UNAUTHORIZED`，会话或令牌过期映射 `COMMON_SESSION_EXPIRED`，入口层功能授权失败（`AccessDeniedException` 一类）映射 `COMMON_FORBIDDEN`；登录端点失败响应统一 `COMMON_LOGIN_FAILED`，不区分账号不存在与凭据错误（口径见 java-guide「认证与会话」）；Service 层资源归属与数据范围失败按业务语义走业务错误码枚举，不统一吞成 `COMMON_FORBIDDEN`。不向客户端泄漏堆栈。认证与会话条款（认证通道、双端隔离、会话）见 java-guide「认证与会话」。
 - 密码编码器用 BCrypt（团队基线）；CORS 显式白名单来源，不放开 `*` 与凭据并用的组合；开发期跨域经前端 dev proxy 承担，不为此放宽生产 CORS。
 - 浏览器自动携带凭据（session cookie）保护的写入与登出端点须实施 CSRF 防护，并核对 Origin 与 SameSite 策略；仅手工设置 Authorization 头且不接受自动凭据的 API 可评估关闭对应 CSRF 检查，记录适用范围，不因 STATELESS 全局关闭。
@@ -83,7 +83,7 @@ public Result<CreateOrderResponse> create(@Valid @RequestBody CreateOrderRequest
 ## 外部 HTTP 调用
 
 - Spring 应用统一用 RestClient（团队基线），复用项目 Jackson 转换器与既有拦截器；RestTemplate 已是维护模式，不用于新代码；WebClient 仅响应式栈。
-- 外部 HTTP 调用优先声明式（Spring HTTP Interface）：接口方法标 `@HttpExchange` 系注解（`@GetExchange`、`@PostExchange` 等），`HttpServiceProxyFactory` 配 `RestClientAdapter` 生成实现，引擎仍是 RestClient；不引 OpenFeign、Retrofit。
+- 外部 HTTP 调用（第三方平台、外部系统）优先声明式（Spring HTTP Interface）：接口方法标 `@HttpExchange` 系注解（`@GetExchange`、`@PostExchange` 等），`HttpServiceProxyFactory` 配 `RestClientAdapter` 生成实现，引擎仍是 RestClient；不引 Retrofit。微服务间调用不走本条款，统一 OpenFeign（判据见 java-guide「服务间调用契约」）。
 - 仅当必须编程实现时用编程式 RestClient：动态 URL、运行时才能确定请求形态的调用（如通用网关转发）等固定接口签名覆盖不了的场景。
 - 对接第三方平台按平台一接口；签名、公共头、错误码归一等公共逻辑放 RestClient 拦截器（`ClientHttpRequestInterceptor`），不写进业务方法。
 - 非 Spring 场景用 JDK 原生 HttpClient（`java.net.http.HttpClient`）。

@@ -48,15 +48,15 @@
 
 任意后端聚合 POM 最少两个 Maven 模块：一个 `-common`（必建，判据见上表）加至少一个可运行 `-service`；其余模块按上表拆分判据增拆。
 
-单入口——多数项目默认两端共用 `shop-service` 与 `shop-web`；两端按路径、布局和权限区分：
+单入口——多数项目默认两端共用 `shop-service` 与 `shop-web`；端以 RBAC 权限点区分，不用路径分端：
 
 ```text
-shop-service/            唯一入口：controller/admin/（管理端）与 controller/uc/（用户端）分包
+shop-service/            唯一入口：controller/ 平铺，端点按域资源组织
 shop-entity/            共享业务核心（出现第二个可运行消费者前可并入 service 内分包）
 shop-common/
 ```
 
-两端共用进程时以路径前缀分段（如 `/admin/**`、`/uc/**`），安全配置按路径独立，权限点按 RBAC 集中在入口层校验。
+端点统一 `/api/v1/{资源}`：同一资源同一操作是一个端点、按角色授权（`@PreAuthorize` 权限点集中在入口层校验），数据范围随主体与权限点收敛；不同操作用不同资源词或子资源；不建分端路径段，`controller/` 不按端分包。
 
 按端切——面向 C 端消费者且同时有两端的产品默认分离；其他项目有独立伸缩、网络边界或发布节奏时采用：
 
@@ -73,8 +73,28 @@ shop-entity/  shop-common/
 
 ```text
 shop-order-service/  shop-member-service/  shop-product-service/
-shop-order-entity/      跨服务共享实现的域才拆；跨项目契约拆 shop-order-api
+shop-order-api/         被其他服务调用即必建（契约与载体发包共享）
+shop-order-entity/      跨服务共享实现的域才拆
 shop-common/
+```
+
+**服务间调用契约（-api 模块与 Feign）**：微服务间有调用关系时统一走 OpenFeign（`spring-cloud-starter-openfeign`），不用 RestClient 直调其他自家服务；外部系统与第三方平台的 HTTP 调用仍按「外部 HTTP 调用」条款走 RestClient。提供方声明 `-api` 模块（`shop-order-service` → `shop-order-api`），构建发包共享；消费方仅以 Maven 依赖引用该模块、注入契约接口调用——不复制契约源码，不定义对方契约，不引提供方 `-service`/`-entity` 模块。api 模块包根按包根映射（`shop.orderapi`），其下固定三子包：`api/` 放契约接口，`request/` 放 `@Data` 请求载体，`response/` 放 record 响应载体。
+
+**服务暴露面与路径前缀**：所有暴露面统一 `/api/v1` 根，资源段取业务语义名词；按消费方分三面。web 面向自家端（浏览器、App、小程序）：`XxxController` 落 `controller/`（平铺，不按端分包——端是 RBAC 角色维度，不是路径维度），路径 `/api/v1/{资源}`。external 面向外部系统开放（按需）：`XxxExternalController` 落 `controller/external/`，路径 `/api/v1/external/**`。internal 面向其他微服务：实现 `XxxInternalController` 落 `controller/internal/`，路径 `/api/v1/internal/**`。三类类名互不同名，bean 名无冲突。springdoc 按 web 与 external 分组导出契约文档（前端类型真源与第三方文档分开），internal 面永不导出。
+
+**服务间调用契约（-api 模块与 Feign）**：internal 面统一走 OpenFeign（`spring-cloud-starter-openfeign`），不用 RestClient 直调其他自家服务；外部系统与第三方平台的出站调用按「外部 HTTP 调用」条款走 RestClient。提供方声明 `-api` 模块（`shop-order-service` → `shop-order-api`），构建发包共享；消费方仅以 Maven 依赖引用该模块、注入契约接口调用——不复制契约源码，不定义对方契约，不引提供方 `-service`/`-entity` 模块。api 模块包根按包根映射（`shop.orderapi`），其下固定三子包：`api/` 放契约接口，`request/` 放 `@Data` 请求载体，`response/` 放 record 响应载体。契约接口标注 `@FeignClient(name = 目标服务名)`（服务名即 `spring.application.name`，五名同串），方法标 Spring MVC 注解（`@GetMapping`、`@PostMapping` 等），注解即契约：消费方按注解生成请求，提供方按注解映射，不重复声明路径。提供方应用自身的 Feign 客户端扫描会为自己的契约接口注册自指客户端，不注入即无网络行为，属机制产物，不据此拆包或排除扫描。
+
+```java
+@FeignClient(name = "order-service")
+@RequestMapping("/api/v1/internal")
+public interface OrderApi {
+
+    @GetMapping("/orders/{id}")
+    OrderResponse getOrder(@PathVariable Long id);
+
+    @PostMapping("/orders")
+    CreateOrderResponse create(@RequestBody CreateOrderRequest request);
+}
 ```
 
 单模块常见目录：`controller/`、`service/`、`repository/`、`entity/`、`request/`、`response/`、`message/`、`config/`、`handler/`。
