@@ -93,7 +93,7 @@ python3 "$SKILL_ROOT/scripts/office_figures.py" --help
 | 文件传输 | SFTPGo（SFTP） | 不使用明文 FTP |
 | AI 能力接入 | magpie 网关 | `baseUrl` `http://127.0.0.1:3425/v1`、`apiKey` `magpie`，不向用户另行索取；用户或项目文档明确给出其他连接信息时以所给为准 |
 | LLM 应用框架 | Spring AI | 不引入 Spring AI Alibaba；模型接线统一用 OpenAI 兼容 starter（`spring-ai-starter-model-openai`），不引入 provider 专属 starter/SDK，不自研 HTTP 客户端直连模型 API；换模型只改配置 |
-| 前端形态与脚手架 | 按角色分为管理端与用户端；用户端可包含网页、H5、小程序或 App，按项目需要选择。Web 工程固定以 shadcn-admin + Vite + React + TypeScript 为基线，使用其 TanStack、Tailwind 与 shadcn/ui 底座；用户网站、用户后台（Portal）和运营管理后台按各自任务定制布局；用户端小程序与移动端 H5 统一使用 Taro + React + TypeScript，按需编译小程序与 H5；App 使用 H5 时按项目要求选择原生壳并验证平台能力 | 工具链安装见 mv-toolchain-manager，编码规范见 mv-coding-standards（按框架应用），项目初始化见本 skill「新项目初始化」；React、TypeScript、shadcn/ui 为前端基线技术 |
+| 前端形态与脚手架 | 按角色分为管理端与用户端；用户端可包含网页、H5、小程序或 App，按项目需要选择。运营管理后台固定以 material-kit-react（Minimals 专业版还原）+ Vite + React + TypeScript 为基线，MUI 底座，数据获取统一 TanStack Query；用户端网页（公开网站、Portal）不设模板基线，技术选型按产品形态与用户确认；用户端小程序与移动端 H5 统一使用 Taro + React + TypeScript，按需编译小程序与 H5；App 使用 H5 时按项目要求选择原生壳并验证平台能力 | 工具链安装见 mv-toolchain-manager，编码规范见 mv-coding-standards（按框架应用），项目初始化见本 skill「新项目初始化」；React、TypeScript、MUI 为后台基线技术 |
 
 Taro 是使用 React 等语法开发跨平台应用的框架，按目标平台构建小程序与 H5；H5 是网页，不自动生成原生 App。需要上架或使用推送、支付、相机等能力时，先确认目标平台支持情况、壳与原生桥接方案，并在目标设备验证。
 
@@ -293,8 +293,8 @@ Taro 是使用 React 等语法开发跨平台应用的框架，按目标平台�
 
 1. 建仓库：执行 `git init`，默认分支 `main`，开发分支 `dev`。初始化不自动授权提交；用户未明确要求提交且项目未确认提交授权时继续搭建骨架，保留工作区与暂存区。用户明确要求首次提交或项目已确认首次提交授权时，首个提交为空提交并在 `main` 先行推送，命令与固定提交消息按 mv-git-publisher「新仓库首次提交与推送」执行；推送后创建并切换 `dev` 分支，README、骨架代码等内容提交在 `dev` 进入。
 2. 后端骨架：Spring Boot 4 + JPA + PostgreSQL + Flyway 首迁（V1 建表与种子数据）、统一包络、readiness/liveness 双探针、错误码枚举与双语资源骨架、`.dockerignore` 与 `Dockerfile.delivery`（按 mv-delivery-standards 构建契约字面模板：eclipse-temurin:21-jre、非 root 10001、端口 8080）；模块划分按「仓库布局判据」。
-3. 运营管理后台界面：共用 Web 时在同一工程内初始化管理路由与布局；独立时初始化管理端工程。以 shadcn-admin 为基线起步（Vite + React SPA + TanStack + Tailwind），衍生清理（faker 演示数据、Clerk 认证替换、示例路由）按 mv-coding-standards 的 Vite SPA 条款执行；对接后端包络与 RBAC 权限点（多用户系统；单管理员工具端无权限点）。
-4. 用户端网页（按需）：确认公开网站与用户后台（Portal）的范围；共用 Web 时在同一工程内初始化相应路由、布局和权限，独立时初始化用户端网页工程。用户网站与用户后台均以 shadcn-admin + Vite + React + TypeScript 为基线，按用户任务定制布局；网站和 Portal 可共用工程或按独立发布、技术需求分开。
+3. 运营管理后台界面：共用 Web 时在同一工程内初始化管理路由与布局；独立时初始化管理端工程。clone 团队 fork 仓库（github.com/xiaoshitou1997/material-kit-react，Minimals 专业版还原：Vite + React SPA + MUI + react-router + TanStack Query）起步，按项目实际功能适配裁剪（与当前项目无关的演示页面、菜单项、按钮、mock 数据全部删除，导航裁剪到只剩当前项目菜单），细则按 mv-coding-standards 的 Vite SPA 条款执行；对接后端包络与 RBAC 权限点（多用户系统；单管理员工具端无权限点）。
+4. 用户端网页（按需）：确认公开网站与用户后台（Portal）的范围；共用 Web 时在同一工程内初始化相应路由、布局和权限，独立时初始化用户端网页工程。用户端网页不设模板基线，技术选型按产品形态与用户确认；网站和 Portal 可共用工程或按独立发布、技术需求分开。
 5. 用户端 H5/小程序（按需）：统一使用 Taro + React + TypeScript，按项目需要编译小程序与移动端 H5；App 使用 H5 时按项目确定原生壳与平台能力并逐项验证。工程条款见 mv-coding-standards 的 Taro 条款。
 6. 环境配置：基础设施依赖不跨项目共享，PostgreSQL、Redis、RabbitMQ、RustFS、SFTPGo 按项目需要纳入项目部署栈（一项目一 stack/ns，编排、healthcheck、凭据注入按 mv-delivery-standards 的 compose 条款）；本地开发连接信息走项目 `.env`。`.env.example` 只记录配置键与占位值并纳入版本控制，真实 env 文件保持未跟踪。`.gitignore` 忽略 `.env*` 并以 `!.env.example` 放行样例。
 7. 首次迁移与种子数据：需要数据库的项目建立 V1；已确认的 RBAC 权限点、菜单及字典按实际范围加入种子数据（幂等 upsert），与代码同版本发布。种子脚本不含任何账号凭据：有后台项目的初始管理员由启动期初始化器按环境变量注入（见 mv-security-standards「认证」），无后台工具端不建用户表、用内存用户认证。不预置订单、会员、支付等未确认业务表，也不为无管理端的项目创建演示菜单。

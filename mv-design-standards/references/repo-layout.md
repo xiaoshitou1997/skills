@@ -55,10 +55,10 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 ├── <project>-product-service/   服务层：商品域微服务
 ├── <project>-order-entity/      仅跨服务共享实现的域才拆
 ├── <project>-common/  <project>-user-api/  <project>-admin-api/
-├── <project>-user-web/          用户端网页（shadcn-admin + Vite + React + TypeScript）
+├── <project>-user-web/          用户端网页（选型按产品与用户确认）
 ├── <project>-user-mp/           用户端小程序 + 移动端 H5（Taro 一工程双目标）
 ├── <project>-user-mobile/       用户端 App 壳（按需加载 Taro H5，原生能力按项目确认）
-├── <project>-admin-web/         管理端（shadcn-admin 衍生）
+├── <project>-admin-web/         管理端（material-kit-react 衍生）
 ├── docs/                        工程文档（PRD、HLD、LLD、ADR、API 文档等）
 ├── deploy/                      项目级交付定义（compose.delivery.yml、交付 env）
 └── .env.example  .github/workflows/
