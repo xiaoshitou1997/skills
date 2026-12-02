@@ -592,6 +592,10 @@ public final class JsonUtils {
     public static <T> T fromJson(String json, TypeReference<T> type) {
         return MAPPER.readValue(json, type);
     }
+
+    public static JsonNode readTree(String json) {
+        return MAPPER.readTree(json);
+    }
 }
 ```
 
