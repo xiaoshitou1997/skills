@@ -697,7 +697,7 @@ Controller 显式返回 `Result`（自动包络装配机制禁止，判据见 sp
 ```java
 @PostMapping("/users")
 public Result<CreateUserResponse> create(@Valid @RequestBody CreateUserRequest request) {
-    return Result.ok(userService.create(request));
+    return Result.success(userService.create(request));
 }
 ```
 
