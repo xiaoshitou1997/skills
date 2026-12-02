@@ -1,6 +1,6 @@
 # Schema 迁移与大表 DDL
 
-适用于 Java 后端项目的 SQL 迁移管理与 schema 变更执行策略（Flyway/Liquibase 及等效 SQL 流程），与 [java-guide.md](java-guide.md)「数据库与事务」配套使用；执行通道与工具按项目实际设施选择，项目已采纳的流程优先。
+适用于 Java 后端项目的 SQL 迁移管理与 schema 变更执行策略（统一 Flyway），与 [java-guide.md](java-guide.md)「数据库与事务」配套使用；执行通道与工具按项目实际设施选择，项目已采纳的流程优先。
 
 ## 执行通道
 

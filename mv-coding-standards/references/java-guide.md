@@ -215,7 +215,7 @@ shop-common/
 - 查询按本次所需指定列，不取全列；分页大集合，限制最大 page size；避免 N+1 查询，考虑批量查询/缓存权衡。JPQL 中可能为 null 的参数显式 `cast(:param as string)` 再参与 `is null` 判断与函数调用——Hibernate 7 对 PostgreSQL 把无类型 null 绑定为 `bytea`，`lower(:p)` 一类函数调用即报表不存在。
 - 代理主键 `BIGINT` 自增（`IDENTITY`），是业务实体的 REST 寻址标识——CRUD 五件套 `{id}` 与创建响应返回值即它；字典与值域行的对外标识不用自增 id、用业务 code（跨环境重建漂移，封闭值域标识条款同源）；存在并发写同一行（状态机实体一类）的表加整型 `version` 乐观锁列，JPA `@Version` 承载：业务预判的冲突在 Service 显式翻译为域内冲突码，未预判的 `OptimisticLockingFailureException` 由全局异常处理器映射 `COMMON_CONFLICT`（HTTP 409）。
 - 库层约束逐字段落位作为最后防线：必填列 `NOT NULL`，长度定类型上限并与后端校验同口径，取值域用 CHECK、字典表外键或受控枚举列，业务唯一性用 UNIQUE；迁移、脚本、并发与缺陷都可能绕过应用写入，不以「应用已校验」为由省略库层约束；确需免约束的列（如 JSON 内部结构、条件生效约束）在迁移说明记录理由。
-- DDL / migration 用项目已有 Flyway/Liquibase/SQL 流程，默认不得随应用镜像回滚反向执行；schema 迁移与大表 DDL 执行策略见 [schema-migrations.md](schema-migrations.md)。
+- `spring.jpa.hibernate.ddl-auto` 固定 `none`——schema 真源唯一是 Flyway 迁移脚本，Hibernate 只承载映射、不参与建表改表；统一使用 Flyway（版本化迁移随应用启动执行），不引 Liquibase；默认不得随应用镜像回滚反向执行；schema 迁移与大表 DDL 执行策略见 [schema-migrations.md](schema-migrations.md)。
 - schema 全量版本化：建表、索引、约束、种子/字典数据一律进版本化迁移脚本，与代码同仓库同版本发布，空库一键拉起，部署与回滚不做手工 SQL。
 - 脚本一经任一环境应用不可修改、只追加新脚本，全环境共用一份，方言差异按方言目录（如 `db/migration/{vendor}`）承载；migrate 由流水线自动执行（开发/测试随应用启动，生产与应用启动解耦），人工只审批不执行。
 - 结构演进走 expand–contract，应用对上一版 schema 兼容：新增列先可空/带默认，回填或双写后切读，旧列延迟删除；回填按主键游标分批限速，收紧 `NOT NULL`/`UNIQUE` 前先回填查重。
