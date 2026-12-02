@@ -72,7 +72,7 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 
 ## 共享契约与类型同步
 
-- 契约真源是后端：接口经 springdoc/OpenAPI 暴露（`springdoc-openapi` starter，`/v3/api-docs`），接口文档与契约同源生成，不手写第二份。OpenAPI 文档按面分组导出：web 面（`/api/v1/uc`、`/api/v1/admin`）与 external 面（`/api/v1/external`）各自成组——前者是前端类型真源，后者供外部系统；internal 面（`/api/v1/internal`）面向 Feign 消费方，不导出。
+- 契约真源是后端：接口经 springdoc/OpenAPI 暴露（`springdoc-openapi` starter，`/v3/api-docs`），接口文档与契约同源生成，不手写第二份。OpenAPI 文档按面分组导出：web 面（`/api/v1/uc`、`/api/v1/admin`）与 external 面（`/api/v1/external`）各自成组——前者是前端类型真源，后者供外部系统；internal 服务间面属微服务形态，不在本规范范围。
 - 前端类型来源二选一并全项目一致：经 OpenAPI 生成器从 `/v3/api-docs` 生成 TS 类型，或依据后端接口契约集中映射（`types/api` 集中定义）；不散落各页面重复声明，也不强制创建 api 模块。
 - 后端字段变更同步前端类型的责任在变更方：契约变更交付说明或 PR 描述列出受影响端，前端类型与映射层在同一变更内更新。
 
