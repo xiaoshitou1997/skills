@@ -47,28 +47,7 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 
 ### 双端微服务完整形态
 
-用户端 + 管理端 + 多域微服务的完整形态（域按业务裁剪）：
-
-```text
-<project>/
-├── <project>-user-service/      接入层：用户端入口，聚合各域服务
-├── <project>-admin-service/     接入层：管理端入口
-├── <project>-task-service/      定时任务与消息消费进程
-├── <project>-order-service/     服务层：订单域微服务
-├── <project>-member-service/    服务层：会员域微服务
-├── <project>-product-service/   服务层：商品域微服务
-├── <project>-order-entity/      仅跨服务共享实现的域才拆
-├── <project>-common/  <project>-user-api/  <project>-admin-api/
-├── <project>-user-web/          用户端网页（选型按产品与用户确认）
-├── <project>-user-mp/           用户端小程序 + 移动端 H5（Taro 一工程双目标）
-├── <project>-user-mobile/       用户端 App 壳（按需加载 Taro H5，原生能力按项目确认）
-├── <project>-admin-web/         管理端（mockx 后台基线）
-├── docs/                        工程文档（PRD、HLD、LLD、ADR、API 文档等）
-├── deploy/                      项目级交付定义（compose.delivery.yml、交付 env）
-└── .env.example  .github/workflows/
-```
-
-接入层（端词切片的入口）与域服务层（域词切片）是两个功能层级：端入口聚合域服务、对外提供 `/api/v1` 契约，域服务不对公网暴露；两者共存不构成「同一层级混用按端切与按域切」。归属单一端的模块带端词切片：网页走 `-user-web`，移动端 H5 与小程序是 `-user-mp` 的两个编译目标（一份代码两个部署物），App 壳按需使用 `-user-mobile` 并加载 Taro H5，壳与原生能力方案按项目确认；契约模块按端拆 `-user-api`/`-admin-api`；`-common` 为跨端公共设施，不带端词。
+多服务布局属微服务形态，不在本规范范围。
 
 ## 共享契约与类型同步
 
