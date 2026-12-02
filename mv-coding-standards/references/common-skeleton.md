@@ -254,17 +254,6 @@ public record Result<T>(int code, String message, T data) {
         return new Result<>(errorCode.getCode(), message, null);
     }
 
-    // 重包装端点失败路径保码透传：泛型不变，上游 envelope 不能直返本方载体形态
-    public static <T> Result<T> fail(int code, String message) {
-        return new Result<>(code, message, null);
-    }
-
-    // 重包装端点一行完成：失败保码换型（fail 重铸泛型），成功映射 data 重包装；
-    // isSuccess 判定收编在此，业务代码不再手写断言分支
-    public <R> Result<R> map(Function<T, R> fn) {
-        return isSuccess() ? success(fn.apply(data)) : fail(code, message);
-    }
-
     public boolean isSuccess() {
         return code == CommonErrorCodeEnum.COMMON_SUCCESS.getCode();
     }
