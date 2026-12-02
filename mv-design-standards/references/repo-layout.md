@@ -22,7 +22,7 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 
 - 目录名即模块名逐字相同（Maven artifactId、npm name 均取目录名），后缀闭集与切片词规则见 mv-coding-standards 模块命名条款。
 - 前端工程不进后端聚合 pom；后端模块不引用前端目录。
-- 多仓拆分判据见正文「仓库布局判据」；微服务间调用的 api 契约模块与 Feign 判据见 mv-coding-standards 附录 [appendix-microservices.md](appendix-microservices.md)；跨项目集成的暴露方拆 api 模块并发包共享，消费方仅引用该模块，不复制 DTO 源码。
+- 多仓拆分判据见正文「仓库布局判据」；跨项目集成的暴露方拆 api 模块并发包共享，消费方仅引用该模块，不复制 DTO 源码；微服务间调用不在单体规范范围。
 - 每个仓库必建 `docs/` 与 `deploy/`：`docs/` 只放工程文档（PRD、HLD、LLD、ADR、API 文档等），代码、配置与交付物不入内；`deploy/` 只放项目级交付定义——`compose.delivery.yml` 与交付用 `.env.<env>`（本地准备、未跟踪），编排细则归 mv-delivery-standards。镜像定义不进 `deploy/`：各交付模块内 `Dockerfile.delivery` 按构建契约字面模板逐字照抄。
 
 ### C 端双端产品形态
@@ -45,7 +45,7 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 
 每个服务独立构建和部署，分别配置认证、授权、探针和发布回滚；数据所有权随服务划定——谁拥有数据，谁提供契约，消费方只见契约不见表。分离入口不要求拆分域服务；仅有小程序时不创建用户端网页。现有 mv-delivery-standards 契约要求同项目一个 stack，且多服务 Compose 不能完成生产晋级；项目交付方案须明确这一限制和可用交付方式，不能声称当前脚本已支持该拓扑。
 
-### 双端微服务完整形态（形态条款与 Feign 契约见 mv-coding-standards 附录 appendix-microservices.md）
+### 双端微服务完整形态
 
 用户端 + 管理端 + 多域微服务的完整形态（域按业务裁剪）：
 

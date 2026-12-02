@@ -86,7 +86,7 @@ public Result<CreateOrderResponse> create(@Valid @RequestBody CreateOrderRequest
 ## 外部 HTTP 调用
 
 - Spring 应用统一用 RestClient（团队基线），复用项目 Jackson 转换器与既有拦截器；RestTemplate 已是维护模式，不用于新代码；WebClient 仅响应式栈。
-- 外部 HTTP 调用（第三方平台、外部系统）优先声明式（Spring HTTP Interface）：接口方法标 `@HttpExchange` 系注解（`@GetExchange`、`@PostExchange` 等），`HttpServiceProxyFactory` 配 `RestClientAdapter` 生成实现，引擎仍是 RestClient；不引 Retrofit。微服务间调用不走本条款，统一 OpenFeign（形态条款见 java-guide 附录 [appendix-microservices.md](appendix-microservices.md)）。
+- 外部 HTTP 调用（第三方平台、外部系统）优先声明式（Spring HTTP Interface）：接口方法标 `@HttpExchange` 系注解（`@GetExchange`、`@PostExchange` 等），`HttpServiceProxyFactory` 配 `RestClientAdapter` 生成实现，引擎仍是 RestClient；不引 Retrofit。微服务间调用不在单体规范范围，不走本条款。
 - 仅当必须编程实现时用编程式 RestClient：动态 URL、运行时才能确定请求形态的调用（如通用网关转发）等固定接口签名覆盖不了的场景。
 - 对接第三方平台按平台一接口；签名、公共头、错误码归一等公共逻辑放 RestClient 拦截器（`ClientHttpRequestInterceptor`），不写进业务方法。
 - 非 Spring 场景用 JDK 原生 HttpClient（`java.net.http.HttpClient`）。
