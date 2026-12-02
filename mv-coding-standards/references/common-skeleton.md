@@ -237,11 +237,17 @@ public class I18nConfig {
 ```java
 public record Result<T>(int code, String message, T data) {
 
-    public static final int SUCCESS_CODE = 100000;
-    public static final String SUCCESS_MESSAGE = "success";
+    // 成功码单一事实源在错误码家族（域 100 序号 000 COMMON_SUCCESS），envelope 只引用不另立常量；
+    // message 是协议字面量（前端可硬匹配），不走 i18n 渲染
+    private static final String SUCCESS_MESSAGE = "success";
+
+    // 空包络工厂：无载荷端点专用，钉死 Result<Void>，不以 success(null) 谎报载荷形态
+    public static Result<Void> success() {
+        return new Result<>(CommonErrorCodeEnum.COMMON_SUCCESS.getCode(), SUCCESS_MESSAGE, null);
+    }
 
     public static <T> Result<T> success(T data) {
-        return new Result<>(SUCCESS_CODE, SUCCESS_MESSAGE, data);
+        return new Result<>(CommonErrorCodeEnum.COMMON_SUCCESS.getCode(), SUCCESS_MESSAGE, data);
     }
 
     public static <T> Result<T> fail(ErrorCode errorCode, String message) {
@@ -260,7 +266,7 @@ public record Result<T>(int code, String message, T data) {
     }
 
     public boolean isSuccess() {
-        return code == SUCCESS_CODE;
+        return code == CommonErrorCodeEnum.COMMON_SUCCESS.getCode();
     }
 }
 ```
@@ -315,7 +321,7 @@ public class SessionsController {
             SecurityContextHolder.setContext(context);
             securityContextRepository.saveContext(context, httpRequest, httpResponse);
             log.info("login success: {}", request.getUsername());
-            return Result.success(null);
+            return Result.success();
         } catch (AuthenticationException e) {
             log.info("login failed: {}", request.getUsername());
             throw new ServiceException(CommonErrorCodeEnum.COMMON_LOGIN_FAILED);
@@ -331,7 +337,7 @@ public class SessionsController {
     public Result<Void> delete(HttpServletRequest request, HttpServletResponse response,
         Authentication authentication) {
         new SecurityContextLogoutHandler().logout(request, response, authentication);
-        return Result.success(null);
+        return Result.success();
     }
 }
 ```
