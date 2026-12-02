@@ -299,7 +299,7 @@ public class SessionsController {
     }
 
     @PostMapping
-    public Result<Void> create(@Valid @RequestBody CreateSessionRequest request,
+    public Result<Void> login(@Valid @RequestBody LoginRequest request,
         HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         try {
             Authentication authentication = authenticationManager.authenticate(
@@ -333,12 +333,12 @@ public class SessionsController {
 
 ```java
 @Data
-public class CreateSessionRequest {
+public class LoginRequest {
 
-    @NotBlank(message = "{validation.createSession.username.notBlank}")
+    @NotBlank(message = "{validation.login.username.notBlank}")
     private String username;
 
-    @NotBlank(message = "{validation.createSession.password.notBlank}")
+    @NotBlank(message = "{validation.login.password.notBlank}")
     private String password;
 }
 ```
