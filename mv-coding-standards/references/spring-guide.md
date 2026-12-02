@@ -57,7 +57,7 @@ package shop.orderservice.controller;
 
 @PostMapping("/orders")
 public Result<CreateOrderResponse> create(@Valid @RequestBody CreateOrderRequest request) {
-    return Result.ok(orderService.create(request));
+    return Result.success(orderService.create(request));
 }
 ```
 
