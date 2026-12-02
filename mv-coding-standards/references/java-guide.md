@@ -76,19 +76,18 @@ shop-order-api/         被其他服务调用即必建（契约与载体发包�
 shop-common/
 ```
 
-**服务暴露面与路径前缀**：所有暴露面统一 `/api/v1` 根，资源段取业务语义名词；按消费方分三面。web 面向自家端（浏览器、App、小程序）：`XxxController` 落 `controller/`（平铺，不按端分包——端是 RBAC 角色维度，不是路径维度），路径 `/api/v1/{资源}`。external 面向外部系统开放（按需）：`ExternalXxxController` 落 `controller/external/`，路径 `/api/v1/external/**`。internal 面向其他微服务：实现 `InternalXxxController` 落 `controller/internal/`，路径 `/api/v1/internal/**`。面词前缀族全名单：`InternalXxxApi`/`InternalXxxController`/`InternalXxx` 载体、`ExternalXxxController`/`ExternalXxx` 载体——三类类名互不同名，bean 名无冲突。载体命名三面同守 `${Action}${Entity}` 规则（成对出现、裸 `UserRequest`/`UserResponse` 禁止，判据见「API 与错误」载体命名条款；列表端点按分页条款用 `Page<${Action}${Entity}Row>` 不另造 Response 类）；面词只叠加于 internal/external 面——web 面无前缀（`CreateUserRequest`、`GetUserResponse`、`ListUserRow`），internal 面载体一律 `Internal` 前缀并按端点动作命名（`InternalCreateUserRequest`、`InternalGetUserResponse`），external 面载体一律 `External` 前缀并按端点动作命名（`ExternalGetUserResponse`），三面不落裸资源名。springdoc 按 web 与 external 分组导出契约文档（前端类型真源与第三方文档分开），internal 面永不导出。
+**服务暴露面与路径前缀**：所有暴露面统一 `/api/v1` 根，资源段取业务语义名词；按消费方分三面。web 面向自家端（浏览器、App、小程序）：`XxxController` 落 `controller/`（平铺，不按端分包——端是 RBAC 角色维度，不是路径维度），路径 `/api/v1/{资源}`。external 面向外部系统开放（按需）：`ExternalXxxController` 落 `controller/external/`，端点为 `/api/v1/external/{资源}` 形态（资源段规则同 web 面），面级匹配（安全配置等）用 `/api/v1/external/**`。internal 面向其他微服务：实现 `InternalXxxController` 落 `controller/internal/`，端点为 `/api/v1/internal/{资源}` 形态（资源段规则同 web 面），面级匹配（安全配置等）用 `/api/v1/internal/**`。面词前缀族全名单：`InternalXxxApi`/`InternalXxxController`/`InternalXxx` 载体、`ExternalXxxController`/`ExternalXxx` 载体——三类类名互不同名，bean 名无冲突。载体命名三面同守 `${Action}${Entity}` 规则（成对出现、裸 `UserRequest`/`UserResponse` 禁止，判据见「API 与错误」载体命名条款；列表端点按分页条款用 `Page<${Action}${Entity}Row>` 不另造 Response 类）；面词只叠加于 internal/external 面——web 面无前缀（`CreateUserRequest`、`GetUserResponse`、`ListUserRow`），internal 面载体一律 `Internal` 前缀并按端点动作命名（`InternalCreateUserRequest`、`InternalGetUserResponse`），external 面载体一律 `External` 前缀并按端点动作命名（`ExternalGetUserResponse`），三面不落裸资源名。springdoc 按 web 与 external 分组导出契约文档（前端类型真源与第三方文档分开），internal 面永不导出。
 
 **服务间调用契约（-api 模块与 Feign）**：跨数据边界的服务间调用统一走 OpenFeign（`spring-cloud-starter-openfeign`），不用 RestClient 直调其他自家服务；跨数据边界的判据是**各守各的数据库且不共享 ORM 层**——暴露 `-api` 的目的就是不让消费方随意访问数据库，同一仓库内多入口共享 `-orm` 模块（同一数据库）时数据访问本就共享，不建 `-api`、不走 Feign，入口间经共享 `-orm` 的 service 进程内协作；微服务形态统一 Nacos 做注册中心（`spring-cloud-starter-alibaba-nacos-discovery`，Spring Cloud Alibaba 版本对齐 Spring Cloud 列车），Feign 服务名寻址经注册中心解析，不引 Nacos 配置中心——配置统一 env 注入；外部系统与第三方平台的出站调用按「外部 HTTP 调用」条款走 RestClient。提供方声明 `-api` 模块（`shop-order-service` → `shop-order-api`），构建发包共享；消费方仅以 Maven 依赖引用该模块、注入契约接口调用——不复制契约源码，不定义对方契约，不引提供方 `-service`/`-orm` 模块。api 模块包根按包根映射（`shop.orderapi`）：契约接口落包根（`InternalOrderApi`），`request/` 放 `@Data` 请求载体（`Internal` 前缀），`response/` 放 record 响应载体（`Internal` 前缀）；internal 面代码件——契约接口、controller、载体——一律 `Internal` 前缀，共享业务核心不属任何一面，不加面词前缀。契约接口标注 `@FeignClient(name = 目标服务名)`（服务名即 `spring.application.name`，五名同串），方法标 Spring MVC 注解（`@GetMapping`、`@PostMapping` 等），注解即契约：消费方按注解生成请求，提供方按注解映射，不重复声明路径；契约方法出参统一 `Result<InternalXxxResponse>` 包装（与 web 面包络同规），api 模块依赖 `-common` 取 `Result`。GET 查询条件载体经 `@SpringQueryMap` 传参——无注解参数会被消费方当作请求体、提供方绑不到查询参数；消费方 Feign 调用透传请求 locale——`RequestInterceptor` 把 `LocaleContextHolder` 解析出的 locale 写入 `Accept-Language`，提供方按其渲染 envelope message，链路语言一致；上游 envelope 非成功（`data` 缺省）时消费方透传 `code` 与 `message`，不吞码、不自行编造错误文案。契约接口不标类级 `@RequestMapping`（SC 2025.1 起 `SpringMvcContract` 直接拒绝契约上的类级映射），路径全量写在方法注解；消费方显式引入 `spring-cloud-starter-loadbalancer`（服务名寻址依赖，`nacos-discovery` starter 不自带）；消费方类路径有 spring-data 时，openfeign 5.0.x 的默认 Encoder/Decoder 两个条件源互斥失效，消费方经 `@EnableFeignClients(defaultConfiguration = ...)` 自持 Jackson 编解码器。提供方应用自身的 Feign 客户端扫描会为自己的契约接口注册自指客户端，不注入即无网络行为，属机制产物，不据此拆包或排除扫描。
 
 ```java
 @FeignClient(name = "order-service")
-@RequestMapping("/api/v1/internal")
 public interface InternalOrderApi {
 
-    @GetMapping("/orders/{id}")
+    @GetMapping("/api/v1/internal/orders/{id}")
     InternalOrderResponse getOrder(@PathVariable Long id);
 
-    @PostMapping("/orders")
+    @PostMapping("/api/v1/internal/orders")
     InternalCreateOrderResponse create(@RequestBody InternalCreateOrderRequest request);
 }
 ```
