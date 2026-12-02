@@ -83,7 +83,7 @@ python3 "$SKILL_ROOT/scripts/office_figures.py" --help
 | JSON 序列化 | Jackson | 禁止 fastjson、gson |
 | 统一响应包络 | 基线类名 `Result`，code/message/data 三段：code 为业务错误码枚举（一场景一码）；message 走 i18n messageKey；data 为强类型响应载体 | 新项目默认；项目既有包络连同类名优先；存量接口不擅自改造；HTTP 状态码保持语义，不一律 200 |
 | 工具类库 | JDK 标准库、Spring 自带工具类与 Apache Commons | 禁止 Hutool |
-| HTTP 客户端 | 微服务间调用用 OpenFeign（契约接口共享，判据见 mv-coding-standards 服务间调用契约）；其余 HTTP 调用用 RestClient：优先声明式调用（Spring HTTP Interface，引擎仍是 RestClient），必须编程实现时才用编程式 RestClient；非 Spring 场景用 JDK 原生 HttpClient | 不用 RestTemplate（维护模式）；WebClient 仅响应式栈；不引 Retrofit |
+| HTTP 客户端 | 微服务间调用用 OpenFeign（契约接口共享，判据见 mv-coding-standards 附录 appendix-microservices.md）；其余 HTTP 调用用 RestClient：优先声明式调用（Spring HTTP Interface，引擎仍是 RestClient），必须编程实现时才用编程式 RestClient；非 Spring 场景用 JDK 原生 HttpClient | 不用 RestTemplate（维护模式）；WebClient 仅响应式栈；不引 Retrofit |
 | 第三方平台 SDK | 平台专属 SDK 默认不引：RestClient 直连 + 签名/验签自封装；行业标准协议的事实标准客户端放行（S3、SFTP、SMTP 等） | 试金石：换同类供应商客户端要不要跟着换；自封装签名配单测，平台测试环境联调验签通过为完成门；测试环境信息取得见 mv-coding-standards 的外部调用条款；真引入才写 ADR 并加防腐层 |
 | 数据库 | PostgreSQL | dev/prod 统一，开发联调直连远程 |
 | SQLite | 仅限单测、临时验证 | 不作开发联调库，无双方言兼容要求 |
