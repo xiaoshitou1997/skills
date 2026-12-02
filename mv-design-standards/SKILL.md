@@ -85,6 +85,8 @@ python3 "$SKILL_ROOT/scripts/office_figures.py" --help
 | 工具类库 | JDK 标准库、Spring 自带工具类与 Apache Commons | 禁止 Hutool |
 | HTTP 客户端 | 微服务间调用不在单体规范范围；其余 HTTP 调用用 RestClient：优先声明式调用（Spring HTTP Interface，引擎仍是 RestClient），必须编程实现时才用编程式 RestClient；非 Spring 场景用 JDK 原生 HttpClient | 不用 RestTemplate（维护模式）；WebClient 仅响应式栈；不引 Retrofit |
 | 第三方平台 SDK | 平台专属 SDK 默认不引：RestClient 直连 + 签名/验签自封装；行业标准协议的事实标准客户端放行（S3、SFTP、SMTP 等） | 试金石：换同类供应商客户端要不要跟着换；自封装签名配单测，平台测试环境联调验签通过为完成门；测试环境信息取得见 mv-coding-standards 的外部调用条款；真引入才写 ADR 并加防腐层 |
+| LLM | 集成即统一 OpenAI 协议（spring-ai-starter），配置走官方 `spring.ai.openai.*`，不自定义属性载体；供应商与端点差异（OpenAI/Deepseek/vLLM 兼容端点）走 base-url 配置吸收 | OpenAI 协议外的平台专属 SDK 不引 |
+| 对象存储 | 统一 S3 协议（minio-client），属性载体固定 `OssProperties`（`app.oss`）——客户端无 Spring 装配属生态空白；端点/桶/凭证走配置，MinIO 与公有云 S3 兼容端点同一套代码 | 行业标准协议事实标准客户端放行先例 |
 | 数据库 | PostgreSQL | dev/prod 统一，开发联调直连远程 |
 | SQLite | 仅限单测、临时验证 | 不作开发联调库，无双方言兼容要求 |
 | 缓存与分布式锁 | Redis | 按需引入，实例不开启持久化、不在备份范围；实例按项目与环境隔离，不跨项目共享 |

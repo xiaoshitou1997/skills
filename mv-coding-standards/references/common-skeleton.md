@@ -555,15 +555,15 @@ public class SensitiveSerializer extends JsonSerializer<String> implements Conte
 
 ## config/
 
-包 `shop.common.config`。属性载体用 Lombok `@Data` + `@ConfigurationProperties`（无参构造 + setter 绑定），启用经 `@ConfigurationPropertiesScan`，key kebab-case（判据见 spring-guide「配置绑定与多环境」）：
+包 `shop.common.config`。属性载体用 Lombok `@Data` + `@ConfigurationProperties`（无参构造 + setter 绑定），启用经 `@ConfigurationPropertiesScan`，key kebab-case；只自定义 Spring 生态无官方实现的设施（官方已带属性绑定的直接用官方前缀，不自建载体，判据见 spring-guide「配置绑定与多环境」）：
 
 ```java
 @Data
-@ConfigurationProperties(prefix = "app.mail")
-public class MailProperties {
+@ConfigurationProperties(prefix = "app.sms")
+public class SmsProperties {
 
-    private String host;
-    private int port;
+    private String endpoint;
+    private String apiKey;
 }
 ```
 
