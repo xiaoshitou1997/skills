@@ -42,37 +42,22 @@
 
 **五名同串**：服务名（serviceName）、Maven 模块名、目录名、构建产物包文件名前缀（`finalName` 去掉版本号的部分）、`spring.application.name` 五者同一字符串，逐字取目录名（如 `shop-order-service`），不另起名、不改写大小写与连字符；工具侧定义的模块名必须与文件夹名完全一致，不允许工具层重命名——Maven 的 `artifactId` 与聚合 `<module>`、Gradle settings 的 project 名与 `rootProject.name`、npm 的 `package.json` `name` 都直接取目录名，根 POM、根 settings 的项目名与仓库根目录名同理。Java 包名是语言标识符不在此列，按包根条款映射。
 
-### 三种布局
+### 布局形态
 
 任意后端聚合 POM 最少两个 Maven 模块：一个 `-common`（必建，判据见上表）加至少一个可运行 `-service`；其余模块按上表拆分判据增拆。
 
-单入口——多数项目默认两端共用 `shop-service` 与 `shop-web`；端以 RBAC 权限点区分，不用路径分端：
+单入口——多数项目默认前端按端拆工程（`shop-user-web`、`shop-admin-web`，双端共用时 `shop-web`），后端一个部署单元 `shop-service`；端以 RBAC 权限点区分，不用路径分端：
 
 ```text
 shop-service/            唯一入口：controller/ 平铺，端点按域资源组织
 shop-common/
 ```
 
+前端各工程独立构建部署；仅有 H5/小程序时不强制创建用户 Web。
+
 端点统一 `/api/v1/{资源}`：同一资源同一操作是一个端点、按角色授权（`@PreAuthorize` 权限点集中在入口层校验），数据范围随主体与权限点收敛；不同操作用不同资源词或子资源；不建分端路径段，`controller/` 不按端分包。
 
-按端切与按域切同属微服务形态——域可以按端划（用户域、管理侧域），也可以按业务域划（订单、会员），判据相同：**每服务独占自己的数据库与实体，跨服务数据访问只经 `-api` 契约**：
-
-```text
-shop-user-service/       用户域服务：独占用户数据与库（entity/、repository/ 自持）
-shop-admin-service/      管理域服务：独占管理侧数据；访问用户域经 shop-user-api 契约
-shop-task-service/       定时任务与消息消费进程（数据归所服务的域）
-shop-common/
-```
-
-前端分别按需创建 `shop-user-web`、`shop-admin-web`，各入口和前端独立构建部署；仅有 H5/小程序时不强制创建用户 Web。不设跨服务共享的数据访问模块：实体与仓储是拥有该数据的服务私有件，共享实体 jar 即共享数据库反模式。
-
-按域切——微服务化，每域一个可运行服务：
-
-```text
-shop-order-service/  shop-member-service/  shop-product-service/
-shop-order-api/         被其他服务调用即必建（契约与载体发包共享）
-shop-common/
-```
+按端切/按域切的多服务布局形态不在本规范范围。
 
 **服务暴露面与路径前缀**：所有暴露面统一 `/api/v1` 根，资源段取业务语义名词；按消费方分三面。web 面向自家端（浏览器、App、小程序）：`XxxController` 落 `controller/`（平铺，不按端分包——端是 RBAC 角色维度，不是路径维度），路径 `/api/v1/{资源}`。external 面向外部系统开放（按需）：`ExternalXxxController` 落 `controller/external/`，端点为 `/api/v1/external/{资源}` 形态（资源段规则同 web 面），面级匹配（安全配置等）用 `/api/v1/external/**`。external 面载体不以面词复制同功能载体——同一功能一个接口，外部最小公开集走同功能变体（`GetUserLiteResponse`，见「同一功能一个接口」条款）；`ExternalXxxController` 面词只属控制器。internal 面属微服务形态，不在本规范范围。
 
