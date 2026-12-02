@@ -44,7 +44,8 @@ public enum CommonErrorCodeEnum implements ErrorCode {
     COMMON_UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, 100009),
     COMMON_TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, 100010),
     COMMON_SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, 100011),
-    COMMON_CONFLICT(HttpStatus.CONFLICT, 100012);
+    COMMON_CONFLICT(HttpStatus.CONFLICT, 100012),
+    COMMON_UPSTREAM_INVALID(HttpStatus.BAD_GATEWAY, 100013);
 
     private final HttpStatus status;
     private final int code;
