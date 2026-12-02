@@ -1,6 +1,6 @@
-# Vite SPA 与 material-kit-react 条款
+# Vite SPA 条款（后台基线见标杆项目 mockx）
 
-项目实际使用 Vite + React SPA 时并读本文件；做运营管理后台直接 clone 团队 fork 仓库（https://github.com/xiaoshitou1997/material-kit-react，Minimals 专业版还原，MUI 7 + react-router 7）起步，按项目实际功能适配裁剪，衍生项目额外适用「material-kit-react 衍生基线」。通用条款见 [frontend-guide.md](frontend-guide.md)。与项目已确立基线冲突时以项目为准；基线模板的演进是团队级决策，按 mv-design-standards 升级流程处理。
+项目实际使用 Vite + React SPA 时并读本文件；做运营管理后台以标杆项目 mockx（https://github.com/xiaoshitou1997/mockx）的后台实现 `mockx-web`（MUI 系）起步或对照，按项目实际功能适配裁剪，后台项目额外适用「后台基线（标杆项目 mockx）」。通用条款见 [frontend-guide.md](frontend-guide.md)。与项目已确立基线冲突时以项目为准；与 mockx-web 实现不一致时以 mockx 为准；标杆的演进是团队级决策，按 mv-design-standards 升级流程处理。
 
 ## 渲染模式与交付
 
@@ -44,9 +44,9 @@
 - 通知反馈统一项目封装的 Snackbar 通道，加载进度用统一进度指示；同一动作不叠加多种反馈形态。
 - 样式经 theme 与 `sx` prop 承载，同一项目不混入第二套样式体系（Tailwind、CSS Modules 等不并列引入）。
 
-## material-kit-react 衍生基线（后台）
+## 后台基线（标杆项目 mockx）
 
-- 基线模板是团队 fork 仓库（xiaoshitou1997/material-kit-react，Minimals 专业版还原）：项目从 clone fork 起步，fork 的 `dev` 是团队基线分支；上游 minimal-ui-kit/material-kit-react 仅作对照，升级评估时参考。项目对模板的改动清单随项目维护；基线演进是团队级决策，项目不各自漂移、不静默跟进上游。
+- 后台基线是标杆项目 mockx 的后台实现 `mockx-web`：项目以 mockx 为基准起步或对照；mockx 的演进即基线演进（团队级决策），项目不各自漂移。MUI/react-router 等栈版本细节以 mockx-web 实际声明为权威（mockx-web-shadcn 为预留目录）。
 - 衍生即裁剪：模板是起点不是库存，与当前项目无关的页面、路由、菜单项、按钮、图表、`_mock/` 演示数据全部删除——导航配置（`nav-config-*`）裁剪到只剩当前项目菜单，示例 pages（dashboard 图表、blog/ecommerce/invoice/order/products 一类）与路由注册同步移除，不残留注释掉的死代码，不为「以后可能用到」保留无关元素；生产构建不含任何演示残留。
 - 认证：保留模板 auth 布局与登录页壳，认证层对接本团队后端——登录走后端认证流程、路由守卫查后端会话状态、登出调用后端登出端点；不在前端自管令牌获取与刷新，长效凭据不放 localStorage；后端认证与会话基线见本 skill java-guide「认证与会话」。
 - API 对接对齐团队后端包络（`code`/`message`/data 三段）：错误码走前端文案资源映射，与本 skill java-guide 的错误码/i18n 体系对齐，不沿用模板 `_mock` 层的错误语义。
@@ -69,4 +69,4 @@
 - 测试栈默认 Vitest + Testing Library（基线模板不自带测试栈），项目已有测试约定时沿用既有约定，不为统一而更换框架；路由与 Query 相关测试用内存路由（MemoryRouter）与假服务层，不发真实请求。
 - 关键交互（表单提交、权限守卫、错误态渲染）有对应测试；快照测试不替代行为断言；测试分层与覆盖口径按本 skill SKILL.md「测试」分节执行。
 
-本文只覆盖 Vite SPA 与 material-kit-react 工程条款；渲染模式对应的镜像构建与部署契约归 mv-delivery-standards，技术栈选型归 mv-design-standards。
+本文只覆盖 Vite SPA 后台工程条款（基准为标杆项目 mockx）；渲染模式对应的镜像构建与部署契约归 mv-delivery-standards，技术栈选型归 mv-design-standards。

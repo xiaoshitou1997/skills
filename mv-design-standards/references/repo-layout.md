@@ -27,7 +27,7 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 
 ### C 端双端产品形态
 
-后端按体量取两种形态之一：**单入口**（默认，`<project>-service` 一个可运行服务，controller/ 平铺、RBAC 权限点区分端，判据见 mv-coding-standards「三种布局」单入口）或**按域微服务**（每服务独占自己的数据库与实体，跨服务数据访问只经 `-api` 契约）。不存在共享数据访问模块的多入口形态——服务分离即各自管库，共享数据层的多部署单元是分布式单体反模式。前端多工程照旧：`<project>-user-web/`（公开网站与按需 Portal，选型按产品与用户确认）、`<project>-admin-web/`（material-kit-react 衍生）、`<project>-user-mp/`（按需），各工程独立构建部署，分别配置认证、授权、探针和发布回滚。仅有小程序时不创建用户端网页。
+后端按体量取两种形态之一：**单入口**（默认，`<project>-service` 一个可运行服务，controller/ 平铺、RBAC 权限点区分端，判据见 mv-coding-standards「三种布局」单入口）或**按域微服务**（每服务独占自己的数据库与实体，跨服务数据访问只经 `-api` 契约）。不存在共享数据访问模块的多入口形态——服务分离即各自管库，共享数据层的多部署单元是分布式单体反模式。前端多工程照旧：`<project>-user-web/`（公开网站与按需 Portal，选型按产品与用户确认）、`<project>-admin-web/`（mockx 后台基线）、`<project>-user-mp/`（按需），各工程独立构建部署，分别配置认证、授权、探针和发布回滚。仅有小程序时不创建用户端网页。
 
 ```text
 <project>/
@@ -62,7 +62,7 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 ├── <project>-user-web/          用户端网页（选型按产品与用户确认）
 ├── <project>-user-mp/           用户端小程序 + 移动端 H5（Taro 一工程双目标）
 ├── <project>-user-mobile/       用户端 App 壳（按需加载 Taro H5，原生能力按项目确认）
-├── <project>-admin-web/         管理端（material-kit-react 衍生）
+├── <project>-admin-web/         管理端（mockx 后台基线）
 ├── docs/                        工程文档（PRD、HLD、LLD、ADR、API 文档等）
 ├── deploy/                      项目级交付定义（compose.delivery.yml、交付 env）
 └── .env.example  .github/workflows/

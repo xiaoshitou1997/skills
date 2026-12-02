@@ -1,18 +1,18 @@
 ---
 name: mv-coding-standards
-description: 编写、修改、重构或审查业务代码与软件测试时使用，覆盖后端、前端、测试三个子领域。后端：写或审 Java 代码，团队基线 Spring Boot + JDK 21（Spring Framework 7、JPA、PostgreSQL），覆盖分层、API、DTO/VO、错误码与国际化、枚举、异常、日志、事务、数据访问、认证与权限（RBAC）、集合并发。前端：写或审 React/TypeScript 代码，含 Vite SPA、material-kit-react 后台管理类项目、Taro H5/小程序端，覆盖组件分层、TypeScript 类型契约、数据获取与服务层、状态管理、路由、错误与国际化文案、构建环境变量、前端安全、页面交互体验基线、品牌触点接线与前端品牌化（favicon 与图标、标题、分享卡、系统页、小程序导航与转发配置）、可访问性与性能底线。测试：规划、编写、审查或补齐软件测试，覆盖单测/集成/E2E 测试分层与各层范围、覆盖率口径、必测场景、性能与负载测试，及 JUnit/Testcontainers、Vitest/Testing Library、Playwright、Taro 端写法。需求、架构、系统设计与设计文档归 mv-design-standards；镜像构建与部署归 mv-delivery-standards。
+description: 编写、修改、重构或审查业务代码与软件测试时使用，覆盖后端、前端、测试三个子领域。后端：写或审 Java 代码，团队基线 Spring Boot + JDK 21（Spring Framework 7、JPA、PostgreSQL），覆盖分层、API、DTO/VO、错误码与国际化、枚举、异常、日志、事务、数据访问、认证与权限（RBAC）、集合并发。前端：写或审 React/TypeScript 代码，含 Vite SPA、mockx 后台基线项目、Taro H5/小程序端，覆盖组件分层、TypeScript 类型契约、数据获取与服务层、状态管理、路由、错误与国际化文案、构建环境变量、前端安全、页面交互体验基线、品牌触点接线与前端品牌化（favicon 与图标、标题、分享卡、系统页、小程序导航与转发配置）、可访问性与性能底线。测试：规划、编写、审查或补齐软件测试，覆盖单测/集成/E2E 测试分层与各层范围、覆盖率口径、必测场景、性能与负载测试，及 JUnit/Testcontainers、Vitest/Testing Library、Playwright、Taro 端写法。需求、架构、系统设计与设计文档归 mv-design-standards；镜像构建与部署归 mv-delivery-standards。
 ---
 
 # 编码规范：后端 Java、前端 React 与测试
 
 这是**规范型 Skill**，面向 mv 团队全部项目的编码实现与测试资产，在 Agent 编码、审查、测试期间引用；后端 Java、前端 React 与测试三个子领域的条款合并在本文件，细则按文末参考清单下沉 references。不负责编排 Spec/Plan/Tasks，不直接启动、Commit 或部署，不负责构建出包与镜像，不负责搭建 CI 流水线，不写部署验证。
 
-优先级：用户明确需求和项目已正式采纳的规范 / ADR → 本规范 → 框架默认约定。团队 Java 后端基线为 Spring Boot（见 mv-design-standards）：后端通用条款为 Java 通用工程条款，Spring Boot 与 JPA 专属条款按基线栈应用；前端通用条款对任意前端框架适用，React/Vite、material-kit-react 与 Taro 专属条款仅在使用对应技术栈时应用，不向其他框架强加不兼容约束；项目偏离基线时项目规范优先并记录理由。本规范只管编码实现层条款：系统边界、集成与一致性决策归 mv-design-standards；安全政策、数据分级与威胁建模归 mv-security-standards。
+优先级：用户明确需求和项目已正式采纳的规范 / ADR → 本规范 → 框架默认约定。团队 Java 后端基线为 Spring Boot（见 mv-design-standards）：后端通用条款为 Java 通用工程条款，Spring Boot 与 JPA 专属条款按基线栈应用；前端通用条款对任意前端框架适用，React/Vite、mockx 后台基线与 Taro 专属条款仅在使用对应技术栈时应用，不向其他框架强加不兼容约束；项目偏离基线时项目规范优先并记录理由。本规范只管编码实现层条款：系统边界、集成与一致性决策归 mv-design-standards；安全政策、数据分级与威胁建模归 mv-security-standards。
 
 ## 开始前确认
 
 - 后端：确认本次业务范围、需求来源、版本及优先级，不默认原型、旧文档或现有代码永远权威。代码用于说明当前实现；与已确认需求不一致时记录差距，不反向改写需求。涉及表或接口设计先核对当前 DDL、迁移与契约基线，保留必要语义增量，避免并行修改覆盖彼此决策。业务规则、验收口径与业务术语按 mv-design-standards 读取或补齐，类与方法命名复用已确认业务术语，不另造同义词；规模、网络、部署等约束只在影响本次实现决策且尚未确认时补充确认，不阻塞无关的独立工作。
-- 前端：确认本次页面/组件范围、需求或设计稿来源、目标技术栈与脚手架（material-kit-react 衍生后台项目、Vite SPA、Taro H5/小程序项目或其他），不默认原型、旧文档或现有代码永远权威。代码用于说明当前实现；与已确认设计不一致时记录差距，不反向改写设计。涉及前后端联调时，先按 [references/frontend-guide.md](references/frontend-guide.md) 读取或预填本 skill 的非敏感联调信息入口，核对接口契约、环境地址与认证来源；按目标端并读 Vite 或 Taro 条款。缺项向用户补问并写回已确认信息，冲突或无法确认时记录阻塞项。
+- 前端：确认本次页面/组件范围、需求或设计稿来源、目标技术栈与脚手架（mockx 后台基线项目、Vite SPA、Taro H5/小程序项目或其他），不默认原型、旧文档或现有代码永远权威。代码用于说明当前实现；与已确认设计不一致时记录差距，不反向改写设计。涉及前后端联调时，先按 [references/frontend-guide.md](references/frontend-guide.md) 读取或预填本 skill 的非敏感联调信息入口，核对接口契约、环境地址与认证来源；按目标端并读 Vite 或 Taro 条款。缺项向用户补问并写回已确认信息，冲突或无法确认时记录阻塞项。
 - 测试：业务规则与验收标准取自 mv-design-standards 的当前项目确认结果，不由测试用例反向定义需求。确认变更范围与类型（新增功能、修缺陷、重构）、项目已有测试资产与既有覆盖口径、涉及端（后端、admin、user、H5/小程序）。修缺陷场景先确认可复现路径。
 
 ## SKILL_ROOT 与质量检查脚本
@@ -118,7 +118,7 @@ description: 编写、修改、重构或审查业务代码与软件测试时使�
 
 后端参考：框架中立主体见 [references/java-guide.md](references/java-guide.md)；使用 Spring Boot 时并读 [references/spring-guide.md](references/spring-guide.md)（含 JPA 数据访问条款）；schema 迁移与大表 DDL 执行策略见 [references/schema-migrations.md](references/schema-migrations.md)。编写或审查设计、接口文档时读取 java-guide 中的文档条款。这些文件仅为工程规则，不是独立 Reviewer/Quality Gate Skill。安全政策与安全评审清单见 mv-security-standards，系统架构与集成决策见 mv-design-standards。规范中的举例和阈值（如覆盖率门槛、主键策略）不应覆盖项目实际库版本、性能特征或已确立基线。
 
-## 前端 React（Vite SPA / material-kit-react / Taro）
+## 前端 React（Vite SPA / mockx 后台基线 / Taro）
 
 1. 组件分层：页面（路由层）只做组装与数据编排；可复用 UI 组件无业务副作用；业务逻辑进 hooks/services，不在组件体内堆叠。一个文件一个组件，命名与职责一致。
 2. 类型契约：组件 props、API 响应、全局状态一律显式 TypeScript 类型；API 响应类型与后端契约字段一一对应，不随手 `any`；不把后端 Response 载体原样透传到展示层，按页面需要挑选与映射；枚举型字段按消费建模，前端区分取值（按值分支、逐值样式）时才定义与后端契约一致的字面量联合类型，纯展示与回传场景用 `string`。
@@ -133,7 +133,7 @@ description: 编写、修改、重构或审查业务代码与软件测试时使�
 11. 品牌触点接线：标题体系（入口默认标题加路由级模板）、图标族（`favicon.ico` 之外的 SVG 图标与 `apple-touch-icon`）、可安装场景 Manifest、公开站点分享卡（Open Graph/Twitter Card）、系统页与登录页品牌化（404/403/500、维护页与登录页替换脚手架默认内容）、首屏静态品牌占位、Taro 端导航栏/tabBar/转发分享配置，接线清单按 [references/frontend-guide.md](references/frontend-guide.md)「品牌触点接线」逐项执行，未接线项在交付说明列明原因；配色、字体等视觉风格本身以设计稿为准，本条只管触点接线。
 12. 最小变更与测试：改动现有系统保持最小必要变更，新产生的死代码、未用 import 一律删除；业务逻辑与行为改动写或更新对应测试（组件渲染/工具函数单测），使用项目现有测试框架，不为规范而更换框架；测试分层策略与覆盖口径按「测试」分节执行，组件与交互测试写法见 [references/frontend-testing.md](references/frontend-testing.md)。
 
-前端参考：框架中立主体见 [references/frontend-guide.md](references/frontend-guide.md)；Vite SPA 与 material-kit-react 衍生项目并读 [references/vite-spa-guide.md](references/vite-spa-guide.md)；Taro H5/小程序项目并读 [references/taro-guide.md](references/taro-guide.md)；涉及页面布局、交互流程、表单容错、异常态、可访问性与性能底线时并读 [references/ux-interaction-guide.md](references/ux-interaction-guide.md)。规范中的举例和阈值不应覆盖项目实际框架版本、性能特征或已确立基线。
+前端参考：框架中立主体见 [references/frontend-guide.md](references/frontend-guide.md)；Vite SPA 与 mockx 后台基线项目并读 [references/vite-spa-guide.md](references/vite-spa-guide.md)；Taro H5/小程序项目并读 [references/taro-guide.md](references/taro-guide.md)；涉及页面布局、交互流程、表单容错、异常态、可访问性与性能底线时并读 [references/ux-interaction-guide.md](references/ux-interaction-guide.md)。规范中的举例和阈值不应覆盖项目实际框架版本、性能特征或已确立基线。
 
 ## 测试
 
@@ -204,7 +204,7 @@ description: 编写、修改、重构或审查业务代码与软件测试时使�
 - [references/schema-migrations.md](references/schema-migrations.md) — schema 迁移与大表 DDL：执行通道、脚本纪律、在线 DDL 方言写法、expand–contract
 - [references/readability-refactoring.md](references/readability-refactoring.md) — 交付前可读性修剪：结构信号判定标准、修剪流程与反目标
 - [references/frontend-guide.md](references/frontend-guide.md) — 前端框架中立条款：目录命名、类型契约、服务层、前后端联调信息固定入口、状态管理、安全与性能基线、品牌触点接线
-- [references/vite-spa-guide.md](references/vite-spa-guide.md) — Vite SPA 与 material-kit-react 后台基线条款：路由（react-router）、TanStack Query、表单、MUI 主题体系、环境变量、开发代理
+- [references/vite-spa-guide.md](references/vite-spa-guide.md) — Vite SPA 与 mockx 后台基线条款：路由（react-router）、TanStack Query、表单、MUI 主题体系、环境变量、开发代理
 - [references/taro-guide.md](references/taro-guide.md) — Taro H5/小程序条款：渲染目标、请求层、各端联调、平台差异、分包
 - [references/ux-interaction-guide.md](references/ux-interaction-guide.md) — 交互与体验基线：布局层级、即时反馈、表单容错、用词一致性、异常页面、多分辨率适配、可访问性与性能底线
 - [references/backend-testing.md](references/backend-testing.md) — 后端测试写法：JUnit 5、Web 层切片、Testcontainers 集成与覆盖率执行

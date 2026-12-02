@@ -14,7 +14,7 @@
 
 ## 运营管理后台
 
-1. clone 团队 fork 仓库（github.com/xiaoshitou1997/material-kit-react）起步：Vite + React SPA + TypeScript strict + MUI 7 + react-router 7 + TanStack Query；表单 react-hook-form + zod。
+1. 以标杆项目 mockx（github.com/xiaoshitou1997/mockx）的后台实现 `mockx-web` 为基准起步：Vite + React SPA + TypeScript strict + MUI + react-router-dom（栈细节以 mockx-web 为权威）。
 2. 衍生裁剪：与当前项目无关的元素删干净——`_mock` 演示数据、示例页面（dashboard 图表、blog/ecommerce/invoice/order/products 一类）、无关菜单项与按钮全部移除，导航配置裁剪到只剩当前项目菜单，删除不用的示例路由并清理路由树；认证布局壳保留，认证层替换为项目认证。
 3. 接入骨架：服务层封装（统一 base URL、包络解析、超时与取消）、双语文案骨架、错误码映射、RBAC 权限标识消费（多用户系统）。
 4. 验收：dev server 启动；已确认认证范围时验证对接后端的真实登录，已确认真实列表及权限范围时验证列表包络与权限点。未确认的认证或列表不构造业务功能；记录对应验收未执行及原因，不声称通过。
