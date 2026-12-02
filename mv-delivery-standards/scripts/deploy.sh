@@ -92,7 +92,7 @@ SSH_OPTS=(-o BatchMode=yes)
 SCP_OPTS=(-o BatchMode=yes)
 if [[ -n "$SSH_KEY" ]]; then SSH_OPTS+=(-i "$SSH_KEY"); SCP_OPTS+=(-i "$SSH_KEY"); fi
 
-# 版本号在发布时生成:version_<UTC yyyyMMddHHmmSS>_<git sha 前12位>[-dirty]。
+# Tag 在发布时生成:<项目版本>-<git sha 前12位>[-dirty]-<UTC yyyyMMddHHMMSS>。
 # hash 锚发布时工作区 HEAD(发版基准点);非 Git 目录记 unversioned 且强制 -dirty,与镜像 Tag 同纪律。
 VERSION=''
 if [[ "$ACTION" == deploy ]]; then

@@ -72,7 +72,7 @@ ENTRYPOINT ["java", "-jar", "app.jar"]
 
 ## 镜像身份契约（镜像构建与容器交付的接口）
 
-- Tag 公式：`<git sha 前 12 位>[-dirty]-<UTC 时间戳 YYYYMMDDHHMMSS>`，时间戳取出包时刻；非 Git 目录记 `unversioned` 且强制 `-dirty`。包与镜像共用同一 Tag。
+- Tag 公式：`<项目版本>-<git sha 前 12 位>[-dirty]-<UTC 时间戳 YYYYMMDDHHMMSS>`——项目版本为三位语义化版本（判据见 mv-design-standards 技术栈基线版本号条款），时间戳取出包时刻；非 Git 目录记 `unversioned` 且强制 `-dirty`。包与镜像共用同一 Tag。
 - 构建输出两行证据：`IMAGE=<repo>:<tag>` 与 `IMAGE_ID=sha256:...`；完整镜像 Tag、Image ID 与所用包名、校验和必须如实转记进构建记录。
 - 交接时从同一次成功构建输出与构建点 `~/.mv/delivery-standards/packages/<app>/manifest.tsv` 核对 APP、完整 IMAGE、IMAGE_ID、包名及 SHA-256；缺失或不一致即停止交付并查明，记录构建点及清单位置。
 - 部署脚本接收 IMAGE 引用，不接收构建输出的 IMAGE_ID 作为期望值。经 SSH 在每个部署目标用 `docker image inspect --format '{{.Id}}' <IMAGE>` 核对引用解析出的 ID 与构建记录一致；缺镜像时先经项目镜像仓库分发，再核对。不一致即停止部署，排查分发或标签变更，不以同 Tag 或 Git SHA 代替核对。Image ID 与仓库 digest 是不同标识，不能直接比较。

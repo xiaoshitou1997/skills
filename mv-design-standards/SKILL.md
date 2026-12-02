@@ -94,6 +94,8 @@ python3 "$SKILL_ROOT/scripts/office_figures.py" --help
 | 文件传输 | SFTPGo（SFTP） | 不使用明文 FTP |
 | AI 能力接入 | magpie 网关 | `baseUrl` `http://127.0.0.1:3425/v1`、`apiKey` `magpie`，不向用户另行索取；用户或项目文档明确给出其他连接信息时以所给为准 |
 | LLM 应用框架 | Spring AI | 不引入 Spring AI Alibaba；模型接线统一用 OpenAI 兼容 starter（`spring-ai-starter-model-openai`），不引入 provider 专属 starter/SDK，不自研 HTTP 客户端直连模型 API；换模型只改配置 |
+
+项目版本号统一三位语义化版本（`MAJOR.MINOR.PATCH`），首个发布版本 `1.0.0`，不带 `V`/`v` 前缀：Maven `<version>`、构建产物文件名的版本段（`finalName` 为五名同串加版本号，如 `shop-user-service-1.0.0`）、镜像与包 Tag 的版本段一律此形态；镜像与包 Tag 在版本段后接唯一性段（`<git sha 前 12 位>[-dirty]-<UTC 时间戳>`，公式见 mv-delivery-standards「镜像身份契约」）保证重出包不覆盖；Flyway 脚本版本（`V1__`）是迁移机制语法，不属项目版本号，不受本条约束。
 | 前端形态与脚手架 | 按角色分为管理端与用户端；用户端可包含网页、H5、小程序或 App，按项目需要选择。运营管理后台固定以 material-kit-react（Minimals 专业版还原）+ Vite + React + TypeScript 为基线，MUI 底座，数据获取统一 TanStack Query；用户端网页（公开网站、Portal）不设模板基线，技术选型按产品形态与用户确认；用户端小程序与移动端 H5 统一使用 Taro + React + TypeScript，按需编译小程序与 H5；App 使用 H5 时按项目要求选择原生壳并验证平台能力 | 工具链安装见 mv-toolchain-manager，编码规范见 mv-coding-standards（按框架应用），项目初始化见本 skill「新项目初始化」；React、TypeScript、MUI 为后台基线技术 |
 
 Taro 是使用 React 等语法开发跨平台应用的框架，按目标平台构建小程序与 H5；H5 是网页，不自动生成原生 App。需要上架或使用推送、支付、相机等能力时，先确认目标平台支持情况、壳与原生桥接方案，并在目标设备验证。
