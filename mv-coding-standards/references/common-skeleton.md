@@ -567,37 +567,24 @@ public class MailProperties {
 }
 ```
 
-## util/
-
-包 `shop.common.util`。`JsonUtils` 必建——业务代码唯一 JSON 入口，mapper 自建自用、与 Spring 容器无关（判据见 java-guide「JSON 序列化」条款）；其余纯工具首个出现时建：
+`JsonMapper` 容器单例 bean 同在此包——团队 JSON 契约唯一声明点（判据见 java-guide「JSON 序列化」条款）：
 
 ```java
-public final class JsonUtils {
+@Configuration(proxyBeanMethods = false)
+public class JacksonConfig {
 
-    private static final JsonMapper MAPPER = JsonMapper.builder()
-        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-        .build();
-
-    private JsonUtils() {
-    }
-
-    public static String toJson(Object value) {
-        return MAPPER.writeValueAsString(value);
-    }
-
-    public static <T> T fromJson(String json, Class<T> type) {
-        return MAPPER.readValue(json, type);
-    }
-
-    public static <T> T fromJson(String json, TypeReference<T> type) {
-        return MAPPER.readValue(json, type);
-    }
-
-    public static JsonNode readTree(String json) {
-        return MAPPER.readTree(json);
+    @Bean
+    public JsonMapper jsonMapper() {
+        return JsonMapper.builder()
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .build();
     }
 }
 ```
+
+## util/
+
+包 `shop.common.util`。其余纯工具首个出现时建，无工具类不建空目录。
 
 ## entity/
 
