@@ -253,6 +253,12 @@ public record Result<T>(int code, String message, T data) {
         return new Result<>(code, message, null);
     }
 
+    // 重包装端点一行完成：失败保码换型（fail 重铸泛型），成功映射 data 重包装；
+    // isSuccess 判定收编在此，业务代码不再手写断言分支
+    public <R> Result<R> map(Function<T, R> fn) {
+        return isSuccess() ? success(fn.apply(data)) : fail(code, message);
+    }
+
     public boolean isSuccess() {
         return code == SUCCESS_CODE;
     }
