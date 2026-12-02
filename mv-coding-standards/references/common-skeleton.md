@@ -1,6 +1,8 @@
 # 通用骨架目录（字面定义）
 
-本文件是骨架类的**字面定义**——不是判据描述，是逐字可拷贝的代码。项目初始化按本文件照抄，仅替换包根与业务语义；行为判据（何时用、如何扩展）见 [java-guide.md](java-guide.md) 与 [spring-guide.md](spring-guide.md) 对应条款。骨架统一形态：载体按可变性分治——需 setter 的可变载体（请求、消息、变体、配置属性）用 `@Data` 类，不可变载体（响应、包络）用 `record`，枚举字段访问器经 `@Getter`，需继承的基类与异常用 `class`。代码零注释，语义由命名承担；示例包根为 `shop`，import 按需补齐。
+本文件是**机制固定件的集合**，不是抄写模板：包络、异常、认证出口、会话与字典端点、断言与守卫一类机制代码以固定实现入件，项目直接依赖，**不复制机制源码**——项目里出现第二份相同机制即设计错误。判定法：新代码先过「机制还是业务」二分，机制进固定件、业务留项目；固定件的项目差异只以装配或声明表达（如 AuthenticationManager 装配、`DictRegistry.register` 枚举声明），不以复制源码方式特化。
+
+本文件同时是固定件的**字面定义**——不是判据描述，是逐字可拷贝的代码（供 `-common` 模块按件落位）。行为判据（何时用、如何扩展）见 [java-guide.md](java-guide.md) 与 [spring-guide.md](spring-guide.md) 对应条款。骨架统一形态：载体按可变性分治——需 setter 的可变载体（请求、消息、变体、配置属性）用 `@Data` 类，不可变载体（响应、包络）用 `record`，枚举字段访问器经 `@Getter`，需继承的基类与异常用 `class`。代码零注释，语义由命名承担；示例包根为 `shop`，import 按需补齐。
 
 ## error/
 
@@ -126,6 +128,10 @@ public final class LocaleKeys {
         return category + "." + semanticKey + "." + tail;
     }
 
+    public static String dictName(Class<? extends Enum<?>> type) {
+        return toKebab(type.getSimpleName().replaceFirst("Enum$", ""));
+    }
+
     // 语义名与取值统一 kebab：下划线转连字符，驼峰边界断词（UserStatusEnum -> user-status）
     private static String toKebab(String value) {
         StringBuilder kebab = new StringBuilder();
@@ -144,6 +150,46 @@ public final class LocaleKeys {
             }
         }
         return kebab.toString();
+    }
+}
+```
+
+```java
+// 字典选项：跨服务通用 pojo；value 为枚举项 name，label 为按 locale 渲染文案
+public record Option(String value, String label) {
+}
+
+// 字典渲染结果载体：GetDict 动作载体，data 闭集成员
+public record GetDictResponse(List<Option> options) {
+}
+```
+
+```java
+@Component
+public class DictService {
+
+    private final Map<String, Localizable[]> enums = new ConcurrentHashMap<>();
+    private final MessageSourceAccessor messageSourceAccessor;
+
+    public DictService(MessageSourceAccessor messageSourceAccessor) {
+        this.messageSourceAccessor = messageSourceAccessor;
+    }
+
+    public <T extends Enum<T> & Localizable> void register(Class<T> enumType) {
+        enums.put(LocaleKeys.dictName(enumType), enumType.getEnumConstants());
+    }
+
+    // locale 免显式传参：MessageSourceAccessor 无 locale 重载内部按 LocaleContextHolder（即请求 Accept-Language）解析
+    public GetDictResponse render(String name) {
+        Localizable[] values = enums.get(name);
+        if (values == null) {
+            throw new ServiceException(CommonErrorCodeEnum.COMMON_PARAM_INVALID, name);
+        }
+        List<Option> options = Arrays.stream(values)
+            .map(value -> new Option(((Enum<?>) value).name(),
+                messageSourceAccessor.getMessage(value.getLocaleKey() + ".label")))
+            .toList();
+        return new GetDictResponse(options);
     }
 }
 ```
@@ -192,15 +238,112 @@ public class I18nConfig {
 public record Result<T>(int code, String message, T data) {
 
     public static final int SUCCESS_CODE = 100000;
-    public static final String SUCCESS_MESSAGE = "OK";
+    public static final String SUCCESS_MESSAGE = "success";
 
-    public static <T> Result<T> ok(T data) {
+    public static <T> Result<T> success(T data) {
         return new Result<>(SUCCESS_CODE, SUCCESS_MESSAGE, data);
     }
 
     public static <T> Result<T> fail(ErrorCode errorCode, String message) {
         return new Result<>(errorCode.getCode(), message, null);
     }
+
+    // 重包装端点失败路径保码透传：泛型不变，上游 envelope 不能直返本方载体形态
+    public static <T> Result<T> fail(int code, String message) {
+        return new Result<>(code, message, null);
+    }
+
+    public boolean isSuccess() {
+        return code == SUCCESS_CODE;
+    }
+}
+```
+
+```java
+@RestController
+@RequestMapping("/api/v1/dicts")
+public class DictController {
+
+    private final DictService dictService;
+
+    public DictController(DictService dictService) {
+        this.dictService = dictService;
+    }
+
+    @GetMapping("/{name}")
+    public Result<GetDictResponse> dict(@PathVariable String name) {
+        return Result.success(dictService.render(name, LocaleContextHolder.getLocale()));
+    }
+}
+```
+
+```java
+@RestController
+@RequestMapping("/api/v1/sessions")
+public class SessionsController {
+
+    private static final Logger log = LoggerFactory.getLogger(SessionsController.class);
+
+    private final AuthenticationManager authenticationManager;
+    private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
+
+    public SessionsController(AuthenticationManager authenticationManager) {
+        this.authenticationManager = authenticationManager;
+    }
+
+    @GetMapping("/csrf")
+    public ResponseEntity<Void> csrf(CsrfToken csrfToken) {
+        csrfToken.getToken();
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping
+    public Result<Void> create(@Valid @RequestBody CreateSessionRequest request,
+        HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+        try {
+            Authentication authentication = authenticationManager.authenticate(
+                UsernamePasswordAuthenticationToken.unauthenticated(request.getUsername(),
+                    request.getPassword()));
+            SecurityContext context = SecurityContextHolder.createEmptyContext();
+            context.setAuthentication(authentication);
+            SecurityContextHolder.setContext(context);
+            securityContextRepository.saveContext(context, httpRequest, httpResponse);
+            log.info("login success: {}", request.getUsername());
+            return Result.success(null);
+        } catch (AuthenticationException e) {
+            log.info("login failed: {}", request.getUsername());
+            throw new ServiceException(CommonErrorCodeEnum.COMMON_LOGIN_FAILED);
+        }
+    }
+
+    @GetMapping("/current")
+    public Result<GetSessionResponse> current(Authentication authentication) {
+        return Result.success(new GetSessionResponse(authentication.getName()));
+    }
+
+    @DeleteMapping("/current")
+    public Result<Void> delete(HttpServletRequest request, HttpServletResponse response,
+        Authentication authentication) {
+        new SecurityContextLogoutHandler().logout(request, response, authentication);
+        return Result.success(null);
+    }
+}
+```
+
+```java
+@Data
+public class CreateSessionRequest {
+
+    @NotBlank(message = "{validation.createSession.username.notBlank}")
+    private String username;
+
+    @NotBlank(message = "{validation.createSession.password.notBlank}")
+    private String password;
+}
+```
+
+```java
+public record GetSessionResponse(String username) {
 }
 ```
 
