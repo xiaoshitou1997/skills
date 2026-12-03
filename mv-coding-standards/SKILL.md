@@ -115,6 +115,7 @@ description: 编写、修改、重构或审查业务代码与软件测试时使�
 60. 业务逻辑与行为改动必须写单元测试，涉及金额计算、授权、状态机或并发的逻辑另加集成测试；测试分层与覆盖率口径按「测试」分节执行。
 61. 测试覆盖正常路径、边界条件、异常和并发/事务场景；测试代码写法与替身规则见 [references/backend-testing.md](references/backend-testing.md)。
 62. 使用项目现有 JUnit/Mockito/Testcontainers 等工具，不为规范而更换框架。
+63. 机械判据条款落构建期机检，违例即构建失败、不靠评审兜底：新增或修订机械判据条款时同批落机检规则，废除时同批摘除，清单与机制分组见 [references/java-guide.md](references/java-guide.md)「构建期机检」（前端见 frontend-guide「构建期机检」）。
 
 后端参考：框架中立主体见 [references/java-guide.md](references/java-guide.md)；使用 Spring Boot 时并读 [references/spring-guide.md](references/spring-guide.md)（含 JPA 数据访问条款）；schema 迁移与大表 DDL 执行策略见 [references/schema-migrations.md](references/schema-migrations.md)。编写或审查设计、接口文档时读取 java-guide 中的文档条款。这些文件仅为工程规则，不是独立 Reviewer/Quality Gate Skill。安全政策与安全评审清单见 mv-security-standards，系统架构与集成决策见 mv-design-standards。规范中的举例和阈值（如覆盖率门槛、主键策略）不应覆盖项目实际库版本、性能特征或已确立基线。
 
@@ -199,11 +200,11 @@ description: 编写、修改、重构或审查业务代码与软件测试时使�
 
 ## 参考清单
 
-- [references/java-guide.md](references/java-guide.md) — Java 后端通用工程条款：模块分层与命名、集合并发、API 错误码、RBAC、认证会话、外部调用、枚举与值域建模、数据库事务与交付自查清单
+- [references/java-guide.md](references/java-guide.md) — Java 后端通用工程条款：模块分层与命名、集合并发、API 错误码、RBAC、认证会话、外部调用、枚举与值域建模、数据库事务、构建期机检清单与交付自查清单
 - [references/spring-guide.md](references/spring-guide.md) — Spring Boot 专属条款：事务、Web 校验、认证配置、国际化、配置绑定、JPA 数据访问、健康探测、LLM 集成
 - [references/schema-migrations.md](references/schema-migrations.md) — schema 迁移与大表 DDL：执行通道、脚本纪律、在线 DDL 方言写法、expand–contract
 - [references/readability-refactoring.md](references/readability-refactoring.md) — 交付前可读性修剪：结构信号判定标准、修剪流程与反目标
-- [references/frontend-guide.md](references/frontend-guide.md) — 前端框架中立条款：目录命名、类型契约、服务层、前后端联调信息固定入口、状态管理、安全与性能基线、品牌触点接线
+- [references/frontend-guide.md](references/frontend-guide.md) — 前端框架中立条款：目录命名、类型契约、服务层、前后端联调信息固定入口、状态管理、安全与性能基线、构建期机检、品牌触点接线
 - [references/vite-spa-guide.md](references/vite-spa-guide.md) — Vite SPA 与 mockx 后台基线条款：路由（react-router）、TanStack Query、表单、MUI 主题体系、环境变量、开发代理
 - [references/taro-guide.md](references/taro-guide.md) — Taro H5/小程序条款：渲染目标、请求层、各端联调、平台差异、分包
 - [references/ux-interaction-guide.md](references/ux-interaction-guide.md) — 交互与体验基线：布局层级、即时反馈、表单容错、用词一致性、异常页面、多分辨率适配、可访问性与性能底线
