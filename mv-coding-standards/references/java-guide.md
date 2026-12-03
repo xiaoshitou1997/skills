@@ -93,7 +93,7 @@ shop-common/
 - 工具方法优先 JDK 标准库、Spring 自带工具类与 Apache Commons（判空、集合、断言、IO 等）；不引入 Hutool（团队基线）。
 - 有状态组件按职责命名，避免伪装成工具类。使用 Lombok 等注解时检查嵌套类型是否遮蔽注解名。重复出现的拼写错误使用限定范围的扫描或重命名工具校验，并以编译结果确认引用完整。
 - 禁止通配符导入（`import xxx.*`），按类显式列出依赖；禁止在代码正文中使用全限定名（如 `java.util.List`），统一通过 `import` 语句引用，避免与同包同名类混淆并保持 import 顺序稳定；同名类并存（模块分包条款的前后台 `UserService`）是唯一例外——一方经全限定名引用消歧。
-- 命名角色后缀取固定词表，一词一义：`Resolver` 策略式转换裁决、`Handler` 输入处置组件、`Processor` 流水线钩子、`Adapter` 接口桥接、`Registry` 可注册容器、`Holder` 对象载体、`Template` 操作模板、`Configurer` 配置定制装配（`WebMvcConfigurer`）、`Listener` 事件监听（`ApplicationListener`）、`Interceptor` 拦截横切（`HandlerInterceptor`）、`Properties` 类型化配置载体（`@ConfigurationProperties` 的 `XxxProperties`）、`Utils` 纯静态工具类（`StringUtils`，配 private 构造器防实例化）。新增类名从词表选词；表外职责词先给出仓外既定用法证据再使用，同一职责不另造同义词。
+- 命名角色后缀取固定词表，一词一义：`Resolver` 策略式转换裁决、`Handler` 输入处置组件、`Processor` 流水线钩子、`Adapter` 接口桥接、`Registry` 可注册容器、`Holder` 对象载体、`Envelope` 三方线格式响应信封（integrations/ 内装三方成功标志、码、文案与载荷的外壳）、`Template` 操作模板、`Configurer` 配置定制装配（`WebMvcConfigurer`）、`Listener` 事件监听（`ApplicationListener`）、`Interceptor` 拦截横切（`HandlerInterceptor`）、`Properties` 类型化配置载体（`@ConfigurationProperties` 的 `XxxProperties`）、`Utils` 纯静态工具类（`StringUtils`，配 private 构造器防实例化）。新增类名从词表选词；表外职责词先给出仓外既定用法证据再使用，同一职责不另造同义词。
 - 查询动词分级编码返回契约，同一接口对同一数据只用其一：`getXxx` 必得，缺失抛业务异常；`findXxx` 可空，缺失返回 null 或 Optional；`resolveXxx` 经策略把输入规范化为目标值（占位符、locale、视图名一类）；`loadXxx` 装载或刷新可缓存状态；`obtainXxx` 内部获取必然就绪的实例，未就绪即失败。调用点不查实现即可判定缺失行为。
 - 成对操作动词对称且全库唯一：register/remove、before/after、pre/post；同一概念不出现第二套动词（如 register 与 unregister 并存）。
 - 近邻概念用复合名词写全作用对象消歧（如 `BeanFactoryPostProcessor` 与 `BeanPostProcessor` 各自作用于工厂与实例），不用未加说明的缩写。
@@ -208,7 +208,8 @@ shop-common/
 ## 外部调用与外部数据
 
 - 第三方平台联调先采用用户提供的测试环境信息，再查项目集成文档和已有测试配置，确认测试端点、应用身份、签名凭据配置方式及回调地址；缺项向用户询问，不在对话中索取密钥。凭据从项目密钥管理或未跟踪配置注入，不输出到日志；测试环境或凭据不可用时记录未验证的接口和阻塞项，不将单测冒充真实验签通过。
-- 三方协议线格式模型（OpenAI 兼容 `ChatRequest`/`ChatCompletion` 一类）落 `integrations/{协议}/` 独立子包：段名取协议词或三方系统词、一家三方一段（`integrations/llm/`、`integrations/boss/`、`integrations/crm/`、`integrations/erp/`），类名与字段名随三方线格式原文驼峰映射（BOSS 订单查询即 `QueryOrderRequest`/`QueryOrderResponse` 形态），不适用 `${Action}${Entity}` 载体命名法与 request/response 包位——它们是协议防腐模型不是契约载体，机检载体规则以 request/、response/ 包位圈定范围（integrations/ 不在其列）；各家响应结构不同构是常态，每家各自独立建模，不造跨三方统一响应模型、公共响应基类或泛型包装抹平差异——差异由防腐层出口转换吸收，出口仍转换为本方命名类型，业务代码只见本方载体、不感知三方差异（零信任判据不变）。
+- 三方协议线格式模型（OpenAI 兼容 `ChatRequest`/`ChatCompletion` 一类）落 `integrations/{协议}/` 独立子包：段名取协议词或三方系统词、一家三方一段（`integrations/llm/`、`integrations/boss/`、`integrations/crm/`、`integrations/erp/`），类名与字段名随三方线格式原文驼峰映射（BOSS 订单查询即 `QueryOrderRequest`/`QueryOrderResponse` 形态），不适用 `${Action}${Entity}` 载体命名法与 request/response 包位——它们是协议防腐模型不是契约载体，机检载体规则以 request/、response/ 包位圈定范围（integrations/ 不在其列）；各家响应结构不同构是常态，每家各自独立建模，不造跨三方统一响应模型、公共响应基类或跨三方泛型包装抹平差异——差异由防腐层出口转换吸收，出口仍转换为本方命名类型，业务代码只见本方载体、不感知三方差异。
+- 三方自带响应信封（各家包装成功标志、码、文案与载荷的外壳）同属三方线格式件：类名公式 `${系统词}Envelope`（`BossEnvelope`、`CrmEnvelope`、`ErpEnvelope`），`Envelope` 入角色后缀词表（一词一义：integrations/ 内三方线格式响应壳）——随三方原文驼峰映射的是载荷类名与字段，信封壳是防腐机制角色件、跟角色词表（与 `Properties` 同判据）；不取 `XxxResult`（与本方骨架 `Result` 撞词——本方包络是 `Result`，三方信封另取机制词，进出边界在词形上就分开）、不取 `XxxResponse`（`Response` 是本方契约载体身份 token，不假借三方件）；字段名仍随各家线格式原文（BOSS `code`/`message`/`data`、CRM `success`/`errorCode`/`result` 各随各线），载荷家内泛型参数化（`BossEnvelope<T>` 装当次载荷——跨三方统一信封禁令不变，禁的是抹平各家差异的公共信封）；本方 `Result` 不复用、不继承、不包装三方信封——本方包络是出系统边界的契约、三方信封是进系统边界的线格式，两者无类型关系；出口转换先校验各家信封的成功标志与码再解载荷转换为本方命名类型，信封本身也是零信任对象，解包失败映射 `COMMON_UPSTREAM_INVALID`（同「外部调用与外部数据」条款）。
 - 不默认信任外部系统：外部接口响应、MQ 消息、第三方回调与导入数据先校验结构、取值与来源（验签、来源标识）再使用；反序列化与校验失败映射 `COMMON_UPSTREAM_INVALID`（`BAD_GATEWAY`，三方载荷解包失败专用码）按业务失败处理并记日志，不静默降级、不用兜底默认值掩盖失败。
 - 外部返回的成功标志不替代本方执行结果的确认，以本地事务状态或幂等记录为准；外部传入的标识与取值不直接用作授权、资金等敏感决策依据，先按本方规则校验归属与合法性。
 - 调用外部系统显式设置连接与读取超时，失败路径明确：重试考虑幂等与次数上限，熔断与降级是显式设计而非隐式吞错；解析容忍未知字段、不放过缺失必填字段，外部契约变更按「接口契约与文档交付」条款管理。
