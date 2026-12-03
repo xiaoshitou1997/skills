@@ -73,7 +73,7 @@
 - 载体命名 `${Action}${Entity}Request`/`${Action}${Entity}Response`，按端点成对出现（`CreateUserRequest`/`CreateUserResponse`、`ListUserRequest`/`ListUserResponse`、`GetUserRequest`/`GetUserResponse`）；裸 `UserRequest`/`UserResponse`（顶层实体名 + 后缀）禁止——名字须能回答「服务于哪个行为」。Model/DTO/VO/View 一律不作载体后缀，裸 `XxxRow`（实体名 + Row、不带动作）同样禁止；方向与行为由 Action 前缀加 Request/Response 后缀表达，既有项目沿用旧后缀的按「用户明确需求 → 本规范」偏离链记录理由；不用 `UpdatingXxx`/`UpdatedXxx` 一类时态对命名。异步消息体同族：`${Entity}${Event}Message`（`OrderCreatedMessage`、`UserSyncMessage` 一类），同为强类型契约载体，落 `message/` 目录；消息体用 `@Data` 类（消费端反序列化走 setter 绑定），公共信封字段 `eventId`（UUID 字符串，消费幂等键）与 `occurredAt`（`Instant`）必带，业务字段跟随其后，消费端以 `eventId` 幂等去重。
 - Controller 入参出参只认载体对象形态。出参为 `Result<${Action}${Entity}Response>` 或 `Result<Void>`——包络 `data` 要么 `Void` 要么跨服务通用 pojo 载体（`${Action}${Entity}Response`，或与 `Result` 同级的固定分页结构 `Page<...Row>`；判据是 pojo：`Page` 跨服务通用且自身是 pojo 故可作 `data`，裸 `List`/`Map` 是 JDK 集合类型不是 pojo 故不作 `data`），不作裸标量与业务对象的裸 List/Map（创建返回 id 也包进 `CreateUserResponse` 的 `id` 字段返回 `Result<CreateUserResponse>`，不直接返回 `String`/`Long`）；入参为「`@PathVariable` 标识（可带）+ `${Action}${Entity}Request`（可带）」四种组合——标识与载体（`PUT /users/{id}` + `UpdateUserRequest`）、纯载体（`POST /users` + `CreateUserRequest`）、仅标识（`GET /users/{id}`、`DELETE /users/{id}`，RESTful 资源寻址是入参唯一的非对象形态）、全 Void（无入参端点）；单对象响应以字段承载（`GetUserResponse` 平铺业务字段，不包装嵌套行对象），批量入参以字段承载，字段名标量标识取 `ids`、结构化元素取复数实体词（`DeleteUsersRequest` 内 `ids` 字段）；结构化批量元素立 `Item` 后缀族——`${Action}${Entity}Item`（`CreateUsersRequest` 内 `List<CreateUserItem> users`）；批量容器载体名同公式、实体词取复数（`CreateUsersRequest`/`DeleteUsersRequest`），容器名答「装的是什么」。行元素后缀按本体分族：`Row` 是实体行投影（`List` 起头、读路径产物，出现在列表/分页响应——投影天然走读路径），`Item` 是非投影的结构化集合元素（请求侧批量元素；响应侧非实体集合元素同理，如导入结果项、任务状态项），判据一句话：是不是那行实体数据的投影，是→`Row` 否→`Item`，方向是本体判据的结果不是判据本身；后缀族单 token 定身份，不取 `CreateUserRequestItem`/`ListUserResponseRow` 一类复合后缀——`Request`/`Response` 是控制器载体身份后缀，行元素不是载体；元素形状自主演进不与单项载体互相牵动——批量更新元素逐项携带标识即 `UpdateUserItem` 自带 `id` 字段，单项 `UpdateUserRequest` 仍无 `id`（标识走路径）；`XxxRow` 只在列表/分页场景定义（行元素），单对象响应不定义 Row；列表端点响应载体为固定分页结构 `Page<...Row>`（见下方分页条款）；形态相同的端点可复用同一载体类。
 - 同一功能一个接口：一个功能一对载体（Request/Response 各一），消费方按需取用字段、前端容忍未知字段；字段过多才拆同功能变体（`GetUserLiteResponse` 最小公开集 / `GetUserFullResponse` 全量），变体共享功能名、不加面词；不以消费面复制载体——查详情的管理端与用户自助共用 `GetUserResponse`，外部公开集即 lite 变体；不同功能各自载体（注册 `RegisterUserRequest` ≠ 建用户 `CreateUserRequest`，改资料 `UpdateMeRequest` ≠ 更新用户 `UpdateUserRequest`），判据是字段集与校验规则是否同一。一资源一控制器：同一资源路径只挂一个控制器类，资源子动作（注册）并入该控制器，不出同资源近名对（`UsersController`/`UserController` 同现即违例）。
-- 载体与分层命名硬约束由 ArchUnit 规则单测在构建期拦截——载体动作词白名单（`List`/`Get`/`Create`/`Update`/`Delete`/`Change`/`Register`/`Login`/`Logout`）、`XxxRow` 列表限定（行元素以 `List` 起头命名）、`Item` 限定（动作词起头命名）、错误码枚举 `ErrorCodeEnum` 家族后缀、值域枚举 `Enum` 后缀、角色后缀词表、载体包位（`request/` 与 `response/` 分装；机制固定件载体落 `-common`，不适用业务载体包位），规则清单随条款同批维护，违例即构建失败，不靠评审兜底；机检范围限机械判据条款，语义判据条款（协作对象变量功能对齐、方法名业务动词）靠评审与例词复核，不硬造机械规则误伤合法形态。
+- 载体与分层命名硬约束由构建期机检拦截（机检清单与机制分组见「构建期机检」），违例即构建失败，不靠评审兜底。
 - 分页机制分层各归其位：分页入参在各 `ListXxxRequest` 内平铺声明并实现固定接口 `PageQuery`（落 `-common` `web/` 包，`getPage()`/`getSize()`/`getSort()` 三个访问器由接口钉死，字段名漂移即编译失败；不用基类继承，接口即固定契约；不嵌套分页对象）；默认 `page` 为 1、`size` 为 20（常量钉在 `PageQuery`，缺省值手写归一版 setter 归一——`setPage`/`setSize` 判空赋默认，Lombok 对手写 setter 不再生成），`size` 上限按项目契约以约束注解声明（骨架默认钉在 `PageQuery.MAX_SIZE`，项目契约不同时按项目值覆盖），`sort` 为 `字段,方向` 格式字符串（如 `createdAt,desc`），方向仅 `asc`/`desc`（大小写不敏感），排序字段必须在查询声明的可排序字段白名单内，白名单外字段或非法方向即 `COMMON_PARAM_INVALID`——白名单同时封住 order by 注入与未知列异常；列表查询必须有稳定默认排序（兜底 `created_at,id`），`sort` 只调整顺序不替代稳定性——无稳定排序的分页在不同页之间会重复或丢行；入口可用 `@PageableDefault` 绑定。`Pageable`/`PageRequest` 与 Spring 的 `Page<T>` 止步 Service 内部——仓库返回的 `Page<T>` 在 Service 消费并转成本方分页结构，`PageImpl` 不出 Service（序列化形态随版本漂移、等价性只按 content 与 total 判定）。列表端点响应载体用固定分页结构 `Page<T>`（与 `Result` 同级的固定通用结构，落 `-common` `web/` 包，字段固定为 `rows`/`total`，行元素 `${Action}${Entity}Row`，包络 `data` 直接为 `Page<ListUserRow>`）；列表端点不另造 `ListXxxResponse` 类，其余端点仍按 `XxxRequest`/`XxxResponse` 成对。
 - 方法参数默认以 POJO 参数对象传递，散装形参上限三个——「签名过长」的判定线即第四个形参：第四个起必须封装参数对象（普通 POJO，命名承载业务语义，不进 API 契约——对外边界仍是 Request/Response 载体）；仅一至三个互不相关的简单标量可直接传参；带 `Object... args` 尾参的断言与工具签名不受此限。
 - 调用点实参与形参对应、实参语义明确：同类型相邻参数（两个 `String`、两个 `Long`）传参逐位核对形参声明，不凭位置臆对；实参用具名语义变量或具名常量，不以裸字面量或含糊变量（`data`、`flag`、`temp`、`str` 一类）传参。
@@ -185,7 +185,7 @@
 - 枚举与数据字典：枚举展示名是语言资源，走 key 化 properties（如 `dict.order-status.pending.label`，基座加属性段派生判据见「枚举与类型安全」）随代码维护；数据字典表中运营维护的业务配置值属于数据，名称列需要多语言时用多语言列或关联语言资源，按内容管理处理，与「语言资源不进库」不冲突。
 - 格式化与时区：日期、数字、货币按目标 locale 格式化（`DateTimeFormatter`/`NumberFormat` with locale），不硬编码格式模板；时间戳存储一律 UTC 或带时区，展示按目标受众 locale 与项目声明的展示时区换算，不存本地化字符串；复数等语法形态用 `MessageFormat`/ICU 机制表达，不靠拼接句子实现单复数。
 - 命令式渲染入口：业务代码渲染文案统一经 `MessageSourceAccessor`（`I18nConfig` 装配），`getMessage(key)`/`getMessage(key, args)` 内部按 `LocaleContextHolder` 解析 locale，不直接注入 `MessageSource` 手取 locale；`getMessage` 的合法调用点仅机制层——全局异常处理器、字典端点渲染、通知与导出文案组装、认证出口渲染（入口点与拒绝处理器），业务散点大面积出现即文案未归位信号（应归位错误/校验/字典三条通道）。
-- 完整性：新增 messageKey 必须双语文件同批补齐；错误码枚举关联的 messageKey 双语齐备纳入项目检查；前端文案硬编码可用 lint 规则机器拦截，作为规范补充。运行期缺键不掩盖——`MessageSource` 不开启 `useCodeAsDefaultMessage`，缺键即抛异常由全局异常处理器兜底；构建期双语齐备检查是主防线，运行期 fail-fast 防漏网键带病进生产。
+- 完整性：新增 messageKey 必须双语文件同批补齐；错误码枚举关联的 messageKey 双语齐备纳入项目检查；前端文案硬编码由 lint 机器拦截（frontend-guide「构建期机检」）。运行期缺键不掩盖——`MessageSource` 不开启 `useCodeAsDefaultMessage`，缺键即抛异常由全局异常处理器兜底；构建期双语齐备检查是主防线，运行期 fail-fast 防漏网键带病进生产。
 
 ## 枚举与类型安全
 
@@ -307,7 +307,6 @@
 - 自定义 `HealthIndicator` 只做组件可用性判定，不在健康检查里跑慢查询或重逻辑；镜像 HEALTHCHECK 用 `start_period` 覆盖启动期，防止启动中被判死。
 - 指标暴露：Spring Boot 应用暴露 Micrometer 指标（`/actuator/prometheus`），最小指标集为 JVM 内存与 GC、HTTP 请求量与耗时分布、数据库连接池活跃数、消息队列积压；暴露端点不公网开放。
 - 运行期行为必须明确并文档化：schema 策略（`create-drop` 仅限临时环境，生产禁止自动重建）、惰性依赖（应用可独立于缓存/MQ 启动，依赖宕机时的失败范围）、调度任务周期与数据保留策略、重启后恢复运行态资源。
-- CI 合并前检查点（编译、lint、单测、覆盖率、依赖安全扫描如 OWASP dependency-check）全绿后合并；静态分析用 SpotBugs/SonarQube，以项目既有流水线为准，不为规范而重建流水线。
 - 发布版本遵循语义化版本 `vMAJOR.MINOR.PATCH`，产物含 commit 溯源信息；分支模型与主分支保护按 mv-git-publisher 团队 Git 基线执行：默认分支 `main`、日常开发在 `dev` 分支（开发提交不直接落 `main`）、线性提交历史、禁止 merge commit 与强制推送。
 
 ## LLM 集成
@@ -356,7 +355,7 @@
 - 验证 Redis 过期、原子操作与锁，RabbitMQ 投递，以及 SFTP 认证、目录权限和传输失败时使用真实服务与客户端；受控测试服务器或 CI 可用隔离实例，验证全局配置、管理命令或无法按资源隔离的行为时必须使用独立测试实例，记录位置、隔离方式及结果。
 - 异步任务验证最终状态、失败记录与重试行为：覆盖处理器抛异常、部分完成场景，不只断言任务被接受。
 - 变更回归范围依风险确定；执行命令与结果如实记录，替身结果单独标识。
-- 机械判据条款由构建期机检兜住：载体与分层命名硬约束由 ArchUnit 规则单测在构建期拦截（判据见「代码与命名」）；错误码全集唯一性与同枚举高三位同段由单元测试扫描全部错误码枚举同批校验；国际化 properties 每个键溯源到枚举常量派生（validation 除外）、键末段都在属性词表内，由单测扫描校验。
+- 机械判据条款由构建期机检兜住，机检清单见「构建期机检」。
 - 修改拦截器、结果转换、重试器或自动配置时，用最小运行时集成覆盖真实客户端、序列化、Spring 注册与配置绑定，不 mock 掉待验证的框架扩展点（判据见「集成组件边界」）。
 
 ## 可读性修剪
@@ -381,6 +380,19 @@
 5. 记录：交付说明列出修剪点（文件与方法）、对应信号、未修剪项及原因；未执行明确写「未执行」。
 
 反目标：过度抽象——抽象必须有至少两个现役实现或已确认变更方向，单实现的策略模式与形式化接口+实现两件套不加；为优雅而重写——判据是新人可读、改动落点单一，不是行数更少或技巧更炫，无关代码不追溯达标；**修剪保持行为等价是硬边界**，借修剪夹带行为变化按重构流程处理并补测试。本清单是编码规范的补充，不替代静态检查与测试；项目已有可读性与重构约定优先。
+
+## 构建期机检
+
+机械判据条款一律落构建期机检，违例即构建失败，不靠评审兜底；语义判据条款（本体分族归属、方法名业务动词、协作对象变量功能对齐、外部零信任校验）靠评审与例词复核，不硬造机械规则误伤合法形态。机检清单按机制分组、随条款同批维护——新增机械判据条款同批落规则，废除条款同批摘除规则；机检规则随项目代码同审同回滚，规则判据与条款判据不一致按双真源漂移处理。
+
+- 分层与命名（ArchUnit 规则单测）：载体动作词白名单（`List`/`Get`/`Create`/`Update`/`Delete`/`Change`/`Register`/`Login`/`Logout`）、行元素 `XxxRow` 以 `List` 起头限定、`Item` 动作词起头限定、错误码枚举 `ErrorCodeEnum` 家族后缀、值域枚举 `Enum` 后缀、角色后缀词表、载体包位（`request/` 与 `response/` 分装；机制固定件载体落 `-common`，不适用业务载体包位）、实体 `XxxEntity` 落 `entity/` 且 `@Table` 显式声明表名、异步消息体必带 `eventId` 与 `occurredAt` 信封字段、错误码枚举构造器只装 `(HttpStatus, int)` 两参。
+- 依赖与注入（ArchUnit 规则单测，主代码范围、测试夹具豁免）：`JsonMapper` bean 声明唯一落 `-common` `JacksonConfig`、主代码禁 `new ObjectMapper()`/`new JsonMapper()` 自建实例、`ServiceException` 构造器调用收口 `-common`（业务失败一律经 `Asserts`）、业务包内继承 `RuntimeException` 的类只有 `ServiceException`、`@Autowired`/`@Resource` 字段与 setter 注入禁令、`@Value` 禁令、`@Builder` 禁用、JPA 实体禁 `@Data`、枚举禁 `@Setter`、`@Enumerated` 限 `STRING`、Controller 方法返回类型只认 `Result` 形态且 Controller 不注入 Repository 与 `EntityManager`、`EntityManager` 止步 repository 实现包、`PageImpl`/`Pageable` 与 Spring `Page` 止步 Service、`JdbcTemplate` 与裸 JDBC 通道禁令、`@Transactional` 限 Service 层、`@Async` 必须显式 executor、`@Scheduled` 方法所在类名 `XxxJob`、`Executors` 工厂方法禁用、`SimpleDateFormat` 不作 static 字段。
+- 语句级静态检查（Checkstyle 一类，以项目既有流水线为准）：代码零注释（行注释、块注释、Javadoc 全拦截）、禁通配符 import、未使用 import、代码正文全限定名（同名类并存消歧豁免）、单行语句花括号、switch fall-through、equals/hashCode 成对覆盖、`System.out` 禁令、日志参数字符串拼接拦截、日志文案中文字符正则拦截（日志文案一律英文）。
+- 依赖闸（Maven Enforcer 一类）：禁引库经 bannedDependencies 钉死——fastjson、gson、Hutool、Liquibase、spring-cloud 全族（含 Feign 与注册发现组件）；五名同串机械断言（artifactId、目录名、`finalName` 前缀、`spring.application.name`）。
+- 资源扫描单测：错误码全集唯一性与同枚举高三位同段、国际化键溯源与键末段属性词表、双语齐备、Flyway 脚本命名 `V{n}__动词_对象` 与索引/约束公式（`idx_{表}_{列}`/`uk_{表}_{列}`/`fk_{表}_{引用表}`/`ck_{表}_{语义}`）、配置断言（`spring.jpa.hibernate.ddl-auto=none`、`MessageSource` 不开 `useCodeAsDefaultMessage`、readiness/liveness 探针齐备）。
+- 前端机检清单见 [frontend-guide.md](frontend-guide.md)「构建期机检」。
+
+合并前 CI 检查点（编译、机检、单测、覆盖率、依赖安全扫描如 OWASP dependency-check）全绿后合并；静态分析用 SpotBugs/SonarQube、机检工具以项目既有流水线为准，不为规范而重建流水线。
 
 ## 交付自查清单
 

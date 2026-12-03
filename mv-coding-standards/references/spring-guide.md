@@ -106,7 +106,7 @@ public Result<CreateOrderResponse> create(@Valid @RequestBody CreateOrderRequest
 - 枚举与数据字典：枚举展示名是语言资源，走 key 化 properties（如 `dict.order-status.pending.label`，基座加属性段派生判据见 java-guide「Localizable」条款）随代码维护；数据字典表中运营维护的业务配置值属于数据，名称列需要多语言时用多语言列或关联语言资源，按内容管理处理，与「语言资源不进库」不冲突。
 - 格式化与时区：日期、数字、货币按目标 locale 格式化（`DateTimeFormatter`/`NumberFormat` with locale），不硬编码格式模板；时间戳存储一律 UTC 或带时区，展示按目标受众 locale 与项目声明的展示时区换算，不存本地化字符串。复数等语法形态用 `MessageFormat`/ICU 机制表达，不靠拼接句子实现单复数。
 - 命令式渲染入口：业务代码渲染文案统一经 `MessageSourceAccessor`（`I18nConfig` 装配），`getMessage(key)`/`getMessage(key, args)` 内部按 `LocaleContextHolder` 解析 locale，不直接注入 `MessageSource` 手取 locale；`getMessage` 的合法调用点仅机制层——全局异常处理器、字典端点渲染、通知与导出文案组装、认证出口渲染（入口点与拒绝处理器），业务散点大面积出现即文案未归位信号（应归位错误/校验/字典三条通道）。
-- 完整性：新增 messageKey 必须双语文件同批补齐；错误码枚举关联的 messageKey 双语齐备纳入项目检查；前端文案硬编码可用 lint 规则（如 eslint-plugin-i18n 类）机器拦截，作为规范补充。运行期缺键不掩盖——`MessageSource` 不开启 `useCodeAsDefaultMessage`，缺键即抛异常由全局异常处理器兜底；构建期双语齐备检查是主防线，运行期 fail-fast 防漏网键带病进生产。
+- 完整性：新增 messageKey 必须双语文件同批补齐；错误码枚举关联的 messageKey 双语齐备纳入项目检查；前端文案硬编码由 lint 机器拦截（frontend-guide「构建期机检」）。运行期缺键不掩盖——`MessageSource` 不开启 `useCodeAsDefaultMessage`，缺键即抛异常由全局异常处理器兜底；构建期双语齐备检查是主防线，运行期 fail-fast 防漏网键带病进生产。
 
 ## 配置绑定与多环境
 
