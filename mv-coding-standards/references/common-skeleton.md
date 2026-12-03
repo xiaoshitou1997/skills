@@ -691,7 +691,7 @@ public Result<CreateUserResponse> create(@Valid @RequestBody CreateUserRequest r
 }
 ```
 
-消息体 `@Data` 类 + 公共信封（`eventId` 幂等键、`occurredAt`），业务字段跟随：
+消息体 `@Data` 类 + 公共包络（`eventId` 幂等键、`occurredAt`），业务字段跟随：
 
 ```java
 @Data
