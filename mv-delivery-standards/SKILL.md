@@ -83,7 +83,7 @@ mvn -B package              # 或 ./gradlew bootJar / npm run build
 
 ### 关键规则
 
-1. 栈名全小写 DNS-1123 label（小写字母数字、连字符分段，形如 `halo-dev`），取官方产品名小写、连字符保留（`open-webui`），跨产品聚合类用语义词；目录名 = 栈名 = compose 项目名，不设顶层 `name:`，不设 `container_name`。k8s 侧 namespace 同规则。
+1. 栈名全小写 DNS-1123 label（小写字母数字、连字符分段，形如 `halo-dev`），取官方产品名小写、连字符保留（`open-webui`），跨产品聚合类用语义词；目录名 = 栈名 = compose 项目名，不设顶层 `name:`，不设 `container_name`。k8s 侧 namespace 同规则。部署目标标识（APP/stack/ns）以用户告知为准：未告知部署前必须询问确认，不得按公式自行决策（判据见 [references/deployment-contract.md](references/deployment-contract.md)「项目输入」）。
 2. 一个项目一个目录：`{栈名}/docker-compose.yaml` 与项目配置文件同目录；部署命令 `cd {栈名} && docker compose up -d`。
 3. 显式声明网络 `networks.default.name: {栈名}-net`，随栈名同步；跨栈通信走共享 external 网络，禁止经宿主机发布端口或 `localhost` 绕行；目标是宿主机原生进程时才允许 `host.docker.internal` 并声明 `extra_hosts`，不为「将来可能用」保留投机映射。
 4. 端口发布逐服务按调用方归属判定：调用方全部在容器网络体系内的服务不发布端口（同栈服务名直连、跨栈共享 external 网络互访），映射以注释声明保留按需开启；调用方在容器网络体系之外才发布——外部用户或客户端直达宿主端口、宿主原生进程消费、异机反代回源，反代终结 TLS 的后端只发布 HTTP 端口。发布时的宿主端口号：官方示例值 → 容器内官方监听端口 → 同 compose 冲突 +1 递增；跨栈重复不处理，按需启停。偏离必须行内注释写明原因，无注释偏离即违规。
