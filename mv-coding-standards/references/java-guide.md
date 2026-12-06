@@ -47,7 +47,7 @@
 
 任意后端聚合 POM 最少两个 Maven 模块：一个 `-common`（必建，判据见上表）加至少一个可运行 `-service`；其余模块按上表拆分判据增拆。
 
-单入口——多数项目默认前端按端拆工程（`shop-user-web`、`shop-admin-web`，双端共用时 `shop-web`），后端一个部署单元 `shop-service`；端以 RBAC 权限点区分，不用路径分端：
+单入口——多数项目默认前端按端拆工程（`shop-user-web`、`shop-admin-web`，双端共用时 `shop-web`），后端一个部署单元 `shop-service`；授权按 RBAC 权限点判定，双端并存时管理端边界进路径（`/api/v1/admin` 面，判据见下方服务暴露面条款）：
 
 ```text
 shop-service/            唯一入口：controller/ 平铺，端点按域资源组织
@@ -56,13 +56,13 @@ shop-common/
 
 前端各工程独立构建部署；仅有 H5/小程序时不强制创建用户 Web。
 
-端点统一 `/api/v1/{资源}`：同一资源同一操作是一个端点、按角色授权（`@PreAuthorize` 权限点集中在入口层校验），数据范围随主体与权限点收敛；不同操作用不同资源词或子资源；不建分端路径段，`controller/` 不按端分包。
+端点统一 `/api/v1/{资源}`：同一资源同一操作是一个端点、按角色授权（`@PreAuthorize` 权限点集中在入口层校验），数据范围随主体与权限点收敛；不同操作用不同资源词或子资源。双端并存（用户端与管理端同一项目交付、同一后端服务承载）时管理端是独立暴露面：管理端端点 `/api/v1/admin/{资源}`、控制器落 `controller/admin/`（类名不叠面词——包位扛作用域；与前台同名控制器按模块分包条款显式 bean 名消歧）；`/admin` 段是面边界标记——安全配置 matcher、审计、网关与部署规则按面收口，授权判定仍 RBAC 权限点、不因路径段改判；纯管理端项目（无用户端）不设 `/admin` 段——边界判据是双端消歧，单端无可标边界。
 
 按端切/按域切的多服务布局形态不在本规范范围。
 
-**服务暴露面与路径前缀**：所有暴露面统一 `/api/v1` 根，资源段取业务语义名词；按消费方分三面。web 面向自家端（浏览器、App、小程序）：`XxxController` 落 `controller/`（平铺，不按端分包——端是 RBAC 角色维度，不是路径维度），路径 `/api/v1/{资源}`。external 面向外部系统开放（按需）：`ExternalXxxController` 落 `controller/external/`，端点为 `/api/v1/external/{资源}` 形态（资源段规则同 web 面），面级匹配（安全配置等）用 `/api/v1/external/**`。external 面载体不以面词复制同功能载体——同一功能一个接口，外部最小公开集走同功能变体（`GetUserLiteResponse`，见「同一功能一个接口」条款）；`ExternalXxxController` 面词只属控制器。internal 面属微服务形态，不在本规范范围。
+**服务暴露面与路径前缀**：所有暴露面统一 `/api/v1` 根，资源段取业务语义名词；按消费方分三面。web 面向用户端（浏览器、App、小程序）：`XxxController` 落 `controller/` 平铺，路径 `/api/v1/{资源}`。admin 面向管理端（双端并存时）：`XxxController` 落 `controller/admin/`，路径 `/api/v1/admin/{资源}`，面级匹配（安全配置等）用 `/api/v1/admin/**`。external 面向外部系统开放（按需）：`ExternalXxxController` 落 `controller/external/`，端点为 `/api/v1/external/{资源}` 形态（资源段规则同 web 面），面级匹配（安全配置等）用 `/api/v1/external/**`。external 面载体不以面词复制同功能载体——同一功能一个接口，外部最小公开集走同功能变体（`GetUserLiteResponse`，见「同一功能一个接口」条款）；`ExternalXxxController` 面词只属控制器。internal 面属微服务形态，不在本规范范围。
 
-业务模块包结构固定，一级子包为闭集：`controller/`（含 `external/` 面子包）、`service/`（含 `admin/` 一类模块分包）、`repository/`、`entity/`、`request/`、`response/`、`message/`、`integration/`（三方协议子包）、`config/`、`handler/`、`job/`（定时任务，`XxxJob`）、`listener/`（消息与事件消费）——业务模块包根下的一级子包只在此闭集内，表外一级目录不设立，新职责先修订本闭集再落码；`util/` 不入业务模块闭集，纯工具收敛 `-common` `util/`；子包只挂角色目录之下（互斥子域判据见下条），二级包位各有条款锚定（external 面、模块分包、协议子包）。一级包闭集落构建期机检（「构建期机检」分层与命名组），闭集外包即构建失败。包名一律单数——包名是职责域名词，答「这里是什么角色的件、哪个域」，数量不是包的信息（Spring 包名通体单数：`org.springframework.web.servlet.handler`、`org.springframework.kafka.listener`、`org.springframework.batch.core.job`、`org.springframework.data.repository`）；本判据域是 Java 包名，前端目录按前端生态惯例（`components/`、`hooks/`）不入此判。
+业务模块包结构固定，一级子包为闭集：`controller/`（含 `admin/`、`external/` 面子包）、`service/`（含 `admin/` 一类模块分包）、`repository/`、`entity/`、`request/`、`response/`、`message/`、`integration/`（三方协议子包）、`config/`、`handler/`、`job/`（定时任务，`XxxJob`）、`listener/`（消息与事件消费）——业务模块包根下的一级子包只在此闭集内，表外一级目录不设立，新职责先修订本闭集再落码；`util/` 不入业务模块闭集，纯工具收敛 `-common` `util/`；子包只挂角色目录之下（互斥子域判据见下条），二级包位各有条款锚定（external 面、模块分包、协议子包）。一级包闭集落构建期机检（「构建期机检」分层与命名组），闭集外包即构建失败。包名一律单数——包名是职责域名词，答「这里是什么角色的件、哪个域」，数量不是包的信息（Spring 包名通体单数：`org.springframework.web.servlet.handler`、`org.springframework.kafka.listener`、`org.springframework.batch.core.job`、`org.springframework.data.repository`）；本判据域是 Java 包名，前端目录按前端生态惯例（`components/`、`hooks/`）不入此判。
 
 包内细分判据：细分评估不看类数——类数是结果不是判据：载体包（`request/`/`response/`/`message/`）随实体与动作线性增长，同质无互斥子域，百类也保持平铺；业务包聚了互斥子域，类数再少也拆。同包类聚成两个以上互斥子域（每组 ≥3 类）时按子域建子包（`request/order/`、`service/refund/`，包名即子域名词），角色目录不变、子包挂角色目录之下；不按技术类型拆（`util/string/` 一类）、不按单类拆（一类一包）；归位正确但无互斥子域的大包不拆；子域之间职责发散到需要独立部署或独立契约时按布局判据拆模块，不以拆子包替代拆模块。
 
@@ -255,7 +255,7 @@ shop-common/
 
 机械判据条款一律落构建期机检，违例即构建失败，不靠评审兜底；语义判据条款（本体分族归属、方法名业务动词、协作对象变量功能对齐、外部零信任校验）靠评审与例词复核，不硬造机械规则误伤合法形态。机检清单按机制分组、随条款同批维护——新增机械判据条款同批落规则，废除条款同批摘除规则；机检规则随项目代码同审同回滚，规则判据与条款判据不一致按双真源漂移处理。
 
-- 分层与命名（ArchUnit 规则单测）：载体动作词白名单（`List`/`Get`/`Create`/`Update`/`Delete`/`Change`/`Register`/`Login`/`Logout`）、行元素 `XxxRow` 以 `List` 起头限定、`Item` 动作词起头限定、错误码枚举 `ErrorCodeEnum` 家族后缀、值域枚举 `Enum` 后缀、角色后缀词表、载体包位（`request/` 与 `response/` 分装；机制固定件载体落 `-common`，不适用业务载体包位）、实体 `XxxEntity` 落 `entity/` 且 `@Table` 显式声明表名、异步消息体必带 `eventId` 与 `occurredAt` 包络字段、错误码枚举构造器只装 `(HttpStatus, int)` 两参、业务模块一级包闭集（包根下一级子包名只在闭集内）。
+- 分层与命名（ArchUnit 规则单测）：载体动作词白名单（`List`/`Get`/`Create`/`Update`/`Delete`/`Change`/`Register`/`Login`/`Logout`）、行元素 `XxxRow` 以 `List` 起头限定、`Item` 动作词起头限定、错误码枚举 `ErrorCodeEnum` 家族后缀、值域枚举 `Enum` 后缀、角色后缀词表、载体包位（`request/` 与 `response/` 分装；机制固定件载体落 `-common`，不适用业务载体包位）、实体 `XxxEntity` 落 `entity/` 且 `@Table` 显式声明表名、异步消息体必带 `eventId` 与 `occurredAt` 包络字段、错误码枚举构造器只装 `(HttpStatus, int)` 两参、`controller/admin/` 面控制器映射路径以 `/api/v1/admin` 起头、业务模块一级包闭集（包根下一级子包名只在闭集内）。
 - 依赖与注入（ArchUnit 规则单测，主代码范围、测试夹具豁免）：`JsonMapper` bean 声明唯一落 `-common` `JacksonConfig`、主代码禁 `new ObjectMapper()`/`new JsonMapper()` 自建实例、`ServiceException` 构造器调用收口 `-common`（业务失败一律经 `Asserts`）、业务包内继承 `RuntimeException` 的类只有 `ServiceException`、`@Autowired`/`@Resource` 字段与 setter 注入禁令、`@Value` 禁令、`@Builder` 禁用、JPA 实体禁 `@Data`、枚举禁 `@Setter`、`@Enumerated` 限 `STRING`、Controller 方法返回类型只认 `Result` 形态且 Controller 不注入 Repository 与 `EntityManager`、`EntityManager` 止步 repository 实现包、`PageImpl`/`Pageable` 与 Spring `Page` 止步 Service、`JdbcTemplate` 与裸 JDBC 通道禁令、`@Transactional` 限 Service 层、`@Async` 必须显式 executor、`@Scheduled` 方法所在类名 `XxxJob`、`Executors` 工厂方法禁用、`SimpleDateFormat` 不作 static 字段、线格式件不出包（`integration/{系统}/` 内载体与包络类仅同包消费，包外只见本方命名类型）。
 - 语句级静态检查（Checkstyle 一类，以项目既有流水线为准）：代码零注释（行注释、块注释、Javadoc 全拦截）、禁通配符 import、未使用 import、代码正文全限定名（同名类并存消歧豁免）、单行语句花括号、switch fall-through、equals/hashCode 成对覆盖、`System.out` 禁令、日志参数字符串拼接拦截、日志文案中文字符正则拦截（日志文案一律英文）。
 - 依赖闸（Maven Enforcer 一类）：禁引库经 bannedDependencies 钉死——fastjson、gson、Hutool、Liquibase、spring-cloud 全族（含 Feign 与注册发现组件）；五名同串机械断言（artifactId、目录名、`finalName` 前缀、`spring.application.name`）。
