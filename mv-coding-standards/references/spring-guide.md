@@ -88,7 +88,7 @@ public Result<CreateOrderResponse> create(@Valid @RequestBody CreateOrderRequest
 - Spring 应用统一用 RestClient（团队基线），复用项目 Jackson 转换器与既有拦截器；RestTemplate 已是维护模式，不用于新代码；WebClient 仅响应式栈。
 - 外部 HTTP 调用（第三方平台、外部系统）优先声明式（Spring HTTP Interface）：接口方法标 `@HttpExchange` 系注解（`@GetExchange`、`@PostExchange` 等），`HttpServiceProxyFactory` 配 `RestClientAdapter` 生成实现，引擎仍是 RestClient；不引 Retrofit。微服务间调用不在单体规范范围，不走本条款。
 - 仅当必须编程实现时用编程式 RestClient：动态 URL、运行时才能确定请求形态的调用（如通用网关转发）等固定接口签名覆盖不了的场景。
-- 对接第三方平台按平台一接口；签名、公共头、错误码归一等公共逻辑放 RestClient 拦截器（`ClientHttpRequestInterceptor`），不写进业务方法。
+- 对接第三方平台按平台一个出口门面（`${系统词}Client`，判据见 java-guide「外部调用与外部数据」集成出口门面条款）；签名、公共头、错误码归一等公共逻辑放 RestClient 拦截器（`ClientHttpRequestInterceptor`），不写进业务方法。
 - 非 Spring 场景用 JDK 原生 HttpClient（`java.net.http.HttpClient`）。
 
 ## 国际化
@@ -140,7 +140,7 @@ JPA 为团队持久层基线，新项目与新模块默认采用；通用数据�
 
 ## LLM 集成
 
-- LLM 集成统一使用 Spring AI（团队基线）：对话补全、流式输出、结构化输出（`.entity()` 类型化映射）、Function/Tool Calling、RAG（Embedding、VectorStore、Advisor）等一切模型调用都从 `ChatClient` 起步，不自研 HTTP 客户端直连模型 API，不重复实现其已有的鉴权包络、重试与流式解析。
+- LLM 集成统一使用 Spring AI（团队基线）：对话补全、流式输出、结构化输出（`.entity()` 类型化映射）、Function/Tool Calling、RAG（Embedding、VectorStore、Advisor）等一切模型调用都从 `ChatClient` 起步，不自研 HTTP 客户端直连模型 API，不重复实现其已有的鉴权包络、重试与流式解析；`ChatClient` 消费止步集成出口门面内（integration/llm/ 的 `LlmClient`，判据见 java-guide「外部调用与外部数据」），业务代码经门面消费模型能力。
 - 不引入 Spring AI Alibaba（团队基线）；多步编排优先用 Spring AI 自身能力（`ChatClient` 链、Advisor 链、工具调用组合）实现，编排逻辑随业务代码维护，不引入平行编排栈。
 - 模型接线统一用 OpenAI 兼容 starter（`spring-ai-starter-model-openai`）指向网关或各家 OpenAI 兼容端点，不引入 provider 专属 starter 或 SDK（如 ollama、dashscope）；换模型只改配置（base-url、model、api-key），不改代码。
 - 连接信息（baseUrl、apiKey 等）按「配置绑定与多环境」经配置文件注入，不硬编码；模型与参数随配置切换，不写死在代码。
