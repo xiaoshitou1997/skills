@@ -297,8 +297,7 @@
 - **配置与 Secret 分离：敏感配置（密钥、令牌、连接串）统一走环境变量或配置中心，不提交仓库、不硬编码；`.env.prod` 等生产配置不提交 Git。**
 - 多环境差异用框架 profile 机制管理（Spring profile）；配置文件优先 YAML（`application.yml`、`application-{profile}.yml`）。
 - 每个新增配置项必须先在配置文件定义，不在代码里散落（字段初始化、构造器默认参均不允许）。
-- 环境变量覆盖默认经宽松绑定生效，名称转换规则为点换下划线、去连字符、转大写（`app.mail.host` → `APP_MAIL_HOST`）；环境变量统一用大写下划线规范形态（绑定的规范映射，跨平台保证命中），不用与文件拼写一致的小写变体。配置文件写默认值原语：无连字符 key 的默认值直接写值（`host: 127.0.0.1`），部署覆盖按规范映射注入对应环境变量，不在配置文件预写 `${ENV:default}` 占位符定义环境变量——环境变量名由转换规则机械可导，预写自造名字的占位符（如 `MOCKX_REDIS_HOST` 映射不到 `spring.data.redis.host`）是与宽松绑定并存的第二套命名，不设立。
-- 含连字符的 key 在该转换中丢失词界（`expire-minutes` → `EXPIREMINUTES`），环境变量名与 key 分段不再对应：此类配置项在配置文件中用属性占位符显式声明环境变量与默认值（`cache-expire-minutes: ${CACHE_EXPIRE_MINUTES:30}`）——占位符模式仅保留给此类词界丢失的 key。属性占位符是独立于宽松绑定的核心 Spring 机制，默认值随占位符定义在配置文件，不进代码。
+- 环境变量覆盖默认经宽松绑定生效：环境变量名由 key 机械可导——点与连字符都转下划线、整体转大写（`app.mail.host` → `APP_MAIL_HOST`、`spring.ai.openai.api-key` → `SPRING_AI_OPENAI_API_KEY`、`cache-expire-minutes` → `CACHE_EXPIRE_MINUTES`）；配置文件只写默认值原语（`host: 127.0.0.1`），部署覆盖直接注入对应环境变量，不预写 `${ENV:default}` 占位符定义环境变量——自造前缀的占位符（`MOCKX_REDIS_HOST` 映射不到 `spring.data.redis.host`）是与宽松绑定并存的第二套命名，不设立；环境变量不用与文件拼写一致的小写变体。
 - 业务自定义配置用 `@ConfigurationProperties` 类型化绑定并按业务域拆分，不合并为单一巨量配置类，载体落业务模块 `config/`（`-common` 无业务语义，属性载体不进），属性载体用 Lombok `@Data`（无参构造 + setter 绑定），启用经 `@ConfigurationPropertiesScan`；属性载体只自定义 Spring 生态无官方实现的设施——Spring Boot/官方 starter 已带属性绑定的（mail 的 `spring.mail.*`、LLM 经 spring-ai-starter 的 `spring.ai.openai.*`）直接用官方前缀，不自建同名载体、不复制官方字段；生态空白成立时载体名随设施词：业务设施词随项目取词（`SmsProperties`/`app.sms` 按需设立），协议锚定的设施名字固定——对象存储固定 S3 协议（`OssProperties`，prefix `app.oss`，客户端 minio-client），名字固定是因为协议固定，供应商与端点差异（MinIO 与公有云 S3 兼容端点）全部走配置吸收，不按供应商分载体、不设第二套属性类；禁止 `@Value` 注入；key 用 kebab-case（如 `app.cache.expire-minutes`）。
 
 ## 健康探测与运行期约束
@@ -407,7 +406,7 @@
 - [ ] 分层单向依赖，无跨层调用与循环依赖；业务数据 POJO 化，无 Map/JsonNode 替代，无承载业务语义的内部类
 - [ ] 枚举字段全链路枚举类型；错误码一场景一码，`code` 与枚举常量名没有派生关系（三元分离）、全集唯一且有扫描校验；用户可见文案走国际化资源
 - [ ] 多用户系统角色权限走 RBAC（单管理员工具端与纯内部服务不建 RBAC）：功能权限点在入口层统一校验，Service 校验资源归属与数据范围；前后端共用权限点标识，权限点/菜单为种子数据、无运行时管理入口；账号播种走启动期初始化器，不设 setup 向导与一次性初始化端点
-- [ ] 配置类型化绑定、kebab-case，配置项全部定义在配置文件（优先 YAML），含连字符 key 的环境变量用属性占位符显式声明、默认值不进代码、无 `@Value`，敏感配置外置
+- [ ] 配置类型化绑定、kebab-case，配置项全部定义在配置文件（优先 YAML），默认值直写配置文件、环境变量覆盖按宽松绑定规范映射注入、默认值不进代码、无 `@Value`，敏感配置外置
 - [ ] 审计字段、时间类型、分页、SQL 参数化符合项目基线；REST 动词/URL/载体校验/统一响应/响应载体脱敏合规
 - [ ] 新增或改口径的字段：库层约束、后端校验、前端校验三处同口径落地，变换字段有映射记录，各层校验测试已补
 - [ ] 可运行服务暴露 readiness/liveness 双探针：liveness 不聚合外部依赖，readiness 聚合关键依赖并作为部署门禁探活地址
