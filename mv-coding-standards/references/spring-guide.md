@@ -112,8 +112,8 @@ public Result<CreateOrderResponse> create(@Valid @RequestBody CreateOrderRequest
 
 - 配置文件优先 YAML（`application.yml`、`application-{profile}.yml`）；每个新增配置项必须先在配置文件定义，不在代码里散落。
 - 业务自定义配置用 `@ConfigurationProperties` 类型化绑定并按业务域拆分，不合并为单一巨量配置类，载体落业务模块 `config/`（`-common` 是无业务语义横切骨架，属性载体不进 `-common`）；key 用 kebab-case（如 `app.cache.expire-minutes`）。属性载体只自定义 Spring 生态无官方实现的设施——Spring Boot/官方 starter 已带属性绑定的（mail 的 `spring.mail.*`、LLM 经 spring-ai-starter 的 `spring.ai.openai.*`）直接用官方前缀，不自建同名载体、不复制官方字段；自定义判据生态空白成立时载体名随设施词：业务设施词随项目取词（`SmsProperties`/`app.sms` 按需设立），协议锚定的设施集成设施词固定——对象存储固定 S3 协议（`OssProperties`，prefix `app.oss`，客户端 minio-client）：名字固定是因为协议固定，供应商与端点差异（MinIO 与公有云 S3 兼容端点）全部走配置吸收，不按供应商分载体、不设第二套属性类。
-- 环境变量覆盖默认经宽松绑定生效，名称转换规则为点换下划线、去连字符、转大写（`app.mail.host` → `APP_MAIL_HOST`）；环境变量统一用大写下划线规范形态（绑定的规范映射，跨平台保证命中），不用与文件拼写一致的小写变体——文件载体写 kebab-case 语义形态、环境变量载体写大写注入形态，宽松绑定统一两者；不含连字符的 key 无需单独定义环境变量。
-- 含连字符的 key 在该转换中丢失词界（`expire-minutes` → `EXPIREMINUTES`），环境变量名与 key 分段不再对应：此类配置项在配置文件中用属性占位符显式声明环境变量与默认值（`cache-expire-minutes: ${CACHE_EXPIRE_MINUTES:30}`）。属性占位符是独立于宽松绑定的核心 Spring 机制，默认值随占位符定义在配置文件，不进代码。
+- 环境变量覆盖默认经宽松绑定生效，名称转换规则为点换下划线、去连字符、转大写（`app.mail.host` → `APP_MAIL_HOST`）；环境变量统一用大写下划线规范形态（绑定的规范映射，跨平台保证命中），不用与文件拼写一致的小写变体。配置文件写默认值原语：无连字符 key 的默认值直接写值（`host: 127.0.0.1`），部署覆盖按规范映射注入对应环境变量，不在配置文件预写 `${ENV:default}` 占位符定义环境变量——环境变量名由转换规则机械可导，预写自造名字的占位符（如 `MOCKX_REDIS_HOST` 映射不到 `spring.data.redis.host`）是与宽松绑定并存的第二套命名，不设立。
+- 含连字符的 key 在该转换中丢失词界（`expire-minutes` → `EXPIREMINUTES`），环境变量名与 key 分段不再对应：此类配置项在配置文件中用属性占位符显式声明环境变量与默认值（`cache-expire-minutes: ${CACHE_EXPIRE_MINUTES:30}`）——占位符模式仅保留给此类词界丢失的 key。属性占位符是独立于宽松绑定的核心 Spring 机制，默认值随占位符定义在配置文件，不进代码。
 - 禁止 `@Value` 注入配置；代码（字段初始化、构造器默认参）不定义配置默认值。
 
 ## JPA 数据访问
