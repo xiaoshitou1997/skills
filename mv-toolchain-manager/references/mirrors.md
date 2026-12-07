@@ -88,10 +88,9 @@ python3 "${SKILL_ROOT}/scripts/installer/runtime_cli.py" --mirror cn ensure --jd
 
 ## 不引入镜像策略的回退
 
-如果 mirror URL probe 失败（404、网络不可达、证书错误），**不会**重试 GET，而是直接跳过该 mirror，使用 validated 列表中下一个（通常是官方源）。这与"GET 失败再换"的区别：
+mirror URL probe 失败（404、网络不可达、证书错误）**不会**重试 GET——probe 先行保证从未对未验证的 mirror 发完整下载，秒级判定后直接跳过该 mirror，使用 validated 列表中下一个（通常是官方源）；probe 已通过但 GET 中途失败时，切换下一个已 validated 的 URL（符合预期）。
 
-| 场景 | 旧的 GET-fallback（已废弃） | 新的 probe-then-GET |
-|------|-----------------------------|----------------------|
-| mirror 404 | 浪费一次完整 GET（可能等几十秒到 200MB）才发现 404 | probe 阶段秒级判定，从未对 mirror 发 GET |
-| mirror 网络不可达 | GET 阻塞到 timeout 才切换 | probe 30s timeout 内判定 |
-| mirror 中途断流 | 失败后再切回官方，前半段流量浪费 | probe 已通过 → 这次 GET 失败 → 切换到下一个已 validated 的 URL（符合预期） |
+| 场景 | 行为 |
+|------|------|
+| mirror 404 / 网络不可达 | probe 阶段秒级判定，跳过该 mirror |
+| mirror 中途断流 | 切换到下一个已 validated 的 URL |
