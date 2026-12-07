@@ -61,7 +61,7 @@
 
 ### 类分层
 
-1. `Controller`/`Service`/`Repository` 按角色命名（`UserController`、`UserService`、`UserRepository`）；Controller 处理路由、校验、协议映射，不编写核心业务逻辑，不直接操作数据访问层；Controller 薄：方法体一行委托 Service，不写业务条件与数据组装——业务 if 出现在 Controller 即分层违规。
+1. `Controller`/`Service`/`Repository` 按角色命名（`UserController`、`UserService`、`UserRepository`）；Controller 处理路由、校验、协议映射，不编写核心业务逻辑，不直接操作数据访问层；Controller 薄：方法体一行委托 Service，不写业务条件与数据组装——载体转换（含行投影到载体）属 Service 出口职责，Controller 不做任何转换；业务 if 出现在 Controller 即分层违规。
 2. `Service` 处理业务/事务（事务置于 Service 真实业务边界）；`Repository` 处理数据库持久化。
 3. 服务组件按所在用户模块的业务功能命名，模块扛作用域、类名不叠前缀：前台用户模块 `UserService`（登录注册一类准入业务动作，登录凭证校验走认证机制件）与 `MeService`（`/api/v1/me` 自助：查详情、改资料、改密）；后台用户模块（管理侧）`UserService`（完整管理功能：建、改、删、启停、列表、统计）。同一服务承载前后台两模块时按模块分包（前台 `service/`、后台 `service/admin/`——管理端边界跨层同名落位，controller 侧为 `controller/admin/` 面），各模块服务自含业务、互不引用，仓储是共享原语；前台服务方法名用业务动词不以存储动词顶替。Spring 默认 bean 名取类简名，同名类并存即显式命名消冲突（前台 `@Service("userSelfService")`、后台 `@Service("userService")`）——注入仍按类型解析（两类不同型），显式名仅消默认名冲突。
 4. 策略不分化时不为命名造形式化接口+实现两件套；分层以项目实际边界为准。
