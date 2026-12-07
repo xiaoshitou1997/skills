@@ -160,6 +160,10 @@ public final class LocaleKeys {
 public record Option(String value, String label) {
 }
 
+// 一类字典的分组整体：type 为字典类型标识，label 为类型展示名，items 为选项集
+public record Dict(String type, String label, List<Option> items) {
+}
+
 // 字典渲染结果载体：GetDict 动作载体，data 闭集成员
 public record GetDictResponse(List<Option> options) {
 }
@@ -350,10 +354,10 @@ public record GetSessionResponse(String username) {
 ```
 
 ```java
-public record Page<T>(List<T> rows, long total) {
+public record Page<T>(List<T> items, long total) {
 
     public Page {
-        rows = rows == null ? List.of() : List.copyOf(rows);
+        items = items == null ? List.of() : List.copyOf(items);
     }
 
     public static <T> Page<T> empty() {
