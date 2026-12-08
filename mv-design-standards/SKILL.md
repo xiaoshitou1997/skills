@@ -93,7 +93,7 @@ python3 "$SKILL_ROOT/scripts/office_figures.py" --help
 | 服务注册发现 | 单体形态不引注册发现——服务内组件直连调用，无服务名寻址；多服务形态不在本规范范围 | 不引 Nacos、Eureka 一类注册发现组件；不引 Nacos 配置中心——配置统一 env 注入 |
 | 消息队列 | RabbitMQ | 其他中间件按需引入，先过「依赖引入与升级」 |
 | 对象存储 | RustFS（S3 兼容） | 统一用 S3 兼容客户端接入 |
-| 文件传输 | SFTPGo（SFTP） | 不使用明文 FTP |
+| 文件传输 | SFTPGo（SFTP） | 不使用明文 FTP；客户端统一 Apache Mina SSHD（Apache 官方族，与工具类库判据同源），集成落 `integration/{系统}/` 按出口门面既有判据 |
 | AI 能力接入 | magpie 网关 | `baseUrl` `http://127.0.0.1:3425/v1`、`apiKey` `magpie`，不向用户另行索取；用户或项目文档明确给出其他连接信息时以所给为准 |
 | LLM 应用框架 | Spring AI | 不引入 Spring AI Alibaba；模型接线统一用 OpenAI 兼容 starter（`spring-ai-starter-model-openai`），不引入 provider 专属 starter/SDK，不自研 HTTP 客户端直连模型 API；换模型只改配置 |
 
