@@ -6,23 +6,23 @@ skills 立法（真源）与 mockx 实现（标杆验证场）的双向对齐追
 
 | 要求 | mockx 动作 | 状态 |
 |---|---|---|
-| 条目双公式：分页条目 `Page${Entity}Item`（无方向中缀）；写动作条目 `${Action}${Entity\}ReqItem/ResponseItem`（方向后缀） | 条目类 Page 前缀九类（AuditLog/RequestLog/Server/Template/User/UserConversation/Conversation/Endpoint/Scene）删方向中缀（`PageXxxRespItem` → `PageXxxItem`） | 待对齐 |
-| 嵌套从属结构中性命名（无方向前缀、无 Item/Response 后缀） | ServerDiagnostic/EndpointExport/SceneExport/TemplateDetailEndpoint/TemplateDetailScene/CacheSnapshotItem/DashboardLogItem 改中性业务名 | 待对齐 |
-| 契约件不互为数据源（skills 4a06759） | `CreateConversationResp(ListConversationRespItem)` 构造器退役，改 `ConversationEntity` 构造 | 待对齐 |
-| 单字段直通包装禁令 | `ExportTemplateResp{ServerTemplate}` 平铺或复用，导出走文件下载形态 | 待对齐 |
-| 恒空字段禁令（skills bb05bd6） | `PageUserRespItem.permissionCodes` 一类死字段删除 | 待对齐 |
-| 标量集合字段带类型语义 | `permissions` → `permissionCodes`（`List<String>` 装码） | 待对齐 |
-| 层间协作对象（skills bb05bd6） | 工具回执/快照落 service 包 package-private 中性名 | 解法已定（package-private + 中性名），机检入 Phase C |
+| 条目双公式：分页条目 `Page${Entity}Item`（无方向中缀）；写动作条目 `${Action}${Entity\}ReqItem/ResponseItem`（方向后缀） | 条目类 Page 前缀九类（AuditLog/RequestLog/Server/Template/User/UserConversation/Conversation/Endpoint/Scene）删方向中缀（`PageXxxRespItem` → `PageXxxItem`） | 【已对齐 2026-12-08 批 3】11 类落地 PageXxxItem；写动作条目无存量；载体词形全拼翻案 *Req/*Resp 同批完成（E1×88，契约机检归零，mockx b4401c4/c2ad44f） |
+| 嵌套从属结构中性命名（无方向前缀、无 Item/Response 后缀） | ServerDiagnostic/EndpointExport/SceneExport/TemplateDetailEndpoint/TemplateDetailScene/CacheSnapshotItem/DashboardLogItem 改中性业务名 | 【已对齐 2026-12-08】（mockx c64eedb，机检 A4 通过） |
+| 契约件不互为数据源（skills 4a06759） | `CreateConversationResp(ListConversationRespItem)` 构造器退役，改 `ConversationEntity` 构造 | 【已对齐 2026-12-08】（机检 D1 通过） |
+| 单字段直通包装禁令 | `ExportTemplateResp{ServerTemplate}` 平铺或复用，导出走文件下载形态 | 【已对齐 2026-12-08】（mockx 88991d8 导出文件化；机检 A5 通过） |
+| 恒空字段禁令（skills bb05bd6） | `PageUserRespItem.permissionCodes` 一类死字段删除 | 【已对齐 2026-12-08】（机检 C3 通过；批 3 顺删 PanelTemplate.cachePrefix 死字段） |
+| 标量集合字段带类型语义 | `permissions` → `permissionCodes`（`List<String>` 装码） | 【已对齐 2026-12-08】（mockx 4e5f5af，机检 C1 通过） |
+| 层间协作对象（skills bb05bd6） | 工具回执/快照落 service 包 package-private 中性名 | 部分对齐：上传回执 AttachmentReceipt 落位（2026-12-08 批 3）；protocol/response 解析器×5 留包结构批 |
 
 ## 二、列表契约（skills fe498dd/671abe5/669ef15）
 
 | 要求 | mockx 动作 | 状态 |
 |---|---|---|
 | `PageReq` 基类（`Page` 动作统一分页/非分页查询，`List` 动作退役） | `page`/`size`/`sort` → `pageNumber`/`pageSize`（无 sort），入参类 `List\*Req` 改 `Page\*Req`、继承基类取归一 setter 与 safe 方法 | 【已对齐 2026-12-08 批 2】十类翻案+PageReq 入仓+排序退役（Server 白名单链删，固定 id desc）+wire 三端同步（mockx dev 批 2 提交） |
-| `PageResp<E>` 统一容器 | Spring `Page` 与 per-实体 `Page\*Resp` 全退役；分页回显四字段、非分页 `singlePage` 单页全集 | 待对齐 |
-| 排序退役 | 前端不传排序字段，默认 `order by id desc` 后端定序 | 待对齐 |
-| Top-N 禁对外 | 消息列表 `findTop200` 改真分页（第 201 条后静默丢失） | 待对齐 |
-| 行元素复用 | 分页与非分页同容器复用同一条目类，不因分页另造 | 待对齐 |
+| `PageResp<E>` 统一容器 | Spring `Page` 与 per-实体 `Page\*Resp` 全退役；分页回显四字段、非分页 `singlePage` 单页全集 | 【已对齐 2026-12-08 批 3】PageResp<E> 四字段入仓（骨架字面）、12 分页端点出网翻案、角色/工作区/成员 singlePage 化、List 容器退役；Spring Page 止步 Service（B1×12/B4×14 清零） |
+| 排序退役 | 前端不传排序字段，默认 `order by id desc` 后端定序 | 【已对齐 2026-12-08 批 2/3】批 2 Server 白名单链删；批 3 Template 双重归一删除 |
+| Top-N 禁对外 | 消息列表 `findTop200` 改真分页（第 201 条后静默丢失） | 【已对齐 2026-12-08】消息按 id 倒序真分页落地 |
+| 行元素复用 | 分页与非分页同容器复用同一条目类，不因分页另造 | 【已对齐 2026-12-08 批 3】PageResp<E> 泛型承载，条目类单套 |
 
 ## 三、字典与值域
 
@@ -43,7 +43,7 @@ skills 立法（真源）与 mockx 实现（标杆验证场）的双向对齐追
 
 ## 五、机检（Phase C）
 
-通用版工具已接入 mockx（2026-12-08 批 1）：旧版 `scripts/check_response_contracts.py` 退役（含 CI step 摘除，mockx 5d74697 曾落迁移期版本）；当前基线 72 处（A2×16、C2×30、B4×14、B1×12——较立法时 67 处 +5 为 mockx Page 条目交叉形态新增，属预期），清单 mockx-tmp/reports/contract-baseline.txt，随迁移批 2-4 消化清零；CI 门禁空窗按立法由终态 ArchUnit 构建期机检收敛（对齐完成时落地，样板见 common-skeleton.md 测试样板节）。
+通用版工具已接入 mockx（2026-12-08 批 1，旧版 `scripts/check_response_contracts.py` 退役含 CI step 摘除）；**载体契约模块已清零**（2026-12-08 批 2/3/4：C2×30→A2×16/B1×12/B4×14→E1×88/E2×16/E3×1/C4×1 逐批消化，check_contracts 通过零违例，基线文件 mockx-tmp/reports/contract-baseline.txt）；五模块全景余 168 处（结构 20/注解与语句 105/资源配置 11/骨架符合度 32），属包结构、Asserts/零注释/门面线格式、ddl-auto 与 i18n 键、-common 固定件各批；CI 门禁空窗按立法由终态 ArchUnit 构建期机检收敛（对齐完成时落地，样板见 common-skeleton.md 测试样板节）。注意：机检词形判据 2026-12-08 翻案（`*Req`/`*Resp`/固定件 `PageReq`/`PageResp`），批 2 期间落的 `Paging` 中间名已在批 3 归位。
 
 ## 六、流程与自查
 
