@@ -38,6 +38,7 @@ description: 宿主出包并上传服务器构建镜像时使用（打镜像、�
 4. 生成包版本并上传：出包时按 Tag 公式生成包 Tag（见 [构建契约](references/build-contract.md)），包上传至构建点 `~/.mv/delivery-standards/packages/<app>/`，上传与构建统一经 SSH（`FF_BUILD_TARGET`）。
 5. 服务器构建镜像：构建点核对上传包 SHA-256 与出包时计算值一致后，按模块 `Dockerfile.delivery` 组装瘦上下文（只含包与 Dockerfile，源码不出宿主）执行 `docker build`；输出 `IMAGE` 与 `IMAGE_ID` 如实转记作为镜像身份证据，并把包名、校验和、镜像引用写入包清单。核对不匹配或构建失败不输出镜像身份。
 6. 出包前可先跑宿主侧检查 `bash "${SKILL_ROOT}/scripts/quality-check.sh" quick` 或 `full`；安全扫描 `bash "${SKILL_ROOT}/scripts/security-scan.sh" source .` 用已有 Gitleaks；`FF_REQUIRE_SECURITY_SCAN=1` 时由构建点侧 Trivy 做镜像门禁，构建点缺 Trivy 即在构建前失败。缺扫描器不能宣称扫描通过。
+编排机检：compose 文件以 mv-delivery-standards `scripts/check_compose.py` 结构化验证（healthcheck/资源限额/日志轮转/restart/凭证明文/应用 Tag 公式判据，判据与「资源限额与日志轮转」等条款同源），出包或编排变更后执行。
 7. 只读诊断：`python3 "${SKILL_ROOT}/scripts/image-doctor.py" --project .`（工具链与基础命令可用性自检）。
 
 一条龙命令（`FF_BUILD_TARGET` 指向构建点 `user@host`，必填）：
