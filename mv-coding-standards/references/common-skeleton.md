@@ -354,29 +354,32 @@ public record GetSessionResponse(String username) {
 ```
 
 ```java
-public record Page<T>(List<T> items, long total) {
+@Data
+public class PageResp<E> extends PageReq {
 
-    public Page {
-        items = items == null ? List.of() : List.copyOf(items);
-    }
-
-    public static <T> Page<T> empty() {
-        return new Page<>(List.of(), 0);
-    }
+    private Long total;
+    private List<E> items = List.of();
 }
 ```
 
 ```java
-public interface PageQuery {
-    int DEFAULT_PAGE = 1;
-    int DEFAULT_SIZE = 20;
-    int MAX_SIZE = 100;
+@Data
+public class PageReq {
 
-    Integer getPage();
+    public static final int DEFAULT_PAGE_NUMBER = 1;
+    public static final int DEFAULT_PAGE_SIZE = 20;
+    public static final int MAX_PAGE_SIZE = 100;
 
-    Integer getSize();
+    private Integer pageNumber;
+    private Integer pageSize;
 
-    String getSort();
+    public void setPageNumber(Integer pageNumber) {
+        this.pageNumber = (pageNumber == null || pageNumber < 1) ? DEFAULT_PAGE_NUMBER : pageNumber;
+    }
+
+    public void setPageSize(Integer pageSize) {
+        this.pageSize = (pageSize == null || pageSize < 1) ? DEFAULT_PAGE_SIZE : Math.min(pageSize, MAX_PAGE_SIZE);
+    }
 }
 ```
 
@@ -660,24 +663,13 @@ public enum AuditMessageEnum implements Localizable {
 
 ### 载体范式
 
-分页入参平铺 + 实现 `PageQuery`，缺省值手写归一版 setter（Lombok 对手写 setter 不再生成），校验键格式 `validation.{载体}.{字段}.{约束}`：
+分页入参继承基类 `PageReq`（`pageNumber`/`pageSize` 字段、归一 setter 与常量一次声明全继承，业务字段平铺子类），校验键格式 `validation.{载体}.{字段}.{约束}`：
 
 ```java
 @Data
-public class ListUserRequest implements PageQuery {
+public class ListUserRequest extends PageReq {
 
     @Size(max = 64, message = "{validation.listUser.username.size}") private String username;
-    @Min(value = 1, message = "{validation.listUser.page.min}") private Integer page;
-    @Max(value = PageQuery.MAX_SIZE, message = "{validation.listUser.size.max}") private Integer size;
-    private String sort;
-
-    public void setPage(Integer page) {
-        this.page = page == null ? PageQuery.DEFAULT_PAGE : page;
-    }
-
-    public void setSize(Integer size) {
-        this.size = size == null ? PageQuery.DEFAULT_SIZE : size;
-    }
 }
 ```
 
