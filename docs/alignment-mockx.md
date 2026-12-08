@@ -30,7 +30,7 @@ skills 立法（真源）与 mockx 实现（标杆验证场）的双向对齐追
 |---|---|---|
 | `Dict`/`Option` 固定结构、禁统一 dict 大表 | 按基线建模 | 待对齐 |
 | 集合出口唯一 | `/api/roles/permissions` 码集端点退役，树形端点为唯一事实源、下发展示名 | 待对齐 |
-| 前端静态表退役 | `PERMISSION_LABELS`/`PERMISSION_GROUPS`/`MENU_PREVIEW` 删除，展示名走端点取 | 待对齐 |
+| 前端静态表退役（`PERMISSION_LABELS`/`PERMISSION_GROUPS`/`MENU_PREVIEW` 删除，展示名走端点取，显隐判定走权限判定模块 + 树形端点下发——frontend-guide「权限显隐」） | `PERMISSION_LABELS`/`PERMISSION_GROUPS`/`MENU_PREVIEW` 删除，展示名走端点取 | 待对齐 |
 
 ## 四、技术栈
 
