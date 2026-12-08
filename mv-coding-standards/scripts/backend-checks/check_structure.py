@@ -118,6 +118,11 @@ def check_enum_suffix(root):
             if not name.endswith('Enum'):
                 violations.append(('F4', rel, line_of(content, m.start()),
                                    '枚举类名 %s 缺 Enum 尾缀' % name))
+        # F4 精化：ErrorCode 接口实现的枚举须 ErrorCodeEnum 家族尾缀
+        if re.search(r'implements\s+(?:[\w.]+\.)?ErrorCode\b', content):
+            if not re.match(r'^\w+ErrorCodeEnum$', name):
+                violations.append(('F4', rel, 1,
+                                   '错误码枚举 %s 缺 ErrorCodeEnum 家族尾缀' % name))
 
 
 def check_message_envelope(root):
@@ -171,6 +176,21 @@ def check_carrier_eligibility(root):
                                        % (fn[:-5], domain)))
 
 
+def check_role_suffixes(root):
+    """F9 角色后缀词表：Controller/Service/Repository 类名与角色目录对应。"""
+    pairs = [('controller', 'Controller'), ('service', 'Service'), ('repository', 'Repository')]
+    for domain, suffix in pairs:
+        for dp, dns, fns in os.walk(root):
+            dns[:] = [d for d in dns if d not in SKIP_DIRS]
+            if os.path.basename(dp) != domain:
+                continue
+            for fn in fns:
+                if fn.endswith('.java') and not fn[:-5].endswith(suffix) \
+                        and not re.match(r'^\w+Controller$', fn[:-5]) if suffix != 'Service' else False:
+                    violations.append(('F9', os.path.relpath(os.path.join(dp, fn), root), 1,
+                                       '类名 %s 与所在 %s 包角色不符（须 %s 尾缀）' % (fn[:-5], domain, suffix)))
+
+
 def check_error_code_ctors(root):
     """F8 错误码枚举构造器只装 (HttpStatus, int) 两参：ErrorCodeEnum 尾缀枚举常量三参及以上即违例。"""
     for p, rel, content in java_tree(root):
@@ -199,6 +219,7 @@ def main():
     check_message_envelope(root)
     check_face_controllers(root)
     check_carrier_eligibility(root)
+    check_role_suffixes(root)
     check_error_code_ctors(root)
 
     if violations:

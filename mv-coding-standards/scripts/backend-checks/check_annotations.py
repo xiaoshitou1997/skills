@@ -139,6 +139,70 @@ def check_code_comments(root):
                                '块注释/Javadoc 禁用——代码零注释'))
 
 
+def check_contract_channels(root):
+    """G21-G28：收口唯一性、通道止步与成对判据（文本级近似）。"""
+    for p, rel, content in java_tree(root):
+        domain = domain_of(rel)
+        basename = os.path.basename(rel)
+        cname = class_name_of(content)
+        # G21 JsonMapper bean 声明唯一落 -common JacksonConfig
+        if re.search(r'@Bean[^}]*\bJsonMapper\b', content, re.S) and 'JacksonConfig' not in rel:
+            violations.append(('G21', rel, 1,
+                               'JsonMapper bean 声明唯一落 -common JacksonConfig'))
+        # G22 业务失败收口 Asserts：-common 外禁直接 new ServiceException
+        if 'common' not in rel.replace(os.sep, '/').split('/'):
+            for m in re.finditer(r'new\s+ServiceException\s*\(', content):
+                violations.append(('G22', rel, line_of(content, m.start()),
+                                   '业务失败一律经 Asserts，不直接 new ServiceException'))
+        # G23 业务包内继承 RuntimeException 只有 ServiceException
+        if 'common' not in rel.replace(os.sep, '/').split('/'):
+            for m in re.finditer(r'extends\s+RuntimeException', content):
+                if cname != 'ServiceException':
+                    violations.append(('G23', rel, line_of(content, m.start()),
+                                       '业务包内继承 RuntimeException 的类只有 ServiceException'))
+        # G24 EntityManager 止步 repository
+        if domain != 'repository' and re.search(r'\bEntityManager\b', content) \
+                and not re.match(r'^\w+Service\.java$', basename):
+            violations.append(('G24', rel, 1,
+                               'EntityManager 止步 repository（现 %s）' % (domain or '包外')))
+        # G25 @Scheduled 所在类名 XxxJob
+        if '@Scheduled' in content and not re.match(r'^\w+Job\.java$', basename):
+            violations.append(('G25', rel, 1,
+                               '@Scheduled 方法所在类须 XxxJob（现 %s）' % cname))
+        # G26 equals/hashCode 成对覆盖
+        has_equals = re.search(r'\bequals\s*\(\s*(?:Object|@Nullable\s+Object)', content)
+        has_hash = re.search(r'\bhashCode\s*\(', content)
+        if has_equals and not has_hash:
+            violations.append(('G26', rel, 1,
+                               '%s 覆盖 equals 未覆盖 hashCode——成对覆盖' % cname))
+        # G27 日志参数字符串拼接（占位符 {} 承载参数）
+        for m in re.finditer(r'log\.(?:info|warn|error|debug)\s*\([^)]*"\s*\+', content):
+            violations.append(('G27', rel, line_of(content, m.start()),
+                               '日志参数字符串拼接——占位符 {} 承载参数'))
+
+
+def check_integration_boundary(root):
+    """G28 线格式件不出包：integration 包内载体被包外 import（{系统词}Client 门面豁免）。"""
+    integration_classes = {}
+    for p, rel, content in java_tree(root):
+        parts = [x for x in rel.replace(os.sep, '/').split('/') if x]
+        if 'integration' in parts:
+            m = re.search(r'(?:class|record|interface)\s+(\w+)', content)
+            if m and not m.group(1).endswith('Client'):
+                integration_classes[m.group(1)] = rel
+    if not integration_classes:
+        return
+    for p, rel, content in java_tree(root):
+        parts = [x for x in rel.replace(os.sep, '/').split('/') if x]
+        if 'integration' in parts:
+            continue
+        for m in re.finditer(r'import\s+[\w.]+\.integration\.[\w.]+\.(\w+);', content):
+            cls = m.group(1)
+            if cls in integration_classes:
+                violations.append(('G28', rel, line_of(content, m.start()),
+                                   '线格式件 %s 被 integration 包外引用——包外只见 {系统词}Client 门面' % cls))
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     if not os.path.isdir(root):
@@ -148,6 +212,8 @@ def main():
 
     check_annotations(root)
     check_code_comments(root)
+    check_contract_channels(root)
+    check_integration_boundary(root)
 
     if violations:
         print('注解与语句机检：%d 处违例' % len(violations))

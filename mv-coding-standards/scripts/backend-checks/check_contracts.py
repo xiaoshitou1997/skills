@@ -219,6 +219,34 @@ def check_services(root, violations):
                                '出口转 PageResp.of(page, mapper)'))
 
 
+def check_dead_fields(root, violations):
+    """C4 恒空字段粗判：response 包载体字段名在模块内仅声明处出现（无写点）即违例候选。
+
+    文本级近似：Lombok @Data 生成 setter 无显式文本，粗判按字段名全模块出现次数。"""
+    import collections
+    resp_files = walk_domain(root, 'response')
+    field_map = {}
+    for p, rel, content in resp_files:
+        for ftype, fname, fpos in fields_of(content):
+            field_map.setdefault(fname, []).append((rel, line_of(content, fpos), p))
+    if not field_map:
+        return
+    all_text = []
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if d not in SKIP_DIRS]
+        for fn in fns:
+            if fn.endswith('.java'):
+                fp = os.path.join(dp, fn)
+                with open(fp, encoding='utf-8', errors='surrogateescape') as f:
+                    all_text.append(f.read())
+    corpus = '\n'.join(all_text)
+    for fname, sites in field_map.items():
+        if len(corpus.split(fname)) - 1 <= len(sites):
+            for rel, line, _ in sites[:1]:
+                violations.append(('C4', rel, line,
+                                   '载体字段 %s 模块内无写点（恒空死字段即删除信号）' % fname))
+
+
 def check_schema_confession(root, violations):
     """C3 恒空自供状：@Schema 描述自述不返回该字段。"""
     for domain in ('request', 'response'):
@@ -258,6 +286,7 @@ def main():
     check_controllers(root, violations)
     check_services(root, violations)
     check_schema_confession(root, violations)
+    check_dead_fields(root, violations)
 
     if violations:
         print('载体契约机检：%d 处违例' % len(violations))

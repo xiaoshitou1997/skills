@@ -111,6 +111,38 @@ def check_i18n_parity(root):
             violations.append(('R5', rel, 1, '键 %s 缺 zh_CN 双语' % k))
 
 
+I18N_TRAILING = {'message', 'label', 'title', 'description', 'name', 'text', 'reason', 'hint'}
+
+
+def check_i18n_key_shape(root, key_sets):
+    """R7 国际化键四段格式与末段属性词表：{域}.{物}.{判}.{属性}，末段属性词表封闭。"""
+    for lang, keys in key_sets.items():
+        for k in sorted(keys):
+            segs = k.split('.')
+            if len(segs) < 3 or segs[-1] not in I18N_TRAILING:
+                violations.append(('R7', 'messages_%s.properties' % lang, 1,
+                                   '键 %s 违反四段格式与末段属性词表（%s）' % (k, '/'.join(sorted(I18N_TRAILING)))))
+
+
+def check_i18n_tracing(root, key_sets):
+    """R8 国际化键溯源：资源文件键必须来自 LocaleKeys 常量集（LocaleKeys.baseKey 派生）。"""
+    locale_keys = set()
+    for p, rel, content in walk_files(root, '.java'):
+        if 'LocaleKeys' not in os.path.basename(p):
+            continue
+        for m in re.finditer(r'baseKey\s*\(\s*"([\w.]+)"|"([\w.]+(?:\.[\w.]+))"\s*[,)]', content):
+            base = m.group(1) or m.group(2)
+            if base:
+                locale_keys.add(base)
+    if not locale_keys:
+        return  # 项目无 LocaleKeys 常量文件（骨架件缺失由 SK1 断言），溯源跳过不误伤
+    for lang, keys in key_sets.items():
+        for k in sorted(keys):
+            if k not in locale_keys:
+                violations.append(('R8', 'messages_%s.properties' % lang, 1,
+                                   '键 %s 不在 LocaleKeys 常量集——键溯源枚举派生' % k))
+
+
 def check_error_code_uniqueness(root):
     """R6 错误码唯一性与同枚举高三位同段。"""
     for p, rel, content in walk_files(root, '.java'):
@@ -143,6 +175,16 @@ def main():
     check_index_formulas(root)
     check_config_assertions(root)
     check_permission_tracing(root)
+    key_sets = {}
+    for p, rel, content in walk_files(root, '.properties'):
+        fn = os.path.basename(p)
+        m = re.match(r'^messages_(\w+)\.properties$', fn)
+        if m:
+            key_sets.setdefault(m.group(1), set()).update(
+                line.split('=')[0].strip() for line in content.splitlines()
+                if '=' in line and not line.strip().startswith('#'))
+    check_i18n_key_shape(root, key_sets)
+    check_i18n_tracing(root, key_sets)
     check_i18n_parity(root)
     check_error_code_uniqueness(root)
 
