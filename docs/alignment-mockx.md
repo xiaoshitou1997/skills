@@ -40,9 +40,9 @@ skills 立法（真源）与 mockx 实现（标杆验证场）的双向对齐追
 | 对象存储 spring-cloud-aws starter（skills 48175a0） | `minio-client`/`OssProperties` 退役（若存量）；starter 兼容版本落地查证 | 待对齐 |
 | SFTP Apache Mina SSHD（skills 4f1bfa4） | 客户端统一（若涉） | 按需 |
 
-## 五、机检（Phase C 执行欠账）
+## 五、机检（Phase C）
 
-方向一致性、公式域扫描、入包资格、恒空写点、直通包装——skills 仓通用版迁移期扫描工具已落 `tools/backend-checks/check_contracts.py`（收编自 mockx 八判据参考实现并扩展到现行立法全集，判据-条款映射见工具 README）；mockx 实仓验证 67 处违例（A2 条目前缀×11、B1 Page 宿主出网×12、B4 Service 签名 Page 穿透×14、C2 列表入参旧形态×30），mockx 迁移直接换用通用版，旧版 `scripts/check_response_contracts.py` 退役。
+通用版工具已接入 mockx（2026-12-08 批 1）：旧版 `scripts/check_response_contracts.py` 退役（含 CI step 摘除，mockx 5d74697 曾落迁移期版本）；当前基线 72 处（A2×16、C2×30、B4×14、B1×12——较立法时 67 处 +5 为 mockx Page 条目交叉形态新增，属预期），清单 mockx-tmp/reports/contract-baseline.txt，随迁移批 2-4 消化清零；CI 门禁空窗按立法由终态 ArchUnit 构建期机检收敛（对齐完成时落地，样板见 common-skeleton.md 测试样板节）。
 
 ## 六、流程与自查
 
