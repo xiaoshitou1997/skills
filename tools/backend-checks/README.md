@@ -30,6 +30,9 @@ python3 tools/backend-checks/check_contracts.py <项目根>
 | C2 | 列表入参旧形态：`page`/`size` 字段（应 `pageNumber`/`pageSize`）、`sort` 字段（排序退役）；类名双态（存量 `List\*Req` 与终态 `Page\*Req`） | 「列表机制分层各归其位」条款（`PageReq` 基类、排序退役） |
 | C3 | `@Schema` 自述恒空的死字段 | 「同一功能一个接口」条款（载体字段集=出口真实提供的字段集） |
 | D1 | 契约件不互为数据源：公式后缀类的显式构造器、静态工厂（`of` 豁免）与 `@AllArgsConstructor` 生成构造器不得以公式后缀类型为源 | 载体命名条款（契约件不互为数据源，各自从实体投影） |
+| E1 | 载体全拼尾缀违例（`*Request`/`*Response`——现行词形 `*Req`/`*Resp`，给出改名建议） | 载体命名条款词形 |
+| E2 | 条目全拼尾缀违例（`*RequestItem`/`*ResponseItem`——现行词形 `*ReqItem`/`*RespItem`） | 载体命名条款词形 |
+| E3 | 旧容器名残留（`class Paging`/`class Paged`——现行固定件 `PageReq`/`PageResp`） | 列表条款（列表机制分层各归其位） |
 
 ## 局限（如实声明）
 

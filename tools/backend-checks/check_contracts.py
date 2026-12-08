@@ -158,6 +158,17 @@ def check_carriers(root, domain, violations):
                                    '%s 仅一枚业务字段且类型为同包载体 %s——直通包装平铺或复用该载体'
                                    % (name, ftype)))
 
+        # E 组词形判据：全拼尾缀即违例（条款词形为 Req/Resp 缩写，全拼是存量迁移形态）
+        m_req = re.match(r'^\w+Request$', name)
+        m_resp = re.match(r'^\w+Response$', name)
+        if m_req or m_resp:
+            suggested = name[:-len('Request')] + 'Req' if m_req else name[:-len('Response')] + 'Resp'
+            violations.append(('E1', rel, 1, '%s 全拼载体尾缀违例——现行词形 %s' % (name, suggested)))
+        m_item = re.match(r'^\w+(RequestItem|ResponseItem)$', name)
+        if m_item:
+            suggested = name.replace('RequestItem', 'ReqItem').replace('ResponseItem', 'RespItem')
+            violations.append(('E2', rel, 1, '%s 全拼条目尾缀违例——现行词形 %s' % (name, suggested)))
+
         # D1 契约件不互为数据源：公式后缀类的构造器/静态工厂不得以公式后缀类型为源
         if is_formula(name):
             for m4 in CTOR_RE.finditer(content):
@@ -217,6 +228,22 @@ def check_schema_confession(root, violations):
                                    '@Schema 自述恒空的死字段应删除（载体字段集=出口真实提供的字段集）'))
 
 
+def check_legacy_containers(root, violations):
+    """E3 旧容器名残留：class Paging / class Paged 声明（现行固定件 PageReq/PageResp）。"""
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if d not in SKIP_DIRS]
+        for fn in fns:
+            if not fn.endswith('.java'):
+                continue
+            p = os.path.join(dp, fn)
+            with open(p, encoding='utf-8', errors='surrogateescape') as f:
+                content = f.read()
+            for m in re.finditer(r'\b(?:class|interface|record)\s+(Paging|Paged)\b', content):
+                violations.append(('E3', os.path.relpath(p, root), line_of(content, m.start()),
+                                   '旧容器名 %s 残留——现行固定件 PageReq（入参基类）/PageResp（出参容器）'
+                                   % m.group(1)))
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     if not os.path.isdir(root):
@@ -225,6 +252,7 @@ def main():
     root = os.path.abspath(root)
 
     violations = []
+    check_legacy_containers(root, violations)
     for domain in ('request', 'response'):
         check_carriers(root, domain, violations)
     check_controllers(root, violations)
