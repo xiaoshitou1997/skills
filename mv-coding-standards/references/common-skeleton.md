@@ -374,11 +374,27 @@ public class PageReq {
     private Integer pageSize;
 
     public void setPageNumber(Integer pageNumber) {
-        this.pageNumber = (pageNumber == null || pageNumber < 1) ? DEFAULT_PAGE_NUMBER : pageNumber;
+        this.pageNumber = normalizePageNumber(pageNumber);
     }
 
     public void setPageSize(Integer pageSize) {
-        this.pageSize = (pageSize == null || pageSize < 1) ? DEFAULT_PAGE_SIZE : Math.min(pageSize, MAX_PAGE_SIZE);
+        this.pageSize = normalizePageSize(pageSize);
+    }
+
+    public int safePageNumber() {
+        return normalizePageNumber(pageNumber);
+    }
+
+    public int safePageSize() {
+        return normalizePageSize(pageSize);
+    }
+
+    private static int normalizePageNumber(Integer value) {
+        return (value == null || value < 1) ? DEFAULT_PAGE_NUMBER : value;
+    }
+
+    private static int normalizePageSize(Integer value) {
+        return (value == null || value < 1) ? DEFAULT_PAGE_SIZE : Math.min(value, MAX_PAGE_SIZE);
     }
 }
 ```
