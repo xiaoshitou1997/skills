@@ -24,12 +24,16 @@ def line_of(content, pos):
 
 
 def java_tree(root):
+    # 条款域：主代码范围，测试夹具豁免（java-guide「构建期机检」依赖与注入组）
     for dp, dns, fns in os.walk(root):
         dns[:] = [d for d in dns if d not in SKIP_DIRS]
         for fn in fns:
             if fn.endswith('.java'):
                 p = os.path.join(dp, fn)
-                yield p, os.path.relpath(p, root), load(p)
+                rel = os.path.relpath(p, root)
+                if '/src/test/' in rel.replace(os.sep, '/'):
+                    continue
+                yield p, rel, load(p)
 
 
 def domain_of(rel):

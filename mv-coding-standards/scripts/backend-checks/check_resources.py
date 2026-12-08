@@ -49,7 +49,7 @@ def check_index_formulas(root):
     for p, rel, content in walk_files(root, '.sql'):
         stripped = re.sub(r'--.*', '', content)                     # 剥 SQL 行注释
         stripped = re.sub(r'/\*.*?\*/', '', stripped, flags=re.S)   # 剥块注释
-        for m in re.finditer(r'\b(?:create\s+(?:unique\s+)?index\s+(?:if\s+not\s+exists\s+)?|add\s+constraint|constraint)\s+([a-z0-9_]+)', stripped, re.I):
+        for m in re.finditer(r'\b(?:create\s+(?:unique\s+)?index\s+(?:if\s+not\s+exists\s+)?|(?:add\s+)?constraint\s+(?!if\b))([a-z0-9_]+)', stripped, re.I):
             name = m.group(1)
             if not re.match(r'^(idx|uk|fk|ck)_[a-z0-9_]+$', name):
                 violations.append(('R2', rel, line_of(content, m.start()),

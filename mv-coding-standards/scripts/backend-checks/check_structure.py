@@ -182,8 +182,8 @@ def check_role_suffixes(root):
     for domain, suffix in pairs:
         for dp, dns, fns in os.walk(root):
             dns[:] = [d for d in dns if d not in SKIP_DIRS]
-            if os.path.basename(dp) != domain:
-                continue
+            if os.path.basename(dp) != domain or '/src/test/' in dp.replace(os.sep, '/'):
+                continue  # 测试夹具豁免（主代码范围条款）
             for fn in fns:
                 if fn.endswith('.java') and not fn[:-5].endswith(suffix) \
                         and not re.match(r'^\w+Controller$', fn[:-5]) if suffix != 'Service' else False:
