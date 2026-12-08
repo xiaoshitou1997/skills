@@ -13,6 +13,8 @@
 | `check_annotations.py` | G 注入与配置绑定禁令 / Lombok 禁令 / 类型与事务通道 / 语句级近似（零注释/通配符 import/System.out/日志中文） |
 | `check_resources.py` | R Flyway 命名与索引公式 / 配置断言 / 权限码溯源 / i18n 双语齐备 / 错误码唯一性 |
 | `check_deps.py` | D 禁引库 / 五名同串 |
+| `check_skeleton.py` | SK `-common` 固定件类清单封闭（骨架字面全集）/ 横切骨架件存在性 |
+| `check_frontend.py` | FE 前端机检（TS any/危险 HTML/硬编码文案/直连数据获取/文案双语——前端项目独立执行） |
 
 ## 用法
 

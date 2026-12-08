@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """骨架内置机检脚本集——统一入口。
 
-依次执行全部机检模块（载体契约 A-E、包结构 F、注解与语句 G、资源与配置 R、依赖闸 D），
+依次执行全部后端机检模块（载体契约 A-E、包结构 F、注解与语句 G、资源与配置 R、依赖闸 D、骨架符合度 SK；前端项目另执行 check_frontend.py），
 汇总违例、任一模块非零即整体非零退出。
 用法：python3 run_checks.py <项目根>
 判据与 java-guide「构建期机检」条款同源；项目初始化随骨架复制本目录、CI 构建期首步执行；
@@ -19,6 +19,7 @@ MODULES = [
     'check_annotations.py',
     'check_resources.py',
     'check_deps.py',
+    'check_skeleton.py',
 ]
 
 
