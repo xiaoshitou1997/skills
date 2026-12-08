@@ -1175,7 +1175,7 @@ public class UserAccountUserDetailsService implements UserDetailsService {
 }
 ```
 
-起步档固定角色（如上 `role` 字段）；权限矩阵出现即升分化档（样板区「RBAC 分化档」）：`permissions` 权限树 + `roles` 表 + `role_permissions` 授予关联，装载经 `PermissionResolver` 展开角色全部权限码装配 authorities，判定以种子码字面串 exact-match。
+起步档固定角色（如上 `role` 字段，双端单体必须实现）；分化档默认不实现，用户需求明示权限分化才升（样板区「RBAC 分化档」为触发时形态标准答案）：`permissions` 权限树 + `roles` 表 + `role_permissions` 授予关联，装载经 `PermissionResolver` 展开角色全部权限码装配 authorities，判定以种子码字面串 exact-match。
 
 ```java
 @Data
@@ -1235,7 +1235,7 @@ public class AdminInitializer implements ApplicationRunner {
 
 ### RBAC 分化档（权限矩阵）
 
-权限点树种子化后无 Java 枚举定义（码唯一真源是 V2 种子，判定以字面串 exact-match 引用）；节点类型枚举实现 Localizable：
+分化档是条件件：默认不实现，用户需求明示要求权限分化时才落（升档触发判据见 java-guide「角色与权限」——双端单体必须实现的起步档见「权限点与初始管理员」），本节是需求触发时的形态标准答案。权限点树种子化后无 Java 枚举定义（码唯一真源是 V2 种子，判定以字面串 exact-match 引用）；节点类型枚举实现 Localizable：
 
 ```java
 public enum PermissionNodeTypeEnum implements Localizable {
