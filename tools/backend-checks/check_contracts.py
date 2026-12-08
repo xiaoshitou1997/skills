@@ -19,7 +19,8 @@ import sys
 
 SKIP_DIRS = {'target', 'build', 'dist', 'out', '.git', '.idea', 'node_modules', '.mv'}
 DOMAIN_DIRS = {'request', 'response', 'controller', 'service'}
-ACTIONS = ('List', 'Get', 'Create', 'Update', 'Delete', 'Change', 'Register', 'Login', 'Logout')
+ACTIONS = ('Page', 'Get', 'Create', 'Update', 'Delete', 'Change', 'Register', 'Login', 'Logout')
+WRITE_ACTIONS = ('Get', 'Create', 'Update', 'Delete', 'Change', 'Register', 'Login', 'Logout')
 FORMULA_SUFFIX = r'(?:Request|Response|RequestItem|ResponseItem)'
 
 CLASS_RE = re.compile(r'(?:public\s+)?(?:final\s+|abstract\s+)*(?:class|record|interface|enum)\s+(\w+)')
@@ -79,15 +80,27 @@ def check_carriers(root, domain, violations):
             violations.append(('A1', rel, line_of(content, CLASS_RE.search(content).start()),
                                '类名 %s 与文件名不一致' % name))
 
-        # A2 条目类 Action 位动作词白名单（Page 是结构宿主名不是动作词）
-        m = re.match(r'^(\w+)(RequestItem|ResponseItem)$', name)
-        if m and not m.group(1).startswith(ACTIONS):
+        # A2 条目类三态检查（写动作条目带方向中缀 / 分页条目 Page 前缀无方向中缀 / 交叉与裸形态违例）
+        m = re.match(r'^Page\w+(Request|Response)Item$', name)
+        if m:
             violations.append(('A2', rel, 1,
-                               '条目类 %s 前缀不是端点动作词（%s）——Page 一类结构宿主名不作动作词' % (name, '/'.join(ACTIONS))))
+                               '%s：分页条目不带方向中缀（方向由 Page 词机械可导），应为 %s'
+                               % (name, re.sub(r'(Request|Response)Item$', 'Item', name))))
+        elif re.match(r'^(\w+)(RequestItem|ResponseItem)$', name):
+            if not name.startswith(WRITE_ACTIONS):
+                violations.append(('A2', rel, 1,
+                                   '写动作条目 %s 前缀不是端点动作词（%s）'
+                                   % (name, '/'.join(WRITE_ACTIONS))))
+        elif re.match(r'^Page\w+Item$', name):
+            pass  # 分页条目合法形态 Page${Entity}Item
+        elif re.match(r'^\w+Item$', name):
+            violations.append(('A2', rel, 1,
+                               '裸条目类 %s（实体名+Item，无 Page 前缀无方向中缀）禁止'
+                               '——分页条目 Page${Entity}Item、写动作条目 ${Action}${Entity}RequestItem/ResponseItem' % name))
 
-        # A6 per-实体 Page 容器退役（统一容器 ListResponse）
+        # A6 per-实体 Page 容器退役（统一容器 Paged）
         if re.match(r'^Page\w+Response$', name):
-            violations.append(('A6', rel, 1, '%s：per-实体 Page 容器已退役，出网统一 ListResponse<E>' % name))
+            violations.append(('A6', rel, 1, '%s：per-实体 Page 容器已退役，出网统一 Paged<E>' % name))
 
         for ftype, fname, fpos in fields:
             # A3 方向一致性：条目类型与宿主方向一致
@@ -121,12 +134,12 @@ def check_carriers(root, domain, violations):
                 violations.append(('C1', rel, line_of(content, fpos),
                                    '码列表字段须命名 permissionCodes（现名 permissions）'))
 
-        # C2 列表入参旧形态：page/size/sort 字段（Pageable 归 B2）
-        if re.match(r'^List\w+Request$', name):
+        # C2 列表入参旧形态：page/size/sort 字段（类名双态：存量 List 系与终态 Page 系）
+        if re.match(r'^(List|Page)\w+Request$', name):
             for ftype, fname, fpos in fields:
                 if ftype in ('Integer', 'int') and fname in ('page', 'size'):
                     violations.append(('C2', rel, line_of(content, fpos),
-                                       '列表入参字段 %s.%s 应为 pageNumber/pageSize（ListRequest 基类）'
+                                       '列表入参字段 %s.%s 应为 pageNumber/pageSize（Paging 基类）'
                                        % (name, fname)))
                 if fname == 'sort':
                     violations.append(('C2', rel, line_of(content, fpos),
@@ -166,7 +179,7 @@ def check_controllers(root, violations):
     for p, rel, content in walk_domain(root, 'controller'):
         for m in re.finditer(r'Result<Page<', content):
             violations.append(('B1', rel, line_of(content, m.start()),
-                               'Result<Page<...>>：Page 宿主出网禁，统一容器 ListResponse<E>'))
+                               'Result<Page<...>>：Page 宿主出网禁，统一容器 Paged<E>'))
         for m in re.finditer(r'Result<List<String>>', content):
             violations.append(('B3', rel, line_of(content, m.start()),
                                'Controller 返回裸码列表 Result<List<String>>——集合走结构化载体'))
@@ -188,7 +201,7 @@ def check_services(root, violations):
         for m in re.finditer(r'public\s+[\w.<>,\s]*\bPage(?:able)?<[\w.<>,\s]*\s+\w+\s*\(', content):
             violations.append(('B4', rel, line_of(content, m.start()),
                                'Service 方法签名返回 Spring Page 族——Page 止步 Service 内部，'
-                               '出口转 ListResponse.of(page, mapper)'))
+                               '出口转 Paged.of(page, mapper)'))
 
 
 def check_schema_confession(root, violations):

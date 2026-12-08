@@ -242,7 +242,7 @@ public class I18nConfig {
 # messages_zh_CN.properties
 error.user.not-found.message=用户不存在
 dict.user-status.active.label=在职
-validation.listUser.username.size=用户名长度不能超过 64 个字符
+validation.pageUser.username.size=用户名长度不能超过 64 个字符
 validation.login.username.notBlank=用户名不能为空
 ```
 
@@ -250,7 +250,7 @@ validation.login.username.notBlank=用户名不能为空
 # messages_en_US.properties
 error.user.not-found.message=User not found
 dict.user-status.active.label=Active
-validation.listUser.username.size=Username must be at most 64 characters
+validation.pageUser.username.size=Username must be at most 64 characters
 validation.login.username.notBlank=Username must not be blank
 ```
 
@@ -374,15 +374,15 @@ public record GetSessionResponse(String username) {
 
 ```java
 @Data
-public class ListResponse<E> {
+public class Paged<E> {
 
     private Integer pageNumber;
     private Integer pageSize;
     private Long total;
     private List<E> items = List.of();
 
-    public static <E> ListResponse<E> of(Integer pageNumber, Integer pageSize, long total, List<E> items) {
-        ListResponse<E> resp = new ListResponse<>();
+    public static <E> Paged<E> of(Integer pageNumber, Integer pageSize, long total, List<E> items) {
+        Paged<E> resp = new Paged<>();
         resp.pageNumber = pageNumber;
         resp.pageSize = pageSize;
         resp.total = total;
@@ -390,12 +390,12 @@ public class ListResponse<E> {
         return resp;
     }
 
-    public static <T, E> ListResponse<E> of(Page<T> page, Function<T, E> mapper) {
+    public static <T, E> Paged<E> of(Page<T> page, Function<T, E> mapper) {
         return of(page.getNumber() + 1, page.getSize(), page.getTotalElements(),
             page.getContent().stream().map(mapper).toList());
     }
 
-    public static <E> ListResponse<E> singlePage(List<E> items) {
+    public static <E> Paged<E> singlePage(List<E> items) {
         int size = items == null ? 0 : items.size();
         return of(1, size, size, items);
     }
@@ -404,7 +404,7 @@ public class ListResponse<E> {
 
 ```java
 @Data
-public class ListRequest {
+public class Paging {
 
     public static final int DEFAULT_PAGE_NUMBER = 1;
     public static final int DEFAULT_PAGE_SIZE = 20;
@@ -781,13 +781,13 @@ public enum AuditMessageEnum implements Localizable {
 
 ### 载体范式
 
-列表入参继承基类 `ListRequest`（分页字段、归一 setter 与常量一次声明全继承，业务字段平铺子类），校验键格式 `validation.{载体}.{字段}.{约束}`：
+列表入参继承基类 `Paging`（分页字段、归一 setter 与常量一次声明全继承，业务字段平铺子类），校验键格式 `validation.{载体}.{字段}.{约束}`：
 
 ```java
 @Data
-public class ListUserRequest extends ListRequest {
+public class PageUserRequest extends Paging {
 
-    @Size(max = 64, message = "{validation.listUser.username.size}") private String username;
+    @Size(max = 64, message = "{validation.pageUser.username.size}") private String username;
 }
 ```
 
@@ -995,9 +995,9 @@ public enum UserErrorCodeEnum implements ErrorCode {
 
 ```java
 @Data
-public class ListUserRequest extends ListRequest {
+public class PageUserRequest extends Paging {
 
-    @Size(max = 64, message = "{validation.listUser.username.size}") private String username;
+    @Size(max = 64, message = "{validation.pageUser.username.size}") private String username;
 }
 ```
 
@@ -1021,13 +1021,13 @@ public class GetUserResponse {
 
 ```java
 @Data
-public class ListUserResponseItem {
+public class PageUserItem {
 
     private Long id;
     private String username;
     private Instant createdAt;
 
-    public ListUserResponseItem(UserEntity user) {
+    public PageUserItem(UserEntity user) {
         this.id = user.getId();
         this.username = user.getUsername();
         this.createdAt = user.getCreatedAt();
@@ -1049,8 +1049,8 @@ public class UserController {
     }
 
     @GetMapping
-    public Result<ListResponse<ListUserResponseItem>> list(ListUserRequest request) {
-        return Result.success(userService.list(request));
+    public Result<Paged<PageUserItem>> page(PageUserRequest request) {
+        return Result.success(userService.page(request));
     }
 
     @GetMapping("/{id}")
@@ -1096,11 +1096,11 @@ public class UserService {
         this.userRepository = userRepository;
     }
 
-    public ListResponse<ListUserResponseItem> list(ListUserRequest request) {
+    public Paged<PageUserItem> page(PageUserRequest request) {
         Page<UserEntity> page = userRepository.findByUsernameContaining(request.getUsername(),
             PageRequest.of(request.safePageNumber() - 1, request.safePageSize(),
                 Sort.by(Sort.Direction.DESC, "id")));
-        return ListResponse.of(page, ListUserResponseItem::new);
+        return Paged.of(page, PageUserItem::new);
     }
 
     public GetUserResponse get(Long id) {

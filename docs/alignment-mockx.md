@@ -6,7 +6,7 @@ skills 立法（真源）与 mockx 实现（标杆验证场）的双向对齐追
 
 | 要求 | mockx 动作 | 状态 |
 |---|---|---|
-| 条目公式 `${Action}${Entity}RequestItem/ResponseItem`（方向后缀；`Page` 是分页结构宿主名不是动作词） | 条目类 Page 前缀九类（AuditLog/RequestLog/Server/Template/User/UserConversation/Conversation/Endpoint/Scene）改回 List 前缀 | 待对齐 |
+| 条目双公式：分页条目 `Page${Entity}Item`（无方向中缀）；写动作条目 `${Action}${Entity}RequestItem/ResponseItem`（方向后缀） | 条目类 Page 前缀九类（AuditLog/RequestLog/Server/Template/User/UserConversation/Conversation/Endpoint/Scene）删方向中缀（`PageXxxResponseItem` → `PageXxxItem`） | 待对齐 |
 | 嵌套从属结构中性命名（无方向前缀、无 Item/Response 后缀） | ServerDiagnostic/EndpointExport/SceneExport/TemplateDetailEndpoint/TemplateDetailScene/CacheSnapshotItem/DashboardLogItem 改中性业务名 | 待对齐 |
 | 契约件不互为数据源（skills 4a06759） | `CreateConversationResponse(ListConversationResponseItem)` 构造器退役，改 `ConversationEntity` 构造 | 待对齐 |
 | 单字段直通包装禁令 | `ExportTemplateResponse{ServerTemplate}` 平铺或复用，导出走文件下载形态 | 待对齐 |
@@ -18,8 +18,8 @@ skills 立法（真源）与 mockx 实现（标杆验证场）的双向对齐追
 
 | 要求 | mockx 动作 | 状态 |
 |---|---|---|
-| `ListRequest` 基类 | `page`/`size`/`sort` → `pageNumber`/`pageSize`（无 sort），继承基类取归一 setter 与 safe 方法 | 待对齐 |
-| `ListResponse<E>` 统一容器 | `Page`/`List${Entity}Response` 全退役；分页回显四字段、非分页 `singlePage` 单页全集 | 待对齐 |
+| `Paging` 基类（`Page` 动作统一分页/非分页查询，`List` 动作退役） | `page`/`size`/`sort` → `pageNumber`/`pageSize`（无 sort），入参类 `List*Request` 改 `Page*Request`、继承基类取归一 setter 与 safe 方法 | 待对齐 |
+| `Paged<E>` 统一容器 | Spring `Page` 与 per-实体 `Page*Response` 全退役；分页回显四字段、非分页 `singlePage` 单页全集 | 待对齐 |
 | 排序退役 | 前端不传排序字段，默认 `order by id desc` 后端定序 | 待对齐 |
 | Top-N 禁对外 | 消息列表 `findTop200` 改真分页（第 201 条后静默丢失） | 待对齐 |
 | 行元素复用 | 分页与非分页同容器复用同一条目类，不因分页另造 | 待对齐 |

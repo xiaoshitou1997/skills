@@ -17,17 +17,17 @@ python3 tools/backend-checks/check_contracts.py <项目根>
 | 判据 | 检查内容 | 条款锚（java-guide.md） |
 |---|---|---|
 | A1 | 类名与文件名一致 | Java 语言规则 |
-| A2 | 条目类前缀须端点动作词起头（`Page` 一类结构宿主名不是动作词） | 「构建期机检」载体动作词白名单；载体命名条款 |
+| A2 | 条目类三态检查：分页条目 `Page${Entity}Item` 合法（无方向中缀）；写动作条目 `${Action}${Entity}RequestItem/ResponseItem` 前缀须动作词起头；交叉形态（`Page${Entity}ResponseItem`，带方向中缀）与裸 `XxxItem` 违例 | 「构建期机检」载体动作词白名单与方向一致性；载体命名条款（条目双公式） |
 | A3 | 方向一致性：`*RequestItem` 仅 `*Request` 容器声明、`*ResponseItem` 仅 `*Response` 容器声明 | 「构建期机检」方向一致性；载体命名条款 |
 | A4 | 嵌套从属结构中性命名：`response` 包载体字段不得引用同包另一 `*Response` | 载体命名条款「公式域两层封顶」（深层业务物即名） |
 | A5 | 单字段直通包装：响应载体唯一业务字段恰为同包载体即拦 | 「构建期机检」单字段直通包装；载体命名条款（直通包装禁令） |
-| A6 | per-实体 `Page*Response` 容器退役（出网统一 `ListResponse<E>`） | 「列表机制分层各归其位」条款 |
+| A6 | per-实体 `Page*Response` 容器退役（出网统一 `Paged<E>`） | 「列表机制分层各归其位」条款 |
 | B1 | `Result<Page<...>>` 出网禁（controller 域） | 「构建期机检」Page 族止步 Service；`Result<T>` 闭集三族 |
 | B2 | 载体字段不声明 `Page`/`Pageable`/`PageRequest` | 「构建期机检」Page 族止步 Service |
 | B3 | Controller 返回裸码列表 `Result<List<String>>` | `Result<T>` 闭集三族（JDK 集合一律不作 `T`） |
 | B4 | `XxxService` 公有方法签名返回 Spring `Page` 族——Page 穿透 Service 边界 | 「构建期机检」Page 族止步 Service |
 | C1 | 码列表字段须命名 `permissionCodes`（禁裸复数 `permissions`） | 载体命名条款「标量集合字段名带元素类型语义」 |
-| C2 | 列表入参旧形态：`page`/`size` 字段（应 `pageNumber`/`pageSize`）、`sort` 字段（排序退役） | 「列表机制分层各归其位」条款（`ListRequest` 基类、排序退役） |
+| C2 | 列表入参旧形态：`page`/`size` 字段（应 `pageNumber`/`pageSize`）、`sort` 字段（排序退役）；类名双态（存量 `List*Request` 与终态 `Page*Request`） | 「列表机制分层各归其位」条款（`Paging` 基类、排序退役） |
 | C3 | `@Schema` 自述恒空的死字段 | 「同一功能一个接口」条款（载体字段集=出口真实提供的字段集） |
 | D1 | 契约件不互为数据源：公式后缀类的显式构造器、静态工厂（`of` 豁免）与 `@AllArgsConstructor` 生成构造器不得以公式后缀类型为源 | 载体命名条款（契约件不互为数据源，各自从实体投影） |
 
