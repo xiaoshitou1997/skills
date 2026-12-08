@@ -1,6 +1,6 @@
 # 通用骨架目录（字面定义）
 
-本文件是**机制固定件的集合**，不是抄写模板：包络、异常、认证出口、会话与字典端点、断言与守卫一类机制代码以固定实现入件，项目直接依赖，**不复制机制源码**——项目里出现第二份相同机制即设计错误。判定法：新代码先过「机制还是业务」二分，机制进固定件、业务留项目；固定件的项目差异只以装配或声明表达（如 AuthenticationManager 装配、`DictRegistry.register` 枚举声明），不以复制源码方式特化。骨架字面优先取标杆项目（mockx）已验证实现——mockx 跑通的形态直接入骨架字面，不经第二次设计；立法与骨架同批生效，mockx 对齐状态追踪见 `docs/alignment-mockx.md`。
+本文件是**机制固定件的集合**，不是抄写模板：包络、异常、认证出口、会话与字典端点、断言与守卫一类机制代码以固定实现入件，项目直接依赖，**不复制机制源码**——项目里出现第二份相同机制即设计错误。判定法：新代码先过「机制还是业务」二分，机制进固定件、业务留项目；载体与分层样板（文件尾专区）是 AI 生成业务载体与分层代码的形态标准答案，照样板形态填业务字段、不另创形态；固定件的项目差异只以装配或声明表达（如 AuthenticationManager 装配、`DictRegistry.register` 枚举声明），不以复制源码方式特化。骨架字面优先取标杆项目（mockx）已验证实现——mockx 跑通的形态直接入骨架字面，不经第二次设计；立法与骨架同批生效，mockx 对齐状态追踪见 `docs/alignment-mockx.md`。
 
 本文件同时是固定件的**字面定义**——不是判据描述，是逐字可拷贝的代码（供 `-common` 模块按件落位）。行为判据（何时用、如何扩展）见 [java-guide.md](java-guide.md) 与 [spring-guide.md](spring-guide.md) 对应条款。骨架统一形态：载体按可变性分治——需 setter 的可变载体（请求、消息、变体、配置属性）用 `@Data` 类，不可变载体（响应、包络）用 `record`，枚举字段访问器经 `@Getter`，需继承的基类与异常用 `class`。代码零注释，语义由命名承担；示例包根为 `shop`，import 按需补齐。固定件类清单封闭：项目不增删固定件类、不改固定件公共签名与语义（`util/` 纯工具随项目增）；骨架演进即规范修订，改字面与改条款同批生效，项目随同批升级（判据见 java-guide「包与模块分层」）。
 
@@ -845,6 +845,206 @@ public class AsyncConfig {
         return new ThreadPoolExecutor(2, 4, 60, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(100),
             new ThreadPoolExecutor.CallerRunsPolicy());
+    }
+}
+```
+
+
+## 载体与分层样板（形态标准答案）
+
+用户模块样板照抄形态、填业务字段；样板随条款同批演进，演进判据见文件头（优先取标杆项目 mockx 已验证实现）。
+
+### 实体与仓储
+
+```java
+@MappedSuperclass
+@Getter
+@Setter
+public abstract class BaseEntity {
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @UpdateTimestamp
+    @Column
+    private Instant updatedAt;
+}
+```
+
+```java
+@Getter
+@Setter
+@Entity
+@Table(name = "users")
+public class UserEntity extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 64)
+    private String username;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 32)
+    private UserStatusEnum status;
+}
+```
+
+```java
+public interface UserRepository extends JpaRepository<UserEntity, Long> {
+
+    Page<UserEntity> findByUsernameContaining(String username, Pageable pageable);
+}
+```
+
+### 值域枚举与错误码
+
+```java
+public enum UserStatusEnum implements Localizable {
+    ACTIVE, ARCHIVED
+}
+```
+
+```java
+public enum UserErrorCodeEnum implements ErrorCode {
+
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, 201001);
+}
+```
+
+### 载体族
+
+```java
+@Data
+public class ListUserRequest extends ListRequest {
+
+    @Size(max = 64, message = "{validation.listUser.username.size}") private String username;
+}
+```
+
+```java
+@Data
+public class GetUserResponse {
+
+    private Long id;
+    private String username;
+    private UserStatusEnum status;
+    private Instant createdAt;
+
+    public GetUserResponse(UserEntity user) {
+        this.id = user.getId();
+        this.username = user.getUsername();
+        this.status = user.getStatus();
+        this.createdAt = user.getCreatedAt();
+    }
+}
+```
+
+```java
+@Data
+public class ListUserResponseItem {
+
+    private Long id;
+    private String username;
+    private Instant createdAt;
+
+    public ListUserResponseItem(UserEntity user) {
+        this.id = user.getId();
+        this.username = user.getUsername();
+        this.createdAt = user.getCreatedAt();
+    }
+}
+```
+
+### Controller（五动词，一行委托）
+
+```java
+@RestController
+@RequestMapping("/api/v1/users")
+public class UserController {
+
+    private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+
+    @GetMapping
+    public Result<ListResponse<ListUserResponseItem>> list(ListUserRequest request) {
+        return Result.success(userService.list(request));
+    }
+
+    @GetMapping("/{id}")
+    public Result<GetUserResponse> get(@PathVariable Long id) {
+        return Result.success(userService.get(id));
+    }
+
+    @PostMapping
+    public Result<CreateUserResponse> create(@Valid @RequestBody CreateUserRequest request) {
+        return Result.success(userService.create(request));
+    }
+
+    @PutMapping("/{id}")
+    public Result<UpdateUserResponse> update(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest request) {
+        return Result.success(userService.update(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable Long id) {
+        userService.delete(id);
+        return Result.success();
+    }
+}
+```
+
+### Service（五动词，实体禁出、转换在出口）
+
+```java
+@Service
+public class UserService {
+
+    private final UserRepository userRepository;
+
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+
+    public ListResponse<ListUserResponseItem> list(ListUserRequest request) {
+        Page<UserEntity> page = userRepository.findByUsernameContaining(request.getUsername(),
+            PageRequest.of(request.safePageNumber() - 1, request.safePageSize(),
+                Sort.by(Sort.Direction.DESC, "id")));
+        return ListResponse.of(page, ListUserResponseItem::new);
+    }
+
+    public GetUserResponse get(Long id) {
+        UserEntity user = Asserts.notNull(userRepository.findById(id).orElse(null),
+            UserErrorCodeEnum.USER_NOT_FOUND, id);
+        return new GetUserResponse(user);
+    }
+
+    @Transactional
+    public CreateUserResponse create(CreateUserRequest request) {
+        UserEntity user = new UserEntity();
+        user.setUsername(request.getUsername());
+        user.setStatus(UserStatusEnum.ACTIVE);
+        return new CreateUserResponse(userRepository.save(user).getId());
+    }
+
+    @Transactional
+    public UpdateUserResponse update(Long id, UpdateUserRequest request) {
+        UserEntity user = Asserts.notNull(userRepository.findById(id).orElse(null),
+            UserErrorCodeEnum.USER_NOT_FOUND, id);
+        user.setUsername(request.getUsername());
+        return new UpdateUserResponse(user);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        UserEntity user = Asserts.notNull(userRepository.findById(id).orElse(null),
+            UserErrorCodeEnum.USER_NOT_FOUND, id);
+        user.setStatus(UserStatusEnum.ARCHIVED);
     }
 }
 ```
