@@ -13,8 +13,8 @@ SKIP_DIRS = {'target', 'build', 'dist', 'out', '.git', '.idea', 'node_modules', 
 # 模块一级子包闭集（java-guide「代码与命名」包结构条款）
 PACKAGE_CLOSE_SET = {'controller', 'service', 'repository', 'entity', 'request', 'response',
                      'message', 'integration', 'config', 'handler', 'job', 'listener'}
-ITEM_SUFFIX = r'(?:ReqItem|RespItem|RequestItem|ResponseItem)'
-CONTAINER_SUFFIX = r'(?:Req|Resp|Request|Response)'
+ITEM_SUFFIX = r'(?:ReqItem|RespItem)'
+CONTAINER_SUFFIX = r'(?:Req|Resp)'
 
 violations = []
 

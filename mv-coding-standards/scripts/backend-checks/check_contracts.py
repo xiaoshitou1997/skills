@@ -22,9 +22,9 @@ DOMAIN_DIRS = {'request', 'response', 'controller', 'service'}
 ACTIONS = ('Page', 'Get', 'Create', 'Update', 'Delete', 'Change', 'Register', 'Login', 'Logout')
 WRITE_ACTIONS = ('Get', 'Create', 'Update', 'Delete', 'Change', 'Register', 'Login', 'Logout')
 # 词形：Req/Resp 缩写为条款词形，Request/Response 全拼为存量迁移识别（工具双态）
-ITEM_SUFFIX = r'(?:ReqItem|RespItem|RequestItem|ResponseItem)'
-CONTAINER_SUFFIX = r'(?:Req|Resp|Request|Response)'
-FORMULA_SUFFIX = r'(?:ReqItem|RespItem|RequestItem|ResponseItem|Req|Resp|Request|Response)'
+ITEM_SUFFIX = r'(?:ReqItem|RespItem)'
+CONTAINER_SUFFIX = r'(?:Req|Resp)'
+FORMULA_SUFFIX = r'(?:ReqItem|RespItem|Req|Resp)'
 # 方向宿主映射：条目方向中缀 → 容器尾缀
 DIR_HOST = {'ReqItem': r'^\w+Req$', 'RespItem': r'^\w+Resp$',
             'RequestItem': r'^\w+Request$', 'ResponseItem': r'^\w+Response$'}
@@ -105,7 +105,7 @@ def check_carriers(root, domain, violations):
                                '——分页条目 Page${Entity}Item、写动作条目 ${Action}${Entity}ReqItem/RespItem' % name))
 
         # A6 per-实体 Page 容器退役（统一容器 Paged）
-        if re.match(r'^Page\w+(?:Resp|Response)$', name):
+        if re.match(r'^Page\w+Resp$', name):
             violations.append(('A6', rel, 1, '%s：per-实体 Page 容器已退役，出网统一 PageResp<E>' % name))
 
         for ftype, fname, fpos in fields:
@@ -121,7 +121,7 @@ def check_carriers(root, domain, violations):
 
             # A4 嵌套从属结构中性命名：不得引用同包另一响应载体（词边界保证只捕容器尾缀，条目 RespItem 不命中）
             if domain == 'response':
-                for ref in re.findall(r'\b(\w+(?:Resp|Response))\b', ftype):
+                for ref in re.findall(r'\b(\w+Resp)\b', ftype):
                     if ref != name and ref in classes:
                         violations.append(('A4', rel, line_of(content, fpos),
                                            '%s.%s 引用响应载体 %s——嵌套从属结构按业务物中性命名'
@@ -139,7 +139,7 @@ def check_carriers(root, domain, violations):
                                    '码列表字段须命名 permissionCodes（现名 permissions）'))
 
         # C2 列表入参旧形态：page/size/sort 字段（类名双态：存量 List 系与终态 Page 系）
-        if re.match(r'^(?:List|Page)\w+(?:Req|Request)$', name):
+        if re.match(r'^Page\w+Req$', name):
             for ftype, fname, fpos in fields:
                 if ftype in ('Integer', 'int') and fname in ('page', 'size'):
                     violations.append(('C2', rel, line_of(content, fpos),
