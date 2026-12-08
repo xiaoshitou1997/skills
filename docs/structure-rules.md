@@ -69,7 +69,7 @@
 - 只读诊断与写操作分开；缺依赖（工具/扫描器）时如实报缺失，不虚构成功。
 - Shell/Python 文件必须 LF（`.gitattributes` 已固定 `eol=lf`）。
 - 跨 skill 复用的脚本保持字节级一致（DUPLICATE_GROUPS 校验），或干脆不复制。
-- 跨项目交付的工具（不隶属单一 skill 的迁移期扫描器一类）落顶层 `tools/<工具名>/`，目录内 README 承载用法与判据来源；引用归宿按「校验与同步点」第 6 条——被文档引用为正式工具。
+- skill 自带的检查与交付脚本落本 skill `scripts/`，SKILL.md 以 `${SKILL_ROOT}/scripts/...` 引用并写明 SKILL_ROOT 需显式赋值；不设顶层 `tools/` 目录。
 
 ## 运行时目录
 

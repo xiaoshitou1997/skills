@@ -17,7 +17,7 @@ description: 编写、修改、重构或审查业务代码与软件测试时使�
 
 ## SKILL_ROOT 与质量检查脚本
 
-`SKILL_ROOT` 指向本 skill 目录，Agent 不保证自动提供，使用前显式赋值（如 `SKILL_ROOT="<本 skill 目录绝对路径>"`），从加载的 SKILL.md 定位；展开后的路径恒加引号；工作目录保持为用户项目，不切换到 skill 目录。项目级质量检查脚本用法：交付前执行 `"${SKILL_ROOT}/scripts/quality-check.sh" quick`，深入验证用 `full`。该脚本按项目类型执行项目级检查（package.json 走探测到的包管理器与既有脚本，pom.xml、build.gradle 走对应构建命令）；项目已有等价检查时优先项目检查并说明；需要模块或测试范围验证时直接使用项目已有命令，并报告验证范围与既有失败，不因脚本缺少范围参数扩大整改。静态规范和自动检查不能互相替代。
+`SKILL_ROOT` 指向本 skill 目录，Agent 不保证自动提供，使用前显式赋值（如 `SKILL_ROOT="<本 skill 目录绝对路径>"`），从加载的 SKILL.md 定位；展开后的路径恒加引号；工作目录保持为用户项目，不切换到 skill 目录。项目级质量检查脚本用法：交付前执行 `"${SKILL_ROOT}/scripts/quality-check.sh" quick`，深入验证用 `full`。该脚本按项目类型执行项目级检查（package.json 走探测到的包管理器与既有脚本，pom.xml、build.gradle 走对应构建命令）；项目已有等价检查时优先项目检查并说明；需要模块或测试范围验证时直接使用项目已有命令，并报告验证范围与既有失败，不因脚本缺少范围参数扩大整改。静态规范和自动检查不能互相替代。骨架内置机检脚本集 `scripts/backend-checks/`（载体契约/包结构/注解与语句/资源与配置/依赖闸五模块）：项目初始化随骨架复制进项目、CI 构建期首步执行 `python3 run_checks.py <项目根>`，存量项目对齐改造期直接对仓内目录执行；判据与 [references/java-guide.md](references/java-guide.md)「构建期机检」条款同源，细则见 scripts/backend-checks/README.md。
 
 ## 后端 Java（Spring Boot 基线）
 

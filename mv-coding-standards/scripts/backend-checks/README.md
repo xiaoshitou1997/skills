@@ -1,8 +1,27 @@
-# backend-checks 载体契约迁移期机检
+# backend-checks 骨架内置机检脚本集
 
-存量项目按 `mv-coding-standards` 立法对齐改造期间的**文本级扫描工具**，不依赖编译，违例即非零退出。判据与 `java-guide.md`「构建期机检」条款同源并同批维护；工具判据与条款判据不一致按双真源漂移处理。
+`mv-coding-standards` 骨架内置的**后端机检脚本集**：判据与 `java-guide.md`「构建期机检」条款同源并同批维护，工具判据与条款判据不一致按双真源漂移处理。
 
-**定位边界**：本工具覆盖机械可判定判据的文本近似，服务迁移期「先扫出来再改」；新项目与已完成对齐的项目以**项目内构建期机检为准**（ArchUnit 规则单测样板见 `common-skeleton.md` 测试样板节，机检清单全量见 `java-guide.md`「构建期机检」），对齐完成即退役本工具。
+**定位**：项目初始化随骨架整体复制进项目、CI 构建期首步执行（违例即非零退出，不靠评审兜底）；存量项目对齐改造期直接对仓内目录执行（`python3 run_checks.py <项目根>`），判据双态识别现行词形与存量形态；与项目内 ArchUnit 规则单测（构建期编译级判据，样板见 `common-skeleton.md` 测试样板节）双轨——文本级近似覆盖形态与词形，编译级覆盖类型与依赖图。
+
+**模块**（统一入口 `run_checks.py` 依次执行、任一非零即整体非零）：
+
+| 模块 | 判据组 |
+|---|---|
+| `check_contracts.py` | A 条目与方向 / B Page 族边界 / C 字段形态 / D 契约件转换源 / E 词形 |
+| `check_structure.py` | F 一级包闭集 / 载体包位分装 / 实体落位与 @Table / 枚举后缀 / 消息包络 / 面控制器路径 / 入包资格 / 错误码构造两参 |
+| `check_annotations.py` | G 注入与配置绑定禁令 / Lombok 禁令 / 类型与事务通道 / 语句级近似（零注释/通配符 import/System.out/日志中文） |
+| `check_resources.py` | R Flyway 命名与索引公式 / 配置断言 / 权限码溯源 / i18n 双语齐备 / 错误码唯一性 |
+| `check_deps.py` | D 禁引库 / 五名同串 |
+
+## 用法
+
+```bash
+python3 run_checks.py <项目根>          # 统一入口，五模块依次执行
+python3 check_contracts.py <项目根>     # 单模块执行
+```
+
+扫描域自动发现（跳过 `target/`、`build/`、`dist/`、`out/`、`.git`、`.idea`、`node_modules`、`.mv`）；零依赖、标准库实现，Python 3.8+。
 
 ## 用法
 

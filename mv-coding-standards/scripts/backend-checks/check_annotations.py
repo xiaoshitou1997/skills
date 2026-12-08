@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""G 组：注解与语句禁令机检（注入方式/配置绑定/Lombok/类型通道/事务并发/语句级近似）。
+
+骨架内置机检脚本集——项目初始化即复制进项目、CI 构建期首步执行；判据与 java-guide「构建期机检」条款同源。
+用法：python3 check_annotations.py <项目根>
+"""
+import os
+import re
+import sys
+
+SKIP_DIRS = {'target', 'build', 'dist', 'out', '.git', '.idea', 'node_modules', '.mv'}
+
+violations = []
+
+
+def load(p):
+    with open(p, encoding='utf-8', errors='surrogateescape') as f:
+        return f.read()
+
+
+def line_of(content, pos):
+    return content[:pos].count('\n') + 1
+
+
+def java_tree(root):
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if d not in SKIP_DIRS]
+        for fn in fns:
+            if fn.endswith('.java'):
+                p = os.path.join(dp, fn)
+                yield p, os.path.relpath(p, root), load(p)
+
+
+def domain_of(rel):
+    parts = rel.replace(os.sep, '/').split('/')
+    return parts[-2] if len(parts) >= 2 else ''
+
+
+def class_name_of(content):
+    m = re.search(r'(?:class|interface|record|enum)\s+(\w+)', content)
+    return m.group(1) if m else ''
+
+
+def check_annotations(root):
+    """G1-G16：注解禁令与形态。"""
+    for p, rel, content in java_tree(root):
+        domain = domain_of(rel)
+        cname = class_name_of(content)
+
+        # G1 字段/setter 注入禁令（构造器注入免注解，@Autowired/@Resource 任何出现即违例）
+        for m in re.finditer(r'@(Autowired|Resource)\b', content):
+            violations.append(('G1', rel, line_of(content, m.start()),
+                               '@%s 注入禁用——一律构造器注入（单构造器免注解）' % m.group(1)))
+        # G2 @Value 禁令（@ConfigurationProperties 承载配置）
+        for m in re.finditer(r'@Value\s*\(', content):
+            violations.append(('G2', rel, line_of(content, m.start()),
+                               '@Value 禁用——配置绑定走 @ConfigurationProperties'))
+        # G3 @Builder 禁用
+        for m in re.finditer(r'@Builder\b', content):
+            violations.append(('G3', rel, line_of(content, m.start()), '@Builder 禁用'))
+        # G4 JPA 实体禁 @Data
+        if domain == 'entity' and re.search(r'^@Data\b', content, re.M):
+            violations.append(('G4', rel, 1, 'JPA 实体 %s 禁用 @Data（@Getter/@Setter）' % cname))
+        # G5 枚举禁 @Setter
+        if re.search(r'\benum\s+\w+', content) and '@Setter' in content:
+            violations.append(('G5', rel, 1, '枚举 %s 禁用 @Setter' % cname))
+        # G6 @Enumerated 限 STRING
+        for m in re.finditer(r'@Enumerated\s*\(([^)]*)\)', content):
+            if 'EnumType.STRING' not in m.group(1):
+                violations.append(('G6', rel, line_of(content, m.start()),
+                                   '@Enumerated 限 EnumType.STRING'))
+        # G7 Controller 不注入 Repository 与 EntityManager
+        if domain == 'controller':
+            for m in re.finditer(r'private\s+(?:final\s+)?(?:\w+Repository|EntityManager)\s+\w+', content):
+                violations.append(('G7', rel, line_of(content, m.start()),
+                                   'Controller 注入 %s——仓储止步 Service' % m.group(1).split()[-1]))
+        # G8 Controller 方法返回只认 Result 形态（ResponseEntity 文件下载形态豁免）
+        if domain == 'controller':
+            for m in re.finditer(r'public\s+([\w.<>,\s]+?)\s+\w+\s*\(', content):
+                rt = m.group(1).strip()
+                if rt not in ('void',) and not rt.startswith(('Result<', 'Result ', 'ResponseEntity<', 'ResponseEntity ')):
+                    violations.append(('G8', rel, line_of(content, m.start()),
+                                       'Controller 方法返回类型 %s——只认 Result 形态' % rt))
+        # G9 Page 族止步 Service：controller 域禁触碰 PageImpl/Pageable/PageRequest/Page
+        if domain == 'controller':
+            for m in re.finditer(r'\b(PageImpl|Pageable|PageRequest)\b|(?<![\w.])Page<', content):
+                violations.append(('G9', rel, line_of(content, m.start()),
+                                   'Page 族 %s 出现在 controller——止步 Service 内部' % m.group(0).strip()))
+        # G10 @Transactional 限 Service 层
+        if '@Transactional' in content and not re.match(r'^\w+Service\.java$', os.path.basename(rel)) \
+                and domain != 'service':
+            violations.append(('G10', rel, 1,
+                               '@Transactional 出现在 %s（%s）——事务注解限 Service 层' % (cname, rel)))
+        # G11 JdbcTemplate 与裸 JDBC 通道禁令
+        for m in re.finditer(r'\bJdbcTemplate\b', content):
+            violations.append(('G11', rel, line_of(content, m.start()),
+                               'JdbcTemplate 禁用——数据访问走 Repository'))
+        # G12 Executors 工厂方法禁用
+        for m in re.finditer(r'\bExecutors\.\w+', content):
+            violations.append(('G12', rel, line_of(content, m.start()),
+                               'Executors 工厂禁用——线程池显式 new ThreadPoolExecutor'))
+        # G13 SimpleDateFormat 不作 static 字段
+        for m in re.finditer(r'private\s+(?:static\s+|static\s+final\s+)*SimpleDateFormat\s', content):
+            violations.append(('G13', rel, line_of(content, m.start()),
+                               'SimpleDateFormat 不作 static 字段（线程不安全）'))
+        # G15 主代码禁 new ObjectMapper()/new JsonMapper() 自建实例
+        for m in re.finditer(r'new\s+(?:ObjectMapper|JsonMapper)\s*\(', content):
+            violations.append(('G15', rel, line_of(content, m.start()),
+                               '自建 ObjectMapper/JsonMapper——JSON 契约唯一声明点 JsonMapper 容器单例'))
+        # G16 @Async 必须显式 executor
+        for m in re.finditer(r'@Async\b\s*(\([^)]*\))?', content):
+            arg = m.group(1)
+            if arg is None or arg in ('()',):
+                violations.append(('G16', rel, line_of(content, m.start()),
+                                   '@Async 未显式指定 executor'))
+        # G17 通配符 import 禁令
+        for m in re.finditer(r'^import\s+[\w.]+\.\*;', content, re.M):
+            violations.append(('G17', rel, line_of(content, m.start()),
+                               '通配符 import 禁用'))
+        # G18 日志文案中文字符拦截（日志文案一律英文）
+        for m in re.finditer(r'log\.\w+\(\s*"[^"]*[一-鿿][^"]*"', content):
+            violations.append(('G18', rel, line_of(content, m.start()),
+                               '日志文案含中文——日志文案一律英文'))
+        # G19 System.out 禁令
+        for m in re.finditer(r'\bSystem\.out\.print', content):
+            violations.append(('G19', rel, line_of(content, m.start()),
+                               'System.out 禁用——一律 SLF4J 日志'))
+
+
+def check_code_comments(root):
+    """G20 代码零注释（行注释、块注释、Javadoc 全拦截；URL 的 :// 不误伤）。"""
+    for p, rel, content in java_tree(root):
+        for m in re.finditer(r'(?<!:)//(?!/).*', content):
+            violations.append(('G20', rel, line_of(content, m.start()),
+                               '行注释禁用——代码零注释（判据见 java-guide「构建期机检」语句级组）'))
+        for m in re.finditer(r'/\*+?', content):
+            violations.append(('G20', rel, line_of(content, m.start()),
+                               '块注释/Javadoc 禁用——代码零注释'))
+
+
+def main():
+    root = sys.argv[1] if len(sys.argv) > 1 else '.'
+    if not os.path.isdir(root):
+        print('项目根不存在：%s' % root, file=sys.stderr)
+        sys.exit(2)
+    root = os.path.abspath(root)
+
+    check_annotations(root)
+    check_code_comments(root)
+
+    if violations:
+        print('注解与语句机检：%d 处违例' % len(violations))
+        for code, rel, line, msg in sorted(violations):
+            print('  [%s] %s:%d %s' % (code, rel, line, msg))
+        sys.exit(1)
+    print('注解与语句机检：通过（零违例）')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""F 组：包结构机检（模块一级包闭集/载体包位/实体落位/枚举后缀/消息包络/面控制器路径/入包资格/错误码构造）。
+
+骨架内置机检脚本集——项目初始化即复制进项目、CI 构建期首步执行；判据与 java-guide「构建期机检」条款同源。
+用法：python3 check_structure.py <项目根>
+"""
+import os
+import re
+import sys
+
+SKIP_DIRS = {'target', 'build', 'dist', 'out', '.git', '.idea', 'node_modules', '.mv'}
+# 模块一级子包闭集（java-guide「代码与命名」包结构条款）
+PACKAGE_CLOSE_SET = {'controller', 'service', 'repository', 'entity', 'request', 'response',
+                     'message', 'integration', 'config', 'handler', 'job', 'listener'}
+ITEM_SUFFIX = r'(?:ReqItem|RespItem|RequestItem|ResponseItem)'
+CONTAINER_SUFFIX = r'(?:Req|Resp|Request|Response)'
+
+violations = []
+
+
+def load(p):
+    with open(p, encoding='utf-8', errors='surrogateescape') as f:
+        return f.read()
+
+
+def line_of(content, pos):
+    return content[:pos].count('\n') + 1
+
+
+def rel_of(root, p):
+    return os.path.relpath(p, root)
+
+
+def java_tree(root):
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if d not in SKIP_DIRS]
+        for fn in fns:
+            if fn.endswith('.java'):
+                p = os.path.join(dp, fn)
+                yield p, rel_of(root, p), load(p)
+
+
+def find_module_roots(root):
+    """模块包根：含有 entity/ 或 controller/ 子目录（且子目录内有 .java）的目录。"""
+    roots = set()
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if d not in SKIP_DIRS]
+        subdirs = [d for d in dns if os.path.isdir(os.path.join(dp, d))]
+        if {'entity', 'controller'} & set(subdirs):
+            has_java = any(fn.endswith('.java') for fn in fns) or \
+                any(os.path.exists(os.path.join(dp, d, x)) and x.endswith('.java')
+                    for d in subdirs for x in os.listdir(os.path.join(dp, d)) if os.path.isdir(os.path.join(dp, d)))
+            for fn in os.listdir(dp):
+                if fn.endswith('.java'):
+                    has_java = True
+            if has_java:
+                roots.add(dp)
+    return roots
+
+
+def check_close_set(root, module_roots):
+    """F1 模块一级子包闭集：包根下一级子包名只在闭集内。"""
+    for mr in module_roots:
+        for entry in sorted(os.listdir(mr)):
+            full = os.path.join(mr, entry)
+            if not os.path.isdir(full) or entry in SKIP_DIRS:
+                continue
+            if entry not in PACKAGE_CLOSE_SET:
+                has_java = any(fn.endswith('.java') for _, _, fns in os.walk(full) for fn in fns)
+                if has_java:
+                    violations.append(('F1', rel_of(root, full), 1,
+                                       '一级子包 %s 在闭集外（闭集：%s）——新职责先修订闭集条款再落码'
+                                       % (entry, '/'.join(sorted(PACKAGE_CLOSE_SET)))))
+
+
+def check_carrier_position(root):
+    """F2 载体包位分装：request 包内 Resp/Response 尾缀类、response 包内 Req/Request 尾缀类即违例。"""
+    for domain, forbidden in (('request', r'(?:Resp|Response)(?:Item)?$'), ('response', r'(?:Req|Request)(?:Item)?$')):
+        for dp, dns, fns in os.walk(root):
+            dns[:] = [d for d in dns if d not in SKIP_DIRS]
+            if os.path.basename(dp) != domain:
+                continue
+            for fn in fns:
+                if fn.endswith('.java'):
+                    name = fn[:-5]
+                    if re.match(forbidden, name):
+                        violations.append(('F2', rel_of(root, os.path.join(dp, fn)), 1,
+                                           '%s 出现在 %s 包——载体请求与响应分装（%s/ 与 %s/）'
+                                           % (name, domain, 'request', 'response')))
+
+
+def check_entities(root):
+    """F3 实体落位与命名：@Entity 类落 entity/ 包、类名 Entity 尾缀、@Table 显式声明表名。"""
+    for p, rel, content in java_tree(root):
+        if '\nimport jakarta.persistence.Entity;' not in content and '\nimport javax.persistence.Entity;' not in content \
+                and not re.search(r'^import\s+(?:jakarta|javax)\.persistence\.Entity;', content, re.M):
+            continue
+        parts = rel.replace(os.sep, '/').split('/')
+        in_entity = 'entity' in parts
+        m = re.search(r'(?:class|interface)\s+(\w+)', content)
+        name = m.group(1) if m else os.path.basename(p)[:-5]
+        if not in_entity:
+            violations.append(('F3', rel, line_of(content, content.find('persistence.Entity')),
+                               '@Entity 实体 %s 落在 entity/ 包外' % name))
+            continue
+        if not name.endswith('Entity'):
+            violations.append(('F3', rel, 1, '实体类名 %s 缺 Entity 尾缀' % name))
+        if '@Table' not in content:
+            violations.append(('F3', rel, 1, '实体 %s 未显式声明 @Table 表名' % name))
+
+
+def check_enum_suffix(root):
+    """F4 枚举后缀：enum 声明类名须 Enum 尾缀（错误码 ErrorCodeEnum、值域枚举同判）。"""
+    for p, rel, content in java_tree(root):
+        for m in re.finditer(r'(?:^|\s)enum\s+(\w+)', content):
+            name = m.group(1)
+            if not name.endswith('Enum'):
+                violations.append(('F4', rel, line_of(content, m.start()),
+                                   '枚举类名 %s 缺 Enum 尾缀' % name))
+
+
+def check_message_envelope(root):
+    """F5 异步消息体必带 eventId 与 occurredAt 包络字段。"""
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if d not in SKIP_DIRS]
+        if os.path.basename(dp) != 'message':
+            continue
+        for fn in fns:
+            if not fn.endswith('.java'):
+                continue
+            p = os.path.join(dp, fn)
+            content = load(p)
+            for field in ('eventId', 'occurredAt'):
+                if not re.search(r'private\s+[\w.<>,\s]+\s+%s\s*;' % field, content):
+                    violations.append(('F5', rel_of(root, p), 1,
+                                       '消息体 %s 缺包络字段 %s' % (fn[:-5], field)))
+
+
+def check_face_controllers(root):
+    """F6 面控制器映射路径与面子包一致（admin → /api/v1/admin、external → /api/v1/external）。"""
+    for face, path_prefix in (('admin', '/api/v1/admin'), ('external', '/api/v1/external')):
+        for dp, dns, fns in os.walk(root):
+            dns[:] = [d for d in dns if d not in SKIP_DIRS]
+            if os.path.basename(dp) != face or os.path.basename(os.path.dirname(dp)) != 'controller':
+                continue
+            for fn in fns:
+                if not fn.endswith('.java'):
+                    continue
+                p = os.path.join(dp, fn)
+                content = load(p)
+                m = re.search(r'@RequestMapping\("([^"]+)"\)', content)
+                if m and not m.group(1).startswith(path_prefix):
+                    violations.append(('F6', rel_of(root, p), line_of(content, m.start()),
+                                       '%s 面控制器映射路径 %s 与面子包不一致（须 %s）'
+                                       % (face, m.group(1), path_prefix)))
+
+
+def check_carrier_eligibility(root):
+    """F7 入包资格：request/response/message 包内顶层类须公式后缀类，两不沾即层间协作物落错包。"""
+    formula = re.compile(r'^(?:\w+(?:%s|%s)|Page\w+Item)$' % (ITEM_SUFFIX, CONTAINER_SUFFIX))
+    for domain in ('request', 'response', 'message'):
+        for dp, dns, fns in os.walk(root):
+            dns[:] = [d for d in dns if d not in SKIP_DIRS]
+            if os.path.basename(dp) != domain:
+                continue
+            for fn in fns:
+                if fn.endswith('.java') and not formula.match(fn[:-5]):
+                    violations.append(('F7', rel_of(root, os.path.join(dp, fn)), 1,
+                                       '%s 无公式后缀却落 %s 包——层间协作对象落所在服务包 package-private'
+                                       % (fn[:-5], domain)))
+
+
+def check_error_code_ctors(root):
+    """F8 错误码枚举构造器只装 (HttpStatus, int) 两参：ErrorCodeEnum 尾缀枚举常量三参及以上即违例。"""
+    for p, rel, content in java_tree(root):
+        if not re.search(r'enum\s+\w+ErrorCodeEnum', content):
+            continue
+        for m in re.finditer(r'^\s+[A-Z][A-Z0-9_]*\s*\(([^)]*)\)', content, re.M):
+            args = [a for a in m.group(1).split(',') if a.strip()]
+            if len(args) > 2:
+                violations.append(('F8', rel, line_of(content, m.start()),
+                                   '错误码枚举常量 %s 装配 %d 参——构造器只装 (HttpStatus, int) 两参'
+                                   % (m.group(0).strip().split('(')[0].strip(), len(args))))
+
+
+def main():
+    root = sys.argv[1] if len(sys.argv) > 1 else '.'
+    if not os.path.isdir(root):
+        print('项目根不存在：%s' % root, file=sys.stderr)
+        sys.exit(2)
+    root = os.path.abspath(root)
+
+    module_roots = find_module_roots(root)
+    check_close_set(root, module_roots)
+    check_carrier_position(root)
+    check_entities(root)
+    check_enum_suffix(root)
+    check_message_envelope(root)
+    check_face_controllers(root)
+    check_carrier_eligibility(root)
+    check_error_code_ctors(root)
+
+    if violations:
+        print('包结构机检：%d 处违例' % len(violations))
+        for code, rel, line, msg in sorted(violations):
+            print('  [%s] %s:%d %s' % (code, rel, line, msg))
+        sys.exit(1)
+    print('包结构机检：通过（零违例）')
+
+
+if __name__ == '__main__':
+    main()

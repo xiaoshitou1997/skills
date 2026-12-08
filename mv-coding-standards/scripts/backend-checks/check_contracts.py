@@ -263,7 +263,7 @@ def main():
         print('载体契约机检：%d 处违例' % len(violations))
         for code, rel, line, msg in sorted(violations):
             print('  [%s] %s:%d %s' % (code, rel, line, msg))
-        print('判据细则与条款映射见 tools/backend-checks/README.md')
+        print('判据细则与条款映射见 scripts/backend-checks/README.md')
         sys.exit(1)
     print('载体契约机检：通过（零违例）')
 
