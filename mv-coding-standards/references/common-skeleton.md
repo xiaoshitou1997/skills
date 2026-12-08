@@ -355,16 +355,32 @@ public record GetSessionResponse(String username) {
 
 ```java
 @Data
-public class PageResp<E> extends PageReq {
+public class ListResponse<E> {
 
+    private Integer pageNumber;
+    private Integer pageSize;
     private Long total;
     private List<E> items = List.of();
+
+    public static <E> ListResponse<E> of(Integer pageNumber, Integer pageSize, long total, List<E> items) {
+        ListResponse<E> resp = new ListResponse<>();
+        resp.pageNumber = pageNumber;
+        resp.pageSize = pageSize;
+        resp.total = total;
+        resp.items = items == null ? List.of() : List.copyOf(items);
+        return resp;
+    }
+
+    public static <E> ListResponse<E> singlePage(List<E> items) {
+        int size = items == null ? 0 : items.size();
+        return of(1, size, size, items);
+    }
 }
 ```
 
 ```java
 @Data
-public class PageReq {
+public class ListRequest {
 
     public static final int DEFAULT_PAGE_NUMBER = 1;
     public static final int DEFAULT_PAGE_SIZE = 20;
@@ -679,11 +695,11 @@ public enum AuditMessageEnum implements Localizable {
 
 ### 载体范式
 
-分页入参继承基类 `PageReq`（`pageNumber`/`pageSize` 字段、归一 setter 与常量一次声明全继承，业务字段平铺子类），校验键格式 `validation.{载体}.{字段}.{约束}`：
+列表入参继承基类 `ListRequest`（分页字段、归一 setter 与常量一次声明全继承，业务字段平铺子类），校验键格式 `validation.{载体}.{字段}.{约束}`：
 
 ```java
 @Data
-public class ListUserRequest extends PageReq {
+public class ListUserRequest extends ListRequest {
 
     @Size(max = 64, message = "{validation.listUser.username.size}") private String username;
 }
