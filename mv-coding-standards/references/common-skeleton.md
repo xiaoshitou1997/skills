@@ -617,6 +617,68 @@ public class JacksonConfig {
 }
 ```
 
+## config/（安全与审计装配）
+
+```java
+@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+        RestAuthenticationEntryPoint entryPoint, RestAccessDeniedHandler accessDeniedHandler) throws Exception {
+        CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
+        http.csrf(csrf -> csrf
+                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .csrfTokenRequestHandler(csrfHandler))
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+            .exceptionHandling(ex -> ex.authenticationEntryPoint(entryPoint).accessDeniedHandler(accessDeniedHandler))
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.POST, "/api/v1/sessions").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/sessions/csrf").permitAll()
+                .requestMatchers("/actuator/health/**").permitAll()
+                .anyRequest().authenticated());
+        return http.build();
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public AuthenticationManager authenticationManager(UserDetailsService userDetailsService,
+        PasswordEncoder passwordEncoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+        provider.setUserDetailsService(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder);
+        return new ProviderManager(provider);
+    }
+}
+```
+
+```java
+@Configuration
+@EnableJpaAuditing(auditorAwareRef = "auditorProvider")
+public class JpaAuditingConfig {
+
+    @Bean
+    public AuditorAware<Long> auditorProvider(UserRepository userRepository) {
+        return () -> {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication == null || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+                return Optional.empty();
+            }
+            return Optional.of(userRepository.findByUsername(authentication.getName())
+                .map(UserEntity::getId)
+                .orElse(null));
+        };
+    }
+}
+```
+
 ## util/
 
 包 `shop.common.util`。其余纯工具首个出现时建，无工具类不建空目录。
@@ -857,22 +919,6 @@ public class AsyncConfig {
 ### 实体与仓储
 
 ```java
-@MappedSuperclass
-@Getter
-@Setter
-public abstract class BaseEntity {
-
-    @CreationTimestamp
-    @Column(nullable = false, updatable = false)
-    private Instant createdAt;
-
-    @UpdateTimestamp
-    @Column
-    private Instant updatedAt;
-}
-```
-
-```java
 @Getter
 @Setter
 @Entity
@@ -886,14 +932,22 @@ public class UserEntity extends BaseEntity {
     @Column(nullable = false, length = 64)
     private String username;
 
+    @Column(nullable = false)
+    private String passwordHash;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
     private UserStatusEnum status;
+
+    @Column(nullable = false, length = 32)
+    private String role;
 }
 ```
 
 ```java
 public interface UserRepository extends JpaRepository<UserEntity, Long> {
+
+    Optional<UserEntity> findByUsername(String username);
 
     Page<UserEntity> findByUsernameContaining(String username, Pageable pageable);
 }
@@ -903,7 +957,7 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
 
 ```java
 public enum UserStatusEnum implements Localizable {
-    ACTIVE, ARCHIVED
+    ACTIVE, ARCHIVED, DISABLED
 }
 ```
 
@@ -1045,6 +1099,109 @@ public class UserService {
         UserEntity user = Asserts.notNull(userRepository.findById(id).orElse(null),
             UserErrorCodeEnum.USER_NOT_FOUND, id);
         user.setStatus(UserStatusEnum.ARCHIVED);
+    }
+}
+```
+
+
+
+### 权限点与初始管理员
+
+```java
+public enum PermissionEnum {
+
+    USER_MANAGE("user:manage"),
+    ORDER_EXPORT("order:export");
+
+    private final String authority;
+
+    PermissionEnum(String authority) {
+        this.authority = authority;
+    }
+
+    public String getAuthority() {
+        return authority;
+    }
+}
+```
+
+```java
+@Service
+public class UserAccountUserDetailsService implements UserDetailsService {
+
+    private final UserRepository userRepository;
+
+    public UserAccountUserDetailsService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+
+    @Override
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        UserEntity user = userRepository.findByUsername(username)
+            .orElseThrow(() -> new UsernameNotFoundException(username));
+        if (user.getStatus() != UserStatusEnum.ACTIVE) {
+            throw new DisabledException(username);
+        }
+        return User.withUsername(user.getUsername())
+            .password(user.getPasswordHash())
+            .authorities(user.getRole().startsWith("ROLE_") ? user.getRole() : "ROLE_" + user.getRole())
+            .build();
+    }
+}
+```
+
+起步档固定角色（如上 `role` 字段）；权限矩阵出现即升分化档：`role` 表 + `role_permission` 关联表 + 权限点枚举，装载时查角色展开全部权限点装配 authorities。
+
+```java
+@Data
+@ConfigurationProperties(prefix = "admin")
+public class AdminProperties {
+
+    private String username;
+    private String passwordHash;
+}
+```
+
+```java
+@Component
+public class AdminInitializer implements ApplicationRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(AdminInitializer.class);
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AdminProperties adminProperties;
+
+    public AdminInitializer(UserRepository userRepository, PasswordEncoder passwordEncoder,
+        AdminProperties adminProperties) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.adminProperties = adminProperties;
+    }
+
+    @Override
+    public void run(ApplicationArguments args) {
+        String username = adminProperties.getUsername();
+        String passwordHash = adminProperties.getPasswordHash();
+        Optional<UserEntity> existing = userRepository.findByUsername(username);
+        if (existing.isEmpty() && passwordHash == null) {
+            throw new IllegalStateException("admin credentials not configured: set *_ADMIN_USERNAME and *_ADMIN_PASSWORD_HASH");
+        }
+        if (passwordHash != null && !passwordHash.startsWith("$2")) {
+            throw new IllegalStateException("admin password must be a BCrypt hash, plaintext rejected");
+        }
+        UserEntity user = existing.orElseGet(() -> {
+            UserEntity created = new UserEntity();
+            created.setRole("ROLE_ADMIN");
+            return created;
+        });
+        user.setUsername(username);
+        user.setStatus(UserStatusEnum.ACTIVE);
+        if (passwordHash != null) {
+            user.setPasswordHash(passwordHash);
+        }
+        userRepository.save(user);
+        log.info("admin bootstrap: {}", existing.isEmpty() ? "created" : "updated");
     }
 }
 ```
