@@ -1,6 +1,6 @@
 # 后端测试写法
 
-后端测试代码条款，配合本 skill SKILL.md「测试」分节「关键规则」使用；团队基线 Spring Boot + JDK 21，Spring 与 JPA 专属条款见本 skill spring-guide。与项目已确立测试基线冲突时以项目为准。
+后端测试代码条款，配合本 skill SKILL.md「测试」分节「关键规则」使用；团队基线 Spring Boot + JDK 25，Spring 与 JPA 专属条款见本 skill spring-guide。与项目已确立测试基线冲突时以项目为准。
 
 ## 单元测试
 

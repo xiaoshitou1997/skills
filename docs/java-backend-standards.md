@@ -8,7 +8,7 @@
 
 | 类别 | 基线 | 禁止 / 边界 |
 | --- | --- | --- |
-| Java 版本 | JDK 21（LTS） | |
+| Java 版本 | JDK 25（LTS） | |
 | 应用框架 | Spring Boot（Spring Framework 7；与项目已确立基线冲突时以项目为准） | |
 | JSON 序列化 | Jackson（Jackson 3，`tools.jackson` 命名空间），全局唯一容器单例 `JsonMapper` | fastjson、gson；自建 mapper 实例、第二只 mapper bean |
 | 持久层 | JPA（团队持久层基线，新项目与新模块默认采用） | |

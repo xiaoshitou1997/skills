@@ -75,10 +75,10 @@ python3 "$SKILL_ROOT/scripts/office_figures.py" --help
 
 | 类别 | 基线 | 说明 |
 | --- | --- | --- |
-| Java 版本 | JDK 21（LTS） |  |
+| Java 版本 | JDK 25（LTS） |  |
 | Java 框架 | Spring Boot 4.0.x（Spring Framework 7、Jackson 3、Tomcat 11） | 框架条款见 mv-coding-standards；Boot 3 既有项目按项目基线维护，升级走「依赖引入与升级」流程 |
 | 构建工具 | Maven | 优先 mvnw 锁版本 |
-| 镜像基线 | 基镜像 eclipse-temurin:21-jre、非 root 用户 10001、端口 8080 | 各栈 Dockerfile.delivery 基线，镜像定义随模块；构建与编排见 mv-delivery-standards |
+| 镜像基线 | 基镜像 eclipse-temurin:25-jre、非 root 用户 10001、端口 8080 | 各栈 Dockerfile.delivery 基线，镜像定义随模块；构建与编排见 mv-delivery-standards |
 | 持久层 | JPA | 禁止 MyBatis/MyBatis-Plus、tk-mapper |
 | JSON 序列化 | Jackson | 禁止 fastjson、gson |
 | 统一响应包络 | 基线类名 `Result`，code/message/data 三段：code 为业务错误码枚举（一场景一码）；message 走 i18n messageKey；data 为强类型响应载体 | 新项目默认；项目既有包络连同类名优先；存量接口不擅自改造；HTTP 状态码保持语义，不一律 200 |
@@ -297,7 +297,7 @@ Taro 是使用 React 等语法开发跨平台应用的框架，按目标平台�
 只执行已确认范围对应的步骤；后端、各前端、数据库与基础设施均按实际需要落位，不把完整示例当作每个项目的必建清单。
 
 1. 建仓库：执行 `git init`，默认分支 `main`，开发分支 `dev`。初始化不自动授权提交；用户未明确要求提交且项目未确认提交授权时继续搭建骨架，保留工作区与暂存区。用户明确要求首次提交或项目已确认首次提交授权时，首个提交为空提交并在 `main` 先行推送，命令与固定提交消息按 mv-git-publisher「新仓库首次提交与推送」执行；推送后创建并切换 `dev` 分支，README、骨架代码等内容提交在 `dev` 进入。
-2. 后端骨架：Spring Boot 4 + JPA + PostgreSQL + Flyway 首迁（V1 建表与种子数据）、统一包络、readiness/liveness 双探针、错误码枚举与双语资源骨架、`.dockerignore` 与 `Dockerfile.delivery`（按 mv-delivery-standards 构建契约字面模板：eclipse-temurin:21-jre、非 root 10001、端口 8080）；模块划分按「仓库布局判据」。
+2. 后端骨架：Spring Boot 4 + JPA + PostgreSQL + Flyway 首迁（V1 建表与种子数据）、统一包络、readiness/liveness 双探针、错误码枚举与双语资源骨架、`.dockerignore` 与 `Dockerfile.delivery`（按 mv-delivery-standards 构建契约字面模板：eclipse-temurin:25-jre、非 root 10001、端口 8080）；模块划分按「仓库布局判据」。
 3. 运营管理后台界面：共用 Web 时在同一工程内初始化管理路由与布局；独立时初始化管理端工程。以标杆项目 mockx 的后台实现 `mockx-web`（github.com/xiaoshitou1997/mockx）起步，按项目实际功能适配裁剪（与当前项目无关的演示页面、菜单项、按钮、mock 数据全部删除，导航裁剪到只剩当前项目菜单），细则按 mv-coding-standards 的 Vite SPA 条款执行；对接后端包络与 RBAC 权限点（多用户系统；单管理员工具端无权限点）。
 4. 用户端网页（按需）：确认公开网站与用户后台（Portal）的范围；共用 Web 时在同一工程内初始化相应路由、布局和权限，独立时初始化用户端网页工程。用户端网页不设模板基线，技术选型按产品形态与用户确认；网站和 Portal 可共用工程或按独立发布、技术需求分开。
 5. 用户端 H5/小程序（按需）：统一使用 Taro + React + TypeScript，按项目需要编译小程序与移动端 H5；App 使用 H5 时按项目确定原生壳与平台能力并逐项验证。工程条款见 mv-coding-standards 的 Taro 条款。

@@ -4,12 +4,12 @@
 
 ## 后端
 
-1. 聚合 POM：Maven + mvnw，模块按布局判据划分，版本对齐基线（Spring Boot 4.0.x、JDK 21）。
+1. 聚合 POM：Maven + mvnw，模块按布局判据划分，版本对齐基线（Spring Boot 4.0.x、JDK 25）。
 2. 依赖纳栈：基础设施依赖不跨项目共享，按项目范围把 PostgreSQL、Redis、RabbitMQ、RustFS 或 SFTPGo 纳入项目部署栈（一项目一 stack/ns，编排、healthcheck、凭据注入按 mv-delivery-standards 的 compose 条款）；数据库使用 Flyway（`V1__init.sql`）。
 3. 横切骨架：统一包络类 `Result`（code/message/data）与固定分页结构 `Page<T>`（items/total）、分页入参接口 `PageQuery`（page/size/sort）、全局异常处理器（`GlobalExceptionHandler`）、错误码枚举包、双语资源文件（`messages_zh_CN`/`messages_en_US`）、SLF4J 日志配置、`@ConfigurationProperties` 配置类骨架。
 4. 安全骨架按认证形态：多用户系统建 RBAC 权限点模型与入口层校验机制（`@PreAuthorize` + `hasAuthority`）；认证方案按项目确认：多用户系统走 OIDC 联邦（IdP 选型是设计前置，完整形态判据见 mv-coding-standards），单管理员工具端 env 哈希 + 内存用户（无用户表与权限点种子，形态见 mv-coding-standards spring-guide「认证配置」）。
 5. 健康探测：`management.endpoint.health.probes.enabled: true`，readiness/liveness 双探针。
-6. 交付文件：每个后端入口各自定义构建目标、配置、端口、探针，`Dockerfile.delivery` 按构建契约字面模板逐字照抄（eclipse-temurin:21-jre、非 root 10001、EXPOSE 8080）；`.dockerignore` 排除 `.git`、`.env*`。
+6. 交付文件：每个后端入口各自定义构建目标、配置、端口、探针，`Dockerfile.delivery` 按构建契约字面模板逐字照抄（eclipse-temurin:25-jre、非 root 10001、EXPOSE 8080）；`.dockerignore` 排除 `.git`、`.env*`。
 7. 验收：逐入口以前台命令启动成功；各自 readiness 返回 UP；Flyway V1 应用成功；对应端的包络与探针冒烟请求通过，记录命令与结果。
 
 ## 运营管理后台
