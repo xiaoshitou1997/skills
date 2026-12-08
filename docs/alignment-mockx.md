@@ -1,0 +1,56 @@
+# mockx 对齐清单
+
+skills 立法（真源）与 mockx 实现（标杆验证场）的双向对齐追踪。对齐执行在 mockx 工作区；mockx 验证过的形态反哺骨架与条款（骨架字面优先取 mockx 已验证实现，见 common-skeleton 头部判据）。本表随立法同批维护，对齐完成即标【已对齐】。
+
+## 一、命名与载体
+
+| 要求 | mockx 动作 | 状态 |
+|---|---|---|
+| 条目公式 `${Action}${Entity}RequestItem/ResponseItem`（方向后缀；`Page` 是分页结构宿主名不是动作词） | 条目类 Page 前缀九类（AuditLog/RequestLog/Server/Template/User/UserConversation/Conversation/Endpoint/Scene）改回 List 前缀 | 待对齐 |
+| 嵌套从属结构中性命名（无方向前缀、无 Item/Response 后缀） | ServerDiagnostic/EndpointExport/SceneExport/TemplateDetailEndpoint/TemplateDetailScene/CacheSnapshotItem/DashboardLogItem 改中性业务名 | 待对齐 |
+| 契约件不互为数据源（skills 4a06759） | `CreateConversationResponse(ListConversationResponseItem)` 构造器退役，改 `ConversationEntity` 构造 | 待对齐 |
+| 单字段直通包装禁令 | `ExportTemplateResponse{ServerTemplate}` 平铺或复用，导出走文件下载形态 | 待对齐 |
+| 恒空字段禁令（skills bb05bd6） | `PageUserResponseItem.permissionCodes` 一类死字段删除 | 待对齐 |
+| 标量集合字段带类型语义 | `permissions` → `permissionCodes`（`List<String>` 装码） | 待对齐 |
+| 层间协作对象（skills bb05bd6） | 工具回执/快照落 service 包 package-private 中性名 | 解法已定（package-private + 中性名），机检入 Phase C |
+
+## 二、列表契约（skills fe498dd/671abe5/669ef15）
+
+| 要求 | mockx 动作 | 状态 |
+|---|---|---|
+| `ListRequest` 基类 | `page`/`size`/`sort` → `pageNumber`/`pageSize`（无 sort），继承基类取归一 setter 与 safe 方法 | 待对齐 |
+| `ListResponse<E>` 统一容器 | `Page`/`List${Entity}Response` 全退役；分页回显四字段、非分页 `singlePage` 单页全集 | 待对齐 |
+| 排序退役 | 前端不传排序字段，默认 `order by id desc` 后端定序 | 待对齐 |
+| Top-N 禁对外 | 消息列表 `findTop200` 改真分页（第 201 条后静默丢失） | 待对齐 |
+| 行元素复用 | 分页与非分页同容器复用同一条目类，不因分页另造 | 待对齐 |
+
+## 三、字典与值域
+
+| 要求 | mockx 动作 | 状态 |
+|---|---|---|
+| `Dict`/`Option` 固定结构、禁统一 dict 大表 | 按基线建模 | 待对齐 |
+| 集合出口唯一 | `/api/roles/permissions` 码集端点退役，树形端点为唯一事实源、下发展示名 | 待对齐 |
+| 前端静态表退役 | `PERMISSION_LABELS`/`PERMISSION_GROUPS`/`MENU_PREVIEW` 删除，展示名走端点取 | 待对齐 |
+
+## 四、技术栈
+
+| 要求 | mockx 动作 | 状态 |
+|---|---|---|
+| JDK 25（skills cb61552） | 升级 | 待对齐 |
+| 对象存储 spring-cloud-aws starter（skills 48175a0） | `minio-client`/`OssProperties` 退役（若存量）；starter 兼容版本落地查证 | 待对齐 |
+| SFTP Apache Mina SSHD（skills 4f1bfa4） | 客户端统一（若涉） | 按需 |
+
+## 五、机检（Phase C 执行欠账）
+
+方向一致性、公式域扫描、入包资格、恒空写点、直通包装——`scripts/check_response_contracts.py` 八判据为参考实现，CI 首步执行。
+
+## 六、流程与自查
+
+删功能同批清理配套（配置键/Properties/Repository 方法/前端 api/e2e 断言）；依赖闭包审计（摘 `@Lazy` 前递归到叶）；同类改动逐处核对断言防御完备性。
+
+## 已闭环
+
+- 迁移期机检脚本、HLD 载体契约句、CLAUDE.md 注记（mockx 仓 5d74697）
+- 契约件不互为数据源立法（skills 4a06759，含 `CreateConversationResponse` 案例）
+- 层间协作对象/恒空字段立法（skills bb05bd6，mockx 贴文两缺口闭环）
+- 1a 裁定不翻案：`List` 统一分页/非分页查询动作（skills 现行公式维持）
