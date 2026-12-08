@@ -2,7 +2,7 @@
 
 `mv-coding-standards` 骨架内置的**后端机检脚本集**：判据与 `java-guide.md`「构建期机检」条款同源并同批维护，工具判据与条款判据不一致按双真源漂移处理。
 
-**定位**：项目初始化随骨架整体复制进项目、CI 构建期首步执行（违例即非零退出，不靠评审兜底）；存量项目对齐改造期直接对仓内目录执行（`python3 run_checks.py <项目根>`），判据双态识别现行词形与存量形态；与项目内 ArchUnit 规则单测（构建期编译级判据，样板见 `common-skeleton.md` 测试样板节）双轨——文本级近似覆盖形态与词形，编译级覆盖类型与依赖图。
+**定位**：项目初始化随骨架整体复制进项目、CI 构建期首步执行（违例即非零退出，不靠评审兜底）；存量项目对齐改造期直接对仓内目录执行（`python3 run_checks.py <项目根>`）；条款词形唯一（`Req`/`Resp`/`ReqItem`/`RespItem`），全拼即 E1/E2 违例；与项目内 ArchUnit 规则单测（构建期编译级判据，样板见 `common-skeleton.md` 测试样板节）双轨——文本级近似覆盖形态与词形，编译级覆盖类型与依赖图。
 
 **模块**（统一入口 `run_checks.py` 依次执行、任一非零即整体非零）：
 
@@ -25,14 +25,6 @@ python3 check_contracts.py <项目根>     # 单模块执行
 
 扫描域自动发现（跳过 `target/`、`build/`、`dist/`、`out/`、`.git`、`.idea`、`node_modules`、`.mv`）；零依赖、标准库实现，Python 3.8+。
 
-## 用法
-
-```bash
-python3 tools/backend-checks/check_contracts.py <项目根>
-```
-
-扫描域自动发现：从项目根向下 walk（跳过 `target/`、`build/`、`dist/`、`out/`、`.git`、`.idea`、`node_modules`、`.mv`），凡目录名为 `request/`、`response/`、`controller/` 的即入对应扫描域（含互斥子域二级包整棵子树）；`XxxService` 类按类名识别（模块包根与 `service` 包同名撞名的布局下仍准确定位）。零依赖，标准库实现。
-
 ## 判据与条款映射
 
 | 判据 | 检查内容 | 条款锚（java-guide.md） |
@@ -54,6 +46,20 @@ python3 tools/backend-checks/check_contracts.py <项目根>
 | E1 | 载体全拼尾缀违例（`*Request`/`*Response`——现行词形 `*Req`/`*Resp`，给出改名建议；全拼无兼容态，结构判据均只认缩写） | 载体命名条款词形 |
 | E2 | 条目全拼尾缀违例（`*RequestItem`/`*ResponseItem`——现行词形 `*ReqItem`/`*RespItem`） | 载体命名条款词形 |
 | E3 | 旧容器名残留（`class Paging`/`class Paged`——现行固定件 `PageReq`/`PageResp`） | 列表条款（列表机制分层各归其位） |
+| F1 | 一级子包闭集外（含 `dto` 一类技术分类词包名——包名取职责域名词，`DTO` 已被载体命名条款逐出词表，零结构职责的分类嵌套层级不设） | 「代码与命名」包结构条款（一级子包闭集与包名词表判据） |
+| F4 | 枚举声明类名须 `Enum` 尾缀（`ErrorCode` 接口实现须 `ErrorCodeEnum` 家族尾缀） | 「构建期机检」枚举后缀 |
+| F9 | `Controller`/`Service`/`Repository` 类名与所在包角色对应 | 「构建期机检」角色后缀词表 |
+| G21 | `JsonMapper` bean 声明唯一落 `-common` `JacksonConfig` | 「构建期机检」依赖与注入组 |
+| G22 | 业务失败一律经 `Asserts`，禁直接 `new ServiceException` | 「构建期机检」依赖与注入组 |
+| G28 | 线格式件被 `integration` 包外引用（包外只见 `{系统词}Client` 门面） | 「构建期机检」线格式件不出包 |
+| R4 | `@PreAuthorize` 判定字面串必须存在于权限树种子码集 | 资源扫描单测（权限码溯源） |
+| R7 | i18n 键四段格式与末段词表（属性词族+校验约束族） | 资源扫描单测（键末段属性词表） |
+| SK1 | `-common` 固定件类清单按骨架字面全集封闭（缺失与多出即违例） | 资源扫描单测（骨架符合度） |
+| FE1-FE5 | 前端五判据（TS any/危险 HTML/硬编码文案/直连数据获取/双语齐备） | frontend-guide「构建期机检」 |
+| C1-C7 | compose 编排七判据（healthcheck/探针基线/资源限额/日志轮转/restart/凭证明文/Tag 公式） | mv-delivery-standards 资源限额与日志轮转等条款 |
+| K1-K5 | k8s manifest 五判据（双探针/limits+requests/Never 域/凭证 secretKeyRef/Tag 公式） | mv-delivery-standards k8s-mapping |
+
+F/G/R/D/SK/FE 各组其余判据的逐条说明见各模块源码头部 docstring。
 
 ## 局限（如实声明）
 
