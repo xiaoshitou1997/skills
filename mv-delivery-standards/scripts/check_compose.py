@@ -132,14 +132,13 @@ def parse_compose(text):
 
 
 def light_yaml(text):
-    """受限 YAML 子集解析：缩进映射+列表项+标量值，覆盖 compose 常用形态。"""
+    """受限 YAML 子集解析：缩进映射+列表（- 项）+标量值，覆盖 compose/k8s 常用形态；不支持锚点/多文档。"""
     root = {}
-    stack = [(-1, root)]
+    stack = [(-1, root)]  # 栈元素：(indent, container=dict|list)
     for raw in text.splitlines():
         stripped = raw.rstrip()
         if not stripped.strip() or stripped.strip().startswith('#'):
             continue
-        # 剥空格后行内注释（# 前有空白才视为注释，颜色值 #fff 形态不受影响）
         m = re.search(r'\s#', stripped)
         if m:
             stripped = stripped[:m.start()]
@@ -147,20 +146,60 @@ def light_yaml(text):
             continue
         indent = len(stripped) - len(stripped.lstrip())
         body = stripped.strip()
-        while stack and indent <= stack[-1][0]:
-            stack.pop()
+        is_item = body.startswith('- ')
+        if is_item:
+            body = body[2:].strip()
+        while len(stack) > 1 and indent <= stack[-1][0]:
+            stack.pop()  # 同缩进即兄弟节点，占位与键同缩进时也弹
+        if not stack:
+            stack = [(-1, root)]
         parent = stack[-1][1]
+        if is_item and isinstance(parent, dict):
+            # 首个列表项到达：占位 dict 转 list 并挂回上级
+            lst = []
+            if len(stack) >= 2:
+                up = stack[-2][1]
+                if isinstance(up, dict):
+                    for kk, vv in list(up.items()):
+                        if vv is parent:
+                            up[kk] = lst
+                            break
+                elif isinstance(up, list):
+                    for i2, vv in enumerate(up):
+                        if vv is parent:
+                            up[i2] = lst
+                            break
+            stack[-1] = (stack[-1][0], lst)
+            parent = lst
         if ':' not in body:
+            if is_item and isinstance(parent, list):
+                parent.append(body.strip('"'))
             continue
         k, _, v = body.partition(':')
-        k = k.strip().lstrip('-').strip().strip('"\'')
+        k = k.strip().strip('"')
         v = v.strip()
-        if v == '':
+        if is_item:
+            item = {}
+            if isinstance(parent, list):
+                parent.append(item)
+            elif isinstance(parent, dict):
+                parent.setdefault(k, [])
+                if isinstance(parent[k], list):
+                    parent[k].append(item)
+            if v:
+                item[k] = v.strip('"')
+            stack.append((indent, item))  # 键值项同样占位入栈——子键（env/ports 的 value 等）挂本 item
+        elif isinstance(parent, list):
+            if parent and isinstance(parent[-1], dict):
+                parent[-1][k] = v.strip('"') if v else {}
+                if not v:
+                    stack.append((indent, parent[-1][k]))
+        elif v == '':
             child = {}
             parent[k] = child
             stack.append((indent, child))
         else:
-            parent[k] = v.strip('"\'')
+            parent[k] = v.strip('"')
     return root
 
 
