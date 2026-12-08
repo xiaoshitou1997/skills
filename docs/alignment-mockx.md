@@ -18,7 +18,7 @@ skills 立法（真源）与 mockx 实现（标杆验证场）的双向对齐追
 
 | 要求 | mockx 动作 | 状态 |
 |---|---|---|
-| `Paging` 基类（`Page` 动作统一分页/非分页查询，`List` 动作退役） | `page`/`size`/`sort` → `pageNumber`/`pageSize`（无 sort），入参类 `List*Request` 改 `Page*Request`、继承基类取归一 setter 与 safe 方法 | 待对齐 |
+| `Paging` 基类（`Page` 动作统一分页/非分页查询，`List` 动作退役） | `page`/`size`/`sort` → `pageNumber`/`pageSize`（无 sort），入参类 `List*Request` 改 `Page*Request`、继承基类取归一 setter 与 safe 方法 | 【已对齐 2026-12-08 批 2】十类翻案+Paging 入仓+排序退役（Server 白名单链删，固定 id desc）+wire 三端同步（mockx dev 批 2 提交） |
 | `Paged<E>` 统一容器 | Spring `Page` 与 per-实体 `Page*Response` 全退役；分页回显四字段、非分页 `singlePage` 单页全集 | 待对齐 |
 | 排序退役 | 前端不传排序字段，默认 `order by id desc` 后端定序 | 待对齐 |
 | Top-N 禁对外 | 消息列表 `findTop200` 改真分页（第 201 条后静默丢失） | 待对齐 |
