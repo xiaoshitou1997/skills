@@ -226,9 +226,14 @@ def check_dead_fields(root, violations):
     import collections
     resp_files = walk_domain(root, 'response')
     field_map = {}
+    all_args_ctor = set()
     for p, rel, content in resp_files:
+        if '@AllArgsConstructor' in content:
+            # Lombok 生成构造器写点文本不可见，C4 粗判豁免该类（标注局限）
+            nm = class_name_of(content, os.path.basename(p))
+            all_args_ctor.add(nm)
         for ftype, fname, fpos in fields_of(content):
-            field_map.setdefault(fname, []).append((rel, line_of(content, fpos), p))
+            field_map.setdefault(fname, []).append((rel, line_of(content, fpos), p, os.path.basename(p)))
     if not field_map:
         return
     all_text = []
@@ -241,8 +246,10 @@ def check_dead_fields(root, violations):
                     all_text.append(f.read())
     corpus = '\n'.join(all_text)
     for fname, sites in field_map.items():
+        if any(os.path.basename(s[2])[:-5] in all_args_ctor for s in sites):
+            continue
         if len(corpus.split(fname)) - 1 <= len(sites):
-            for rel, line, _ in sites[:1]:
+            for rel, line, *_ in sites[:1]:
                 violations.append(('C4', rel, line,
                                    '载体字段 %s 模块内无写点（恒空死字段即删除信号）' % fname))
 
