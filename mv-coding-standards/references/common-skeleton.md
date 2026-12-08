@@ -165,7 +165,7 @@ public record Dict(String type, String label, List<Option> items) {
 }
 
 // 字典渲染结果载体：GetDict 动作载体，data 闭集成员
-public record GetDictResponse(List<Option> options) {
+public record GetDictResp(List<Option> options) {
 }
 ```
 
@@ -185,7 +185,7 @@ public class DictService {
     }
 
     // locale 免显式传参：MessageSourceAccessor 无 locale 重载内部按 LocaleContextHolder（即请求 Accept-Language）解析
-    public GetDictResponse render(String name) {
+    public GetDictResp render(String name) {
         Localizable[] values = enums.get(name);
         if (values == null) {
             throw new ServiceException(CommonErrorCodeEnum.COMMON_PARAM_INVALID, name);
@@ -194,7 +194,7 @@ public class DictService {
             .map(value -> new Option(((Enum<?>) value).name(),
                 messageSourceAccessor.getMessage(value.getLocaleKey() + ".label")))
             .toList();
-        return new GetDictResponse(options);
+        return new GetDictResp(options);
     }
 }
 ```
@@ -296,7 +296,7 @@ public class DictController {
     }
 
     @GetMapping("/{name}")
-    public Result<GetDictResponse> dict(@PathVariable String name) {
+    public Result<GetDictResp> dict(@PathVariable String name) {
         return Result.success(dictService.render(name, LocaleContextHolder.getLocale()));
     }
 }
@@ -323,7 +323,7 @@ public class SessionsController {
     }
 
     @PostMapping
-    public Result<Void> login(@Valid @RequestBody LoginRequest request,
+    public Result<Void> login(@Valid @RequestBody LoginReq request,
         HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         try {
             Authentication authentication = authenticationManager.authenticate(
@@ -342,8 +342,8 @@ public class SessionsController {
     }
 
     @GetMapping("/current")
-    public Result<GetSessionResponse> current(Authentication authentication) {
-        return Result.success(new GetSessionResponse(authentication.getName()));
+    public Result<GetSessionResp> current(Authentication authentication) {
+        return Result.success(new GetSessionResp(authentication.getName()));
     }
 
     @DeleteMapping("/current")
@@ -357,7 +357,7 @@ public class SessionsController {
 
 ```java
 @Data
-public class LoginRequest {
+public class LoginReq {
 
     @NotBlank(message = "{validation.login.username.notBlank}")
     private String username;
@@ -368,21 +368,21 @@ public class LoginRequest {
 ```
 
 ```java
-public record GetSessionResponse(String username) {
+public record GetSessionResp(String username) {
 }
 ```
 
 ```java
 @Data
-public class Paged<E> {
+public class PageResp<E> {
 
     private Integer pageNumber;
     private Integer pageSize;
     private Long total;
     private List<E> items = List.of();
 
-    public static <E> Paged<E> of(Integer pageNumber, Integer pageSize, long total, List<E> items) {
-        Paged<E> resp = new Paged<>();
+    public static <E> PageResp<E> of(Integer pageNumber, Integer pageSize, long total, List<E> items) {
+        PageResp<E> resp = new PageResp<>();
         resp.pageNumber = pageNumber;
         resp.pageSize = pageSize;
         resp.total = total;
@@ -390,12 +390,12 @@ public class Paged<E> {
         return resp;
     }
 
-    public static <T, E> Paged<E> of(Page<T> page, Function<T, E> mapper) {
+    public static <T, E> PageResp<E> of(Page<T> page, Function<T, E> mapper) {
         return of(page.getNumber() + 1, page.getSize(), page.getTotalElements(),
             page.getContent().stream().map(mapper).toList());
     }
 
-    public static <E> Paged<E> singlePage(List<E> items) {
+    public static <E> PageResp<E> singlePage(List<E> items) {
         int size = items == null ? 0 : items.size();
         return of(1, size, size, items);
     }
@@ -404,7 +404,7 @@ public class Paged<E> {
 
 ```java
 @Data
-public class Paging {
+public class PageReq {
 
     public static final int DEFAULT_PAGE_NUMBER = 1;
     public static final int DEFAULT_PAGE_SIZE = 20;
@@ -781,18 +781,18 @@ public enum AuditMessageEnum implements Localizable {
 
 ### 载体范式
 
-列表入参继承基类 `Paging`（分页字段、归一 setter 与常量一次声明全继承，业务字段平铺子类），校验键格式 `validation.{载体}.{字段}.{约束}`：
+列表入参继承基类 `PageReq`（分页字段、归一 setter 与常量一次声明全继承，业务字段平铺子类），校验键格式 `validation.{载体}.{字段}.{约束}`：
 
 ```java
 @Data
-public class PageUserRequest extends Paging {
+public class PageUserReq extends PageReq {
 
     @Size(max = 64, message = "{validation.pageUser.username.size}") private String username;
 }
 ```
 
 ```java
-public record CreateUserResponse(Long id) {
+public record CreateUserResp(Long id) {
 }
 ```
 
@@ -800,7 +800,7 @@ Controller 显式返回 `Result`（自动包络装配机制禁止，判据见 sp
 
 ```java
 @PostMapping("/users")
-public Result<CreateUserResponse> create(@Valid @RequestBody CreateUserRequest request) {
+public Result<CreateUserResp> create(@Valid @RequestBody CreateUserReq request) {
     return Result.success(userService.create(request));
 }
 ```
@@ -995,7 +995,7 @@ public enum UserErrorCodeEnum implements ErrorCode {
 
 ```java
 @Data
-public class PageUserRequest extends Paging {
+public class PageUserReq extends PageReq {
 
     @Size(max = 64, message = "{validation.pageUser.username.size}") private String username;
 }
@@ -1003,14 +1003,14 @@ public class PageUserRequest extends Paging {
 
 ```java
 @Data
-public class GetUserResponse {
+public class GetUserResp {
 
     private Long id;
     private String username;
     private UserStatusEnum status;
     private Instant createdAt;
 
-    public GetUserResponse(UserEntity user) {
+    public GetUserResp(UserEntity user) {
         this.id = user.getId();
         this.username = user.getUsername();
         this.status = user.getStatus();
@@ -1049,22 +1049,22 @@ public class UserController {
     }
 
     @GetMapping
-    public Result<Paged<PageUserItem>> page(PageUserRequest request) {
+    public Result<PageResp<PageUserItem>> page(PageUserReq request) {
         return Result.success(userService.page(request));
     }
 
     @GetMapping("/{id}")
-    public Result<GetUserResponse> get(@PathVariable Long id) {
+    public Result<GetUserResp> get(@PathVariable Long id) {
         return Result.success(userService.get(id));
     }
 
     @PostMapping
-    public Result<CreateUserResponse> create(@Valid @RequestBody CreateUserRequest request) {
+    public Result<CreateUserResp> create(@Valid @RequestBody CreateUserReq request) {
         return Result.success(userService.create(request));
     }
 
     @PutMapping("/{id}")
-    public Result<UpdateUserResponse> update(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest request) {
+    public Result<UpdateUserResp> update(@PathVariable Long id, @Valid @RequestBody UpdateUserReq request) {
         return Result.success(userService.update(id, request));
     }
 
@@ -1096,33 +1096,33 @@ public class UserService {
         this.userRepository = userRepository;
     }
 
-    public Paged<PageUserItem> page(PageUserRequest request) {
+    public PageResp<PageUserItem> page(PageUserReq request) {
         Page<UserEntity> page = userRepository.findByUsernameContaining(request.getUsername(),
             PageRequest.of(request.safePageNumber() - 1, request.safePageSize(),
                 Sort.by(Sort.Direction.DESC, "id")));
-        return Paged.of(page, PageUserItem::new);
+        return PageResp.of(page, PageUserItem::new);
     }
 
-    public GetUserResponse get(Long id) {
+    public GetUserResp get(Long id) {
         UserEntity user = Asserts.notNull(userRepository.findById(id).orElse(null),
             UserErrorCodeEnum.USER_NOT_FOUND, id);
-        return new GetUserResponse(user);
+        return new GetUserResp(user);
     }
 
     @Transactional
-    public CreateUserResponse create(CreateUserRequest request) {
+    public CreateUserResp create(CreateUserReq request) {
         UserEntity user = new UserEntity();
         user.setUsername(request.getUsername());
         user.setStatus(UserStatusEnum.ACTIVE);
-        return new CreateUserResponse(userRepository.save(user).getId());
+        return new CreateUserResp(userRepository.save(user).getId());
     }
 
     @Transactional
-    public UpdateUserResponse update(Long id, UpdateUserRequest request) {
+    public UpdateUserResp update(Long id, UpdateUserReq request) {
         UserEntity user = Asserts.notNull(userRepository.findById(id).orElse(null),
             UserErrorCodeEnum.USER_NOT_FOUND, id);
         user.setUsername(request.getUsername());
-        return new UpdateUserResponse(user);
+        return new UpdateUserResp(user);
     }
 
     @Transactional
@@ -1255,18 +1255,18 @@ public class AdminInitializer implements ApplicationRunner {
 public interface FeishuApi {
 
     @PostExchange("/im/v1/messages")
-    FeishuApiResponse send(@RequestBody FeishuMessageRequest request);
+    FeishuApiResp send(@RequestBody FeishuMessageReq request);
 }
 ```
 
 ```java
-public record FeishuMessageRequest(String receiveId, String content) {
+public record FeishuMessageReq(String receiveId, String content) {
 }
 ```
 
 ```java
 @Data
-public class FeishuApiResponse {
+public class FeishuApiResp {
 
     private Integer code;
     private String msg;
@@ -1284,7 +1284,7 @@ public class FeishuClient {
     }
 
     public String sendMessage(String receiveId, String content) {
-        FeishuApiResponse response = feishuApi.send(new FeishuMessageRequest(receiveId, content));
+        FeishuApiResp response = feishuApi.send(new FeishuMessageReq(receiveId, content));
         if (response.getCode() != 0) {
             throw new ServiceException(CommonErrorCodeEnum.COMMON_INTERNAL_ERROR, response.getMsg());
         }
@@ -1307,7 +1307,7 @@ public class FeishuClientConfig {
 }
 ```
 
-线格式件（`FeishuMessageRequest`/`FeishuApiResponse`）仅同包消费，包外只见门面与本方命名类型（集成域判据）；HTTP Interface 声明式为默认，编程式 RestClient 仅声明式不可达时使用。
+线格式件（`FeishuMessageReq`/`FeishuApiResp`）仅同包消费，包外只见门面与本方命名类型（集成域判据）；HTTP Interface 声明式为默认，编程式 RestClient 仅声明式不可达时使用。
 
 
 ## 配置、迁移与测试样板

@@ -22,7 +22,7 @@
 package shop.orderservice.request;
 
 @Data
-public class CreateOrderRequest {
+public class CreateOrderReq {
 
     @NotNull(message = "{validation.order.productId.notNull}")
     @Positive(message = "{validation.order.productId.positive}")
@@ -48,7 +48,7 @@ public class OrderLine {
 ```java
 package shop.orderservice.response;
 
-public record CreateOrderResponse(Long orderId) {
+public record CreateOrderResp(Long orderId) {
 }
 ```
 
@@ -56,7 +56,7 @@ public record CreateOrderResponse(Long orderId) {
 package shop.orderservice.controller;
 
 @PostMapping("/orders")
-public Result<CreateOrderResponse> create(@Valid @RequestBody CreateOrderRequest request) {
+public Result<CreateOrderResp> create(@Valid @RequestBody CreateOrderReq request) {
     return Result.success(orderService.create(request));
 }
 ```
@@ -64,7 +64,7 @@ public Result<CreateOrderResponse> create(@Valid @RequestBody CreateOrderRequest
 示例中的 `quantity` 与 `lines` 上限须替换为实际业务契约；Service 仍须确认商品可售、库存、服务端价格和主体是否有权操作。DTO 注解不会自动保护 MQ 消费、内部方法调用等其他入口，须在对应入口显式触发等价校验。
 - 用户可见文案统一维护在 `messages*.properties`，经 MessageSource 或错误文案键（`ErrorCode.getMessage()`）获取；国际化细则见下方「国际化」。
 - 路由用绑定具体 HTTP 方法的注解（`@GetMapping`、`@PostMapping` 等），不用未指定方法的 `@RequestMapping`。
-- 响应按统一包络返回（基线类名 `Result`，`code`/`message`/`data`，项目既有包络连同类名优先）：成功路径 Controller 方法签名显式返回 `Result<XxxResponse>`（或 `Result<Void>`），以静态工厂 `Result.success(data)` 装配，HTTP 状态固定 200，不手工构造 `ResponseEntity`；禁止 `ResponseBodyAdvice` 一类自动包络装配机制（`ResultEnvelopeAdvice` 类方案）——接口签名必须与真实响应结构一致，自动包装让 Controller 签名说谎，误导调用方、文档与联调；确需自定义响应头或流式输出的特殊场景按「用户明确需求 → 本规范」偏离链记录理由；业务失败以异常表达——`throw new ServiceException(...)`，由全局异常处理器统一映射为真实 HTTP 状态与包络错误结构。`Result` 定型：泛型 `Result<T>`，`code` 为 Integer——成功即 `CommonErrorCodeEnum.COMMON_SUCCESS`（`HttpStatus.OK`、`100000`，占通用域 100 的 000 号，成功也走六位错误码空间不留例外）、成功 `message` 固定 `"success"`（协议字面量，不参与 i18n），工厂闭集 `success()`（空包络）/`success(data)` 供 Controller 显式调用、`fail(ErrorCode, String message)`（message 由全局异常处理器按 locale 渲染后传入）仅全局异常处理器调用，`isSuccess()` 按 code 判定；骨架字面定义见 [common-skeleton.md](common-skeleton.md)。
+- 响应按统一包络返回（基线类名 `Result`，`code`/`message`/`data`，项目既有包络连同类名优先）：成功路径 Controller 方法签名显式返回 `Result<XxxResp>`（或 `Result<Void>`），以静态工厂 `Result.success(data)` 装配，HTTP 状态固定 200，不手工构造 `ResponseEntity`；禁止 `ResponseBodyAdvice` 一类自动包络装配机制（`ResultEnvelopeAdvice` 类方案）——接口签名必须与真实响应结构一致，自动包装让 Controller 签名说谎，误导调用方、文档与联调；确需自定义响应头或流式输出的特殊场景按「用户明确需求 → 本规范」偏离链记录理由；业务失败以异常表达——`throw new ServiceException(...)`，由全局异常处理器统一映射为真实 HTTP 状态与包络错误结构。`Result` 定型：泛型 `Result<T>`，`code` 为 Integer——成功即 `CommonErrorCodeEnum.COMMON_SUCCESS`（`HttpStatus.OK`、`100000`，占通用域 100 的 000 号，成功也走六位错误码空间不留例外）、成功 `message` 固定 `"success"`（协议字面量，不参与 i18n），工厂闭集 `success()`（空包络）/`success(data)` 供 Controller 显式调用、`fail(ErrorCode, String message)`（message 由全局异常处理器按 locale 渲染后传入）仅全局异常处理器调用，`isSuccess()` 按 code 判定；骨架字面定义见 [common-skeleton.md](common-skeleton.md)。
 - 错误码契约 Spring 定型：`ErrorCode` 继承 `Localizable` 获得 `getLocaleKey()` 键基座（接口内按 `error.{枚举语义名}.{取值}` 派生），自声明成员 `HttpStatus getStatus()`（类型 `org.springframework.http.HttpStatus`，不以 int/String 承载）、`int getCode()`（6 位数字：高三位业务域、低三位域内错误号，域分配表人工维护、与枚举常量名无派生关系，判据同 java-guide「API 与错误」三元分离条款）、`String getMessage()`（默认方法组合 `getLocaleKey()` + `.message` 为完整错误文案键，不参与构造函数，各枚举不存文案键）；各模块 `XxxErrorCodeEnum` 实现该接口，`-common` 模块提供 `CommonErrorCodeEnum` 承载无业务归属错误码，全集（常量、code、HTTP 状态与场景）以 java-guide「API 与错误」通用错误域目录为唯一全文源。
 - HTTP 状态取值一律用标准定义，不自定义：接口成员与 `ResponseEntity` 路径用 `org.springframework.http.HttpStatus` 枚举常量，过滤器等 servlet 层直写响应状态用 `jakarta.servlet.http.HttpServletResponse` 的 `SC_*` 常量；不另造状态数值、常量或枚举。
 - 全局异常处理器（类名 `GlobalExceptionHandler`，`@RestControllerAdvice`，落 `-common` 模块 `web/` 包）统一映射 `ServiceException`：HTTP 状态取 `getStatus()`，包络 `code` 取 `getCode()`，`message` 按 `getMessage()`（`getLocaleKey()` 基座组合 `.message` 属性段的完整键）经 `MessageSource` 以请求 locale 渲染、占位符参数取异常携带的 args；路由级异常显式映射——`NoResourceFoundException` 映射 `COMMON_NOT_FOUND`、`HttpRequestMethodNotSupportedException` 映射 `COMMON_METHOD_NOT_ALLOWED`、`HttpMediaTypeNotSupportedException` 映射 `COMMON_UNSUPPORTED_MEDIA_TYPE`、`OptimisticLockingFailureException`（未预判并发修改，判据见 java-guide「数据库与事务」乐观锁条款）映射 `COMMON_CONFLICT`；未捕获的其余异常兜底映射 `COMMON_INTERNAL_ERROR`，响应不带堆栈。
@@ -78,7 +78,7 @@ public Result<CreateOrderResponse> create(@Valid @RequestBody CreateOrderRequest
 - 浏览器自动携带凭据（session cookie）保护的写入与登出端点须实施 CSRF 防护，并核对 Origin 与 SameSite 策略；仅手工设置 Authorization 头且不接受自动凭据的 API 可评估关闭对应 CSRF 检查，记录适用范围，不因 STATELESS 全局关闭。
 - 单管理员工具端（无用户表）：自定义 `InMemoryUserDetailsManager` bean，从环境变量取 `*_ADMIN_USERNAME` 与 `*_ADMIN_PASSWORD_HASH`（BCrypt 哈希，编码器 `matches` 做恒定时间比较）；该 bean 存在时 Boot 自动配置的随机密码默认用户退位。会话模型服务端 session（登出即失效自然成立），不自建令牌认证；CSRF 按 cookie 会话形态显式决策并记录理由；公网可达时登录端点加限流，登录成败留审计日志（政策见 mv-security-standards「认证」）。
 - 多用户本地密码账号认证：账号落用户表（唯一用户名、BCrypt 哈希、状态），只存哈希不存明文与可逆加密，经 `PasswordEncoder`（BCrypt）编码与比对；登录走 `AuthenticationManager` + `DaoAuthenticationProvider`（`UserDetailsService` 从用户表装载，禁用状态账号拒绝登录），会话模型服务端 session；注册与改密走用户自服务端点，改密先校验旧密码，改密后当前会话保持有效；密码强度最低限以 Bean Validation 在入口声明；登录端点失败统一 `COMMON_LOGIN_FAILED`，不区分账号不存在与凭据错误；公网可达时登录端点加限流，登录成败留审计日志（政策见 mv-security-standards「认证」）；审计操作人从会话主体解析衔接审计基类。
-- SPA 会话与 CSRF 形态：会话资源端点固定——`POST /api/v1/sessions` 登录（方法名 `login`，载体 `LoginRequest`）、`DELETE /api/v1/sessions/current` 登出、`GET /api/v1/sessions/current` 会话状态（前端路由守卫的查询端点）、`GET /api/v1/sessions/csrf` 预取 CSRF cookie（返回 204，处理器参数注入 `CsrfToken` 触发签发）；四端点由 `-common` 固定 `SessionsController` 提供，服务装配 `AuthenticationManager` 即得，不自行实现控制器；CSRF 用 `CookieCsrfTokenRepository.withHttpOnlyFalse()` 并显式配 `CsrfTokenRequestAttributeHandler`——SPA 从 cookie 读原值直作 `X-XSRF-TOKEN` 头，默认 Xor 处理器对 cookie 原值校验不过即 403；非浏览器调用面（服务账号 Basic、内部契约路径）豁免 CSRF 并保留 Basic 认证；会话 cookie 显式声明 `SameSite=Lax` 与 `HttpOnly`。
+- SPA 会话与 CSRF 形态：会话资源端点固定——`POST /api/v1/sessions` 登录（方法名 `login`，载体 `LoginReq`）、`DELETE /api/v1/sessions/current` 登出、`GET /api/v1/sessions/current` 会话状态（前端路由守卫的查询端点）、`GET /api/v1/sessions/csrf` 预取 CSRF cookie（返回 204，处理器参数注入 `CsrfToken` 触发签发）；四端点由 `-common` 固定 `SessionsController` 提供，服务装配 `AuthenticationManager` 即得，不自行实现控制器；CSRF 用 `CookieCsrfTokenRepository.withHttpOnlyFalse()` 并显式配 `CsrfTokenRequestAttributeHandler`——SPA 从 cookie 读原值直作 `X-XSRF-TOKEN` 头，默认 Xor 处理器对 cookie 原值校验不过即 403；非浏览器调用面（服务账号 Basic、内部契约路径）豁免 CSRF 并保留 Basic 认证；会话 cookie 显式声明 `SameSite=Lax` 与 `HttpOnly`。
 - 多用户系统 OIDC 联邦认证（与本地密码账号通道按项目需求选配或并存，原则与完整形态四项见 java-guide「认证与会话」）：`spring-boot-starter-oauth2-client` 对接项目已确认的 IdP，登录走授权码流程（`oauth2Login()`；公共客户端框架自动 PKCE，机密客户端按 IdP 能力启用并记录）；ID Token 校验由框架完成，不自研解析；登出配 `OidcClientInitiatedLogoutSuccessHandler` 跳 IdP `end_session_endpoint` 并失效本地 session；令牌过期经 refresh 或重新授权，过期令牌按未认证处理；身份经 `OAuth2UserService` 把 claims 映射本地用户与角色，`AuditorAware` 从 OIDC 主体解析操作人衔接审计基类；会话模型服务端 session，过滤器链按端分段沿用本节既有条款。
 - 权限点是 RBAC 的唯一判定单元，授权判定只认权限点、不做用户与权限直接绑定：权限点编译期枚举承载（类名 `PermissionEnum`，家族后缀判据同值域枚举条款），一个权限点 = 一个可授权操作语义（`user:manage`、`order:export` 一类），authority 值即权限点；判定集中在入口层——`@PreAuthorize("hasAuthority('user:manage')")` 挂 Controller 方法，Service 层不重复鉴权、只做数据范围过滤（「只看自己的数据」属业务规则，不属 RBAC）；前端无权限不渲染入口仅为体验优化，权限真源在后端；鉴权失败映射：未认证 `COMMON_UNAUTHORIZED`、越权 `COMMON_FORBIDDEN`、会话过期 `COMMON_SESSION_EXPIRED`。
 - 有后台项目的初始管理员：`ApplicationRunner` 在 Flyway 迁移完成后按 env 幂等 upsert 管理员账号与角色授予（env 为准，每次启动对齐；env 未配置且账号缺失时抛出明确错误终止启动，日志记 created/updated/skipped 不记凭据值）——口令以 BCrypt 哈希形态注入（部署侧离线生成，cost ≥10，passphrase 级口令），不注入明文，启动校验哈希形态（`$2` 前缀），误配明文拒绝启动。种子脚本只含权限点、菜单、字典与内置角色定义，不含任何账号行。种子用户（交付即需可用账号的初始业务账号）用播种式：同一初始化器按 env 批量幂等 upsert 种子账号（口令哈希形态同款注入，判据见 java-guide「认证与会话」），不设 setup 向导与一次性初始化端点。
