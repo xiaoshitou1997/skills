@@ -43,7 +43,7 @@ skills 立法（真源）与 mockx 实现（标杆验证场）的双向对齐追
 
 ## 五、机检（Phase C）
 
-通用版工具已接入 mockx（2026-12-08 批 1，旧版 `scripts/check_response_contracts.py` 退役含 CI step 摘除）；**载体契约模块已清零**（2026-12-08 批 2/3/4：C2×30→A2×16/B1×12/B4×14→E1×88/E2×16/E3×1/C4×1 逐批消化，check_contracts 通过零违例，基线文件 mockx-tmp/reports/contract-baseline.txt）；五模块全景余 168 处（结构 20/注解与语句 105/资源配置 11/骨架符合度 32），属包结构、Asserts/零注释/门面线格式、ddl-auto 与 i18n 键、-common 固定件各批；CI 门禁空窗按立法由终态 ArchUnit 构建期机检收敛（对齐完成时落地，样板见 common-skeleton.md 测试样板节）。注意：机检词形判据 2026-12-08 翻案（`*Req`/`*Resp`/固定件 `PageReq`/`PageResp`），批 2 期间落的 `Paging` 中间名已在批 3 归位。
+通用版工具已接入 mockx（2026-12-08 批 1，旧版 `scripts/check_response_contracts.py` 退役含 CI step 摘除）；**载体契约模块已清零**（2026-12-08 批 2/3/4：C2×30→A2×16/B1×12/B4×14→E1×88/E2×16/E3×1/C4×1 逐批消化，check_contracts 通过零违例，基线文件 mockx-tmp/reports/contract-baseline.txt）；五模块全景余 168 处（结构 20/注解与语句 105/资源配置 11/骨架符合度 32），属包结构、Asserts/零注释/门面线格式、ddl-auto 与 i18n 键、-common 固定件各批；CI 门禁空窗按立法由终态 ArchUnit 构建期机检收敛（对齐完成时落地，样板见 common-skeleton.md 测试样板节）。注意：机检词形判据 2026-12-08 翻案（`*Req`/`*Resp`/固定件 `PageReq`/`PageResp`），批 2 期间落的 `Paging` 中间名已在批 3 归位。判据缺口回流（2026-12-08）：mockx ToolCallResp/ToolResultResp 案例（E1 词形翻案后的裸后缀死载体，integration.AgentResult 引用、元素零消费方）暴露两缺口并已同日补齐——A4 扩 Req/Resp 双向、新增 A7 integration 反向依赖禁令（check_contracts.py + README 映射同批）。
 
 ## 六、流程与自查
 

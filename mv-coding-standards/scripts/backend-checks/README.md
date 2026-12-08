@@ -32,9 +32,10 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | A1 | 类名与文件名一致 | Java 语言规则 |
 | A2 | 条目类三态检查：分页条目 `Page${Entity}Item` 合法（无方向中缀）；写动作条目 `${Action}${Entity\}ReqItem/ResponseItem` 前缀须动作词起头；交叉形态（`Page${Entity\}RespItem`，带方向中缀）与裸 `XxxItem` 违例 | 「构建期机检」载体动作词白名单与方向一致性；载体命名条款（条目双公式） |
 | A3 | 方向一致性：`\*ReqItem` 仅 `\*Req` 容器声明、`\*RespItem` 仅 `\*Resp` 容器声明 | 「构建期机检」方向一致性；载体命名条款 |
-| A4 | 嵌套从属结构中性命名：`response` 包载体字段不得引用同包另一 `\*Resp` | 载体命名条款「公式域两层封顶」（深层业务物即名） |
+| A4 | 嵌套从属结构中性命名：载体字段不得引用同包另一方向后缀载体（`\*Req`/`\*Resp` 双向） | 载体命名条款「公式域两层封顶」（深层业务物即名） |
 | A5 | 单字段直通包装：响应载体唯一业务字段恰为同包载体即拦 | 「构建期机检」单字段直通包装；载体命名条款（直通包装禁令） |
 | A6 | per-实体 `Page\*Resp` 容器退役（出网统一 `PageResp<E>`） | 「列表机制分层各归其位」条款 |
+| A7 | integration 包 import 契约载体（request/response）即拦——集成层不消费本方 API 契约载体 | 集成出口门面条款（包外只见门面）+层间协作对象条款（落服务包 package-private 中性名） |
 | B1 | `Result<Page<...>>` 出网禁（controller 域） | 「构建期机检」Page 族止步 Service；`Result<T>` 闭集三族 |
 | B2 | 载体字段不声明 `Page`/`Pageable`/`PageRequest` | 「构建期机检」Page 族止步 Service |
 | B3 | Controller 返回裸码列表 `Result<List<String>>` | `Result<T>` 闭集三族（JDK 集合一律不作 `T`） |

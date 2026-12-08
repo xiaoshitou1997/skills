@@ -119,12 +119,12 @@ def check_carriers(root, domain, violations):
                                        '%s.%s 声明条目 %s，宿主 %s 与其方向中缀不一致'
                                        % (name, fname, item_name, name)))
 
-            # A4 嵌套从属结构中性命名：不得引用同包另一响应载体（词边界保证只捕容器尾缀，条目 RespItem 不命中）
-            if domain == 'response':
-                for ref in re.findall(r'\b(\w+Resp)\b', ftype):
+            # A4 嵌套从属结构中性命名：不得引用同包另一方向后缀载体（Req/Resp 双向；词边界保证只捕容器尾缀，条目 RespItem 不命中）
+            if domain in ('response', 'request'):
+                for ref in re.findall(r'\b(\w+Resp|\w+Req)\b', ftype):
                     if ref != name and ref in classes:
                         violations.append(('A4', rel, line_of(content, fpos),
-                                           '%s.%s 引用响应载体 %s——嵌套从属结构按业务物中性命名'
+                                           '%s.%s 引用方向后缀载体 %s——嵌套从属结构按业务物中性命名'
                                            % (name, fname, ref)))
 
             # B2 Page 族止步 Service：载体字段不声明 Page/Pageable
@@ -279,6 +279,29 @@ def check_legacy_containers(root, violations):
                                    % m.group(1)))
 
 
+def check_integration_deps(root, violations):
+    """A7 集成层不消费本方契约载体：integration 包 import request/response 载体即违例。
+
+    集成层只依赖本方线格式件与实体；层间协作对象落服务包 package-private 中性名，
+    只写不读的死载体直接删除（mockx ToolCallResp/ToolResultResp 案例）。"""
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if d not in SKIP_DIRS]
+        rel_parts = os.path.relpath(dp, root).replace(chr(92), '/').split('/')
+        if 'integration' not in rel_parts:
+            continue
+        for fn in fns:
+            if not fn.endswith('.java'):
+                continue
+            p = os.path.join(dp, fn)
+            with open(p, encoding='utf-8', errors='surrogateescape') as f:
+                content = f.read()
+            for m in re.finditer(r'import\s+[\w.]+\.(?:request|response)\.[\w.]+;', content):
+                target = m.group(0).rstrip(';').split()[-1].rsplit('.', 1)[-1]
+                violations.append(('A7', os.path.relpath(p, root), line_of(content, m.start()),
+                                   'integration 引用契约载体 %s——集成层不消费本方 API 契约载体'
+                                   % target))
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     if not os.path.isdir(root):
@@ -294,6 +317,7 @@ def main():
     check_services(root, violations)
     check_schema_confession(root, violations)
     check_dead_fields(root, violations)
+    check_integration_deps(root, violations)
 
     if violations:
         print('载体契约机检：%d 处违例' % len(violations))
