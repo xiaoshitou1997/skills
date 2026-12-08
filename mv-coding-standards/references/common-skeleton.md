@@ -941,6 +941,10 @@ public class UserEntity extends BaseEntity {
 
     @Column(nullable = false, length = 32)
     private String role;
+
+    @Version
+    @Column(nullable = false)
+    private Integer version;
 }
 ```
 
@@ -1050,6 +1054,14 @@ public class UserController {
         userService.delete(id);
         return Result.success();
     }
+
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> export() {
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=users.csv")
+            .contentType(MediaType.APPLICATION_OCTET_STREAM)
+            .body(userService.export());
+    }
 }
 ```
 
@@ -1099,6 +1111,16 @@ public class UserService {
         UserEntity user = Asserts.notNull(userRepository.findById(id).orElse(null),
             UserErrorCodeEnum.USER_NOT_FOUND, id);
         user.setStatus(UserStatusEnum.ARCHIVED);
+    }
+
+    public byte[] export() {
+        StringBuilder csv = new StringBuilder("id,username,createdAt\n");
+        userRepository.findAll(Sort.by(Sort.Direction.DESC, "id")).forEach(user -> {
+            String safeUsername = user.getUsername().replace("\"", "\"\"");
+            csv.append(user.getId()).append(",\"").append(safeUsername).append("\",")
+                .append(user.getCreatedAt()).append('\n');
+        });
+        return csv.toString().getBytes(StandardCharsets.UTF_8);
     }
 }
 ```
@@ -1205,3 +1227,65 @@ public class AdminInitializer implements ApplicationRunner {
     }
 }
 ```
+
+
+
+### 集成（RestClient 出口门面）
+
+```java
+public interface FeishuApi {
+
+    @PostExchange("/im/v1/messages")
+    FeishuApiResponse send(@RequestBody FeishuMessageRequest request);
+}
+```
+
+```java
+public record FeishuMessageRequest(String receiveId, String content) {
+}
+```
+
+```java
+@Data
+public class FeishuApiResponse {
+
+    private Integer code;
+    private String msg;
+}
+```
+
+```java
+@Component
+public class FeishuClient {
+
+    private final FeishuApi feishuApi;
+
+    public FeishuClient(FeishuApi feishuApi) {
+        this.feishuApi = feishuApi;
+    }
+
+    public String sendMessage(String receiveId, String content) {
+        FeishuApiResponse response = feishuApi.send(new FeishuMessageRequest(receiveId, content));
+        if (response.getCode() != 0) {
+            throw new ServiceException(CommonErrorCodeEnum.COMMON_INTERNAL_ERROR, response.getMsg());
+        }
+        return response.getMsg();
+    }
+}
+```
+
+```java
+@Configuration
+public class FeishuClientConfig {
+
+    @Bean
+    public FeishuApi feishuApi(RestClient.Builder builder) {
+        RestClient restClient = builder.baseUrl("https://open.feishu.cn").build();
+        return HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient))
+            .build()
+            .createClient(FeishuApi.class);
+    }
+}
+```
+
+线格式件（`FeishuMessageRequest`/`FeishuApiResponse`）仅同包消费，包外只见门面与本方命名类型（集成域判据）；HTTP Interface 声明式为默认，编程式 RestClient 仅声明式不可达时使用。
