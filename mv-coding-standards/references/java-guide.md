@@ -269,6 +269,8 @@ shop-common/
 - 资源扫描单测：错误码全集唯一性与同枚举高三位同段、国际化键溯源与键末段属性词表、双语齐备、Flyway 脚本命名 `V{n}__动词_对象` 与索引/约束公式（`idx_{表}_{列}`/`uk_{表}_{列}`/`fk_{表}_{引用表}`/`ck_{表}_{语义}`）、配置断言（`spring.jpa.hibernate.ddl-auto=none`、`MessageSource` 不开 `useCodeAsDefaultMessage`、readiness/liveness 探针齐备）、骨架符合度（`-common` 类清单与固定件公共签名按骨架字面扫描断言）。
 - 前端机检清单见 [frontend-guide.md](frontend-guide.md)「构建期机检」。
 
+存量项目对齐改造期使用仓内迁移期扫描工具 `tools/backend-checks/check_contracts.py`（载体契约判据的文本级近似，不依赖编译，判据-条款映射见工具 README），判据与条款同批维护；对齐完成即退役工具，机检收敛回项目内构建期机检。
+
 合并前 CI 检查点（编译、机检、单测、覆盖率、依赖安全扫描如 OWASP dependency-check）全绿后合并；静态分析用 SpotBugs/SonarQube、机检工具以项目既有流水线为准，不为规范而重建流水线。
 
 ## 交付自查清单

@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""载体契约迁移期机检——skills 立法判据的通用文本扫描实现。
+
+定位：存量项目按 mv-coding-standards 立法对齐改造期间的扫描工具，文本级判据、
+不依赖编译；改造完成即退役本工具，机检收敛回项目内构建期机检（ArchUnit 规则
+单测等，见 java-guide「构建期机检」）。判据与条款同源并同批维护，细则与条款
+映射见同目录 README.md；工具判据与条款判据不一致按双真源漂移处理。
+
+用法：
+    python3 check_contracts.py <项目根>
+
+扫描域自动发现：从项目根向下 walk（跳过 target/、build/、.git、node_modules），
+凡目录名为 request/、response/、controller/、service/ 的即入对应扫描域。
+"""
+import os
+import re
+import sys
+
+SKIP_DIRS = {'target', 'build', 'dist', 'out', '.git', '.idea', 'node_modules', '.mv'}
+DOMAIN_DIRS = {'request', 'response', 'controller', 'service'}
+ACTIONS = ('List', 'Get', 'Create', 'Update', 'Delete', 'Change', 'Register', 'Login', 'Logout')
+FORMULA_SUFFIX = r'(?:Request|Response|RequestItem|ResponseItem)'
+
+CLASS_RE = re.compile(r'(?:public\s+)?(?:final\s+|abstract\s+)*(?:class|record|interface|enum)\s+(\w+)')
+FIELD_RE = re.compile(r'private\s+(?:final\s+|transient\s+)*([\w.<>,\s]+?)\s+(\w+)\s*;')
+CTOR_RE = re.compile(r'public\s+(\w+)\s*\(\s*([\w.<>,\s]+?)\s+\w+\s*[,)]')
+FACTORY_RE = re.compile(r'public\s+static\s+([\w.<>,\s]+?)\s+(\w+)\s*\(\s*([\w.<>,\s]+?)\s+\w+\s*[,)]')
+
+
+def walk_domain(root, domain):
+    """收集项目内 domain 目录整棵子树（含互斥子域二级包）的 .java 文件。"""
+    found = []
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if d not in SKIP_DIRS]
+        if os.path.basename(dp) != domain:
+            continue
+        for sub, sub_dns, sub_fns in os.walk(dp):
+            sub_dns[:] = [d for d in sub_dns if d not in SKIP_DIRS]
+            for fn in sorted(sub_fns):
+                if fn.endswith('.java'):
+                    p = os.path.join(sub, fn)
+                    with open(p, encoding='utf-8', errors='surrogateescape') as f:
+                        found.append((p, os.path.relpath(p, root), f.read()))
+        dns[:] = []  # 子树已收集，不再重复下钻
+    return found
+
+
+def line_of(content, pos):
+    return content[:pos].count('\n') + 1
+
+
+def fields_of(content):
+    return [(m.group(1).strip(), m.group(2), m.start()) for m in FIELD_RE.finditer(content)]
+
+
+def class_name_of(content, filename):
+    m = CLASS_RE.search(content)
+    return m.group(1) if m else filename[:-5]
+
+
+def is_formula(name):
+    return re.search(FORMULA_SUFFIX + r'\b', name) is not None
+
+
+def check_carriers(root, domain, violations):
+    """A 组判据：request/response 包域载体类逐条检查。"""
+    files = walk_domain(root, domain)
+    classes = {}
+    for p, rel, content in files:
+        classes[class_name_of(content, os.path.basename(p))] = {'rel': rel, 'content': content}
+
+    for p, rel, content in files:
+        name = class_name_of(content, os.path.basename(p))
+        fields = fields_of(content)
+
+        # A1 类名与文件名一致
+        if name != os.path.basename(p)[:-5]:
+            violations.append(('A1', rel, line_of(content, CLASS_RE.search(content).start()),
+                               '类名 %s 与文件名不一致' % name))
+
+        # A2 条目类 Action 位动作词白名单（Page 是结构宿主名不是动作词）
+        m = re.match(r'^(\w+)(RequestItem|ResponseItem)$', name)
+        if m and not m.group(1).startswith(ACTIONS):
+            violations.append(('A2', rel, 1,
+                               '条目类 %s 前缀不是端点动作词（%s）——Page 一类结构宿主名不作动作词' % (name, '/'.join(ACTIONS))))
+
+        # A6 per-实体 Page 容器退役（统一容器 ListResponse）
+        if re.match(r'^Page\w+Response$', name):
+            violations.append(('A6', rel, 1, '%s：per-实体 Page 容器已退役，出网统一 ListResponse<E>' % name))
+
+        for ftype, fname, fpos in fields:
+            # A3 方向一致性：条目类型与宿主方向一致
+            m2 = re.search(r'\b(\w+ResponseItem)\b', ftype)
+            if m2 and not re.match(r'^\w+Response$', name):
+                violations.append(('A3', rel, line_of(content, fpos),
+                                   '%s.%s 声明响应条目 %s，宿主 %s 非 *Response 容器'
+                                   % (name, fname, m2.group(1), name)))
+            m3 = re.search(r'\b(\w+RequestItem)\b', ftype)
+            if m3 and not re.match(r'^\w+Request$', name):
+                violations.append(('A3', rel, line_of(content, fpos),
+                                   '%s.%s 声明请求条目 %s，宿主 %s 非 *Request 容器'
+                                   % (name, fname, m3.group(1), name)))
+
+            # A4 嵌套从属结构中性命名：不得引用同包另一 *Response 载体
+            if domain == 'response':
+                for ref in re.findall(r'\b(\w+Response)\b', ftype):
+                    if ref != name and ref in classes and not ref.endswith('ResponseItem'):
+                        violations.append(('A4', rel, line_of(content, fpos),
+                                           '%s.%s 引用响应载体 %s——嵌套从属结构按业务物中性命名'
+                                           % (name, fname, ref)))
+
+            # B2 Page 族止步 Service：载体字段不声明 Page/Pageable
+            if re.search(r'\b(Page<|Pageable|PageRequest)', ftype):
+                violations.append(('B2', rel, line_of(content, fpos),
+                                   '%s.%s 字段类型含 Spring Page 族 %s——Page 族止步 Service'
+                                   % (name, fname, ftype)))
+
+            # C1 码集字段命名带类型语义
+            if ftype == 'List<String>' and fname == 'permissions':
+                violations.append(('C1', rel, line_of(content, fpos),
+                                   '码列表字段须命名 permissionCodes（现名 permissions）'))
+
+        # C2 列表入参旧形态：page/size/sort 字段（Pageable 归 B2）
+        if re.match(r'^List\w+Request$', name):
+            for ftype, fname, fpos in fields:
+                if ftype in ('Integer', 'int') and fname in ('page', 'size'):
+                    violations.append(('C2', rel, line_of(content, fpos),
+                                       '列表入参字段 %s.%s 应为 pageNumber/pageSize（ListRequest 基类）'
+                                       % (name, fname)))
+                if fname == 'sort':
+                    violations.append(('C2', rel, line_of(content, fpos),
+                                       '排序不入 API 入参：%s.%s 删除，后端定序默认 order by id desc'
+                                       % (name, fname)))
+
+        # A5 单字段直通包装
+        if domain == 'response' and len(fields) == 1:
+            ftype = fields[0][0]
+            if ftype in classes and ftype != name and not ftype.endswith('Item'):
+                violations.append(('A5', rel, 1,
+                                   '%s 仅一枚业务字段且类型为同包载体 %s——直通包装平铺或复用该载体'
+                                   % (name, ftype)))
+
+        # D1 契约件不互为数据源：公式后缀类的构造器/静态工厂不得以公式后缀类型为源
+        if is_formula(name):
+            for m4 in CTOR_RE.finditer(content):
+                if m4.group(1) == name and is_formula(m4.group(2)):
+                    violations.append(('D1', rel, line_of(content, m4.start()),
+                                       '%s 构造器以契约件 %s 为源——载体转换的源是领域实体'
+                                       % (name, m4.group(2))))
+            if '@AllArgsConstructor' in content:
+                for ftype, fname, fpos in fields:
+                    if is_formula(ftype.split('<')[0].strip()):
+                        violations.append(('D1', rel, line_of(content, fpos),
+                                           '%s 带 @AllArgsConstructor 且字段 %s 为契约件 %s——'
+                                           'Lombok 生成构造器以契约件为源' % (name, fname, ftype)))
+            for m5 in FACTORY_RE.finditer(content):
+                if is_formula(m5.group(1)) and is_formula(m5.group(3)) and m5.group(2) != 'of':
+                    violations.append(('D1', rel, line_of(content, m5.start()),
+                                       '%s 静态工厂 %s 以契约件 %s 为源——载体转换的源是领域实体'
+                                       % (m5.group(2), m5.group(1), m5.group(3))))
+
+
+def check_controllers(root, violations):
+    """B 组判据：controller 包域。"""
+    for p, rel, content in walk_domain(root, 'controller'):
+        for m in re.finditer(r'Result<Page<', content):
+            violations.append(('B1', rel, line_of(content, m.start()),
+                               'Result<Page<...>>：Page 宿主出网禁，统一容器 ListResponse<E>'))
+        for m in re.finditer(r'Result<List<String>>', content):
+            violations.append(('B3', rel, line_of(content, m.start()),
+                               'Controller 返回裸码列表 Result<List<String>>——集合走结构化载体'))
+
+
+def check_services(root, violations):
+    """B4：XxxService 类 public 方法签名返回 Page 族——Page 穿透 Service 边界。
+
+    按类名识别 Service（模块包根与 service 包同名撞名的布局歧义下仍准确定位）。"""
+    svc_files = []
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if d not in SKIP_DIRS]
+        for fn in fns:
+            if fn.endswith('.java') and re.match(r'^\w+Service\.java$', fn):
+                p = os.path.join(dp, fn)
+                with open(p, encoding='utf-8', errors='surrogateescape') as f:
+                    svc_files.append((os.path.relpath(p, root), f.read()))
+    for rel, content in svc_files:
+        for m in re.finditer(r'public\s+[\w.<>,\s]*\bPage(?:able)?<[\w.<>,\s]*\s+\w+\s*\(', content):
+            violations.append(('B4', rel, line_of(content, m.start()),
+                               'Service 方法签名返回 Spring Page 族——Page 止步 Service 内部，'
+                               '出口转 ListResponse.of(page, mapper)'))
+
+
+def check_schema_confession(root, violations):
+    """C3 恒空自供状：@Schema 描述自述不返回该字段。"""
+    for domain in ('request', 'response'):
+        for p, rel, content in walk_domain(root, domain):
+            for m in re.finditer(r'@Schema\([^)]*(?:不返回该字段|恒空)[^)]*\)', content):
+                violations.append(('C3', rel, line_of(content, m.start()),
+                                   '@Schema 自述恒空的死字段应删除（载体字段集=出口真实提供的字段集）'))
+
+
+def main():
+    root = sys.argv[1] if len(sys.argv) > 1 else '.'
+    if not os.path.isdir(root):
+        print('项目根不存在：%s' % root, file=sys.stderr)
+        sys.exit(2)
+    root = os.path.abspath(root)
+
+    violations = []
+    for domain in ('request', 'response'):
+        check_carriers(root, domain, violations)
+    check_controllers(root, violations)
+    check_services(root, violations)
+    check_schema_confession(root, violations)
+
+    if violations:
+        print('载体契约机检：%d 处违例' % len(violations))
+        for code, rel, line, msg in sorted(violations):
+            print('  [%s] %s:%d %s' % (code, rel, line, msg))
+        print('判据细则与条款映射见 tools/backend-checks/README.md')
+        sys.exit(1)
+    print('载体契约机检：通过（零违例）')
+
+
+if __name__ == '__main__':
+    main()

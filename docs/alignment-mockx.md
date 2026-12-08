@@ -42,7 +42,7 @@ skills 立法（真源）与 mockx 实现（标杆验证场）的双向对齐追
 
 ## 五、机检（Phase C 执行欠账）
 
-方向一致性、公式域扫描、入包资格、恒空写点、直通包装——`scripts/check_response_contracts.py` 八判据为参考实现，CI 首步执行。
+方向一致性、公式域扫描、入包资格、恒空写点、直通包装——skills 仓通用版迁移期扫描工具已落 `tools/backend-checks/check_contracts.py`（收编自 mockx 八判据参考实现并扩展到现行立法全集，判据-条款映射见工具 README）；mockx 实仓验证 67 处违例（A2 条目前缀×11、B1 Page 宿主出网×12、B4 Service 签名 Page 穿透×14、C2 列表入参旧形态×30），mockx 迁移直接换用通用版，旧版 `scripts/check_response_contracts.py` 退役。
 
 ## 六、流程与自查
 
