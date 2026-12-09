@@ -305,36 +305,31 @@ def _balanced_parens(content, start):
 
 
 COLLECTION_TYPE_PREFIX = ('List', 'Set', 'Map', 'Collection', 'Iterable', 'Queue', 'Deque')
-
-
-def _camel_tokens(type_name):
-    return [tok.lower() for tok in re.findall(r'[A-Z][a-z0-9]*', type_name)]
+SCALAR_TYPE_PREFIX = ('String', 'Long', 'Integer', 'Boolean', 'BigDecimal', 'Double', 'Float',
+                      'int', 'long', 'boolean', 'short', 'byte', 'char', 'double', 'float')
 
 
 def check_collaborator_field_names(root):
-    """G34 协作对象字段名复数脱节：私有 final 引用字段（构造器注入字段）名呈集合复数形态
-    （剥 s 后命中类型名组成词——业务词或角色词）即拦——单一协作者不作集合复数命名
-    （L83 集合复数点名形态的机械核对）。放行通道：名字=类型名小驼峰（jsonMapper）、
-    业务词+角色词组合（accountRepository/messageSource）、非复数形态（功能特化 orderDeadlineClock 留评审）；
-    集合类型字段豁免（List/Set/Map 一类复数是合法集合语义）。"""
+    """G34 协作对象字段名重合校验（通用形态判据，非枚举词表）：私有 final 引用字段（构造器注入
+    协作对象）名字必须=类型名小驼峰——「功能即类型整体语义时名字与类型名重合，可机械核对」（L83 本体）；
+    功能特化/同类型多实例的例外须经 @Qualifier 对应（L83 原文要求）——名字不重合且注入点无 @Qualifier
+    即拦，不给改名建议以外的第三条路。集合类型字段豁免（集合与分页变量的语义，L83 明文）；
+    标量/包装类型字段不在协作对象域。"""
     for p, rel, content in java_tree(root):
         for m in re.finditer(r'private\s+final\s+([\w.<>,\s]+?)\s+(\w+)\s*;', content):
             type_name = m.group(1).strip()
             name = m.group(2)
             base = type_name.split('<')[0].strip()
-            if base.startswith(COLLECTION_TYPE_PREFIX):
-                continue
-            tokens = _camel_tokens(base)
-            if not tokens:
+            if base.startswith(COLLECTION_TYPE_PREFIX) or base.startswith(SCALAR_TYPE_PREFIX):
                 continue
             lower_camel = type_name[0].lower() + type_name[1:]
             if name == lower_camel:
                 continue
-            name_lower = name.lower()
-            if name_lower.endswith('s') and name_lower[:-1] in tokens:
-                violations.append(('G34', rel, line_of(content, m.start()),
-                                   '协作对象字段名 %s 复数脱节——单一协作者不作集合复数命名（名字从类型小驼峰 %s 或按功能特化）'
-                                   % (name, lower_camel)))
+            if re.search(r'@Qualifier\s*\([^)]*\)\s+[\w.<>,\s]+?\b' + re.escape(name) + r'\b', content):
+                continue
+            violations.append(('G34', rel, line_of(content, m.start()),
+                               '协作对象字段名 %s 不重合类型 %s——名字从类型小驼峰 %s，功能特化/多实例须经 @Qualifier 对应'
+                               % (name, base, lower_camel)))
 
 
 def main():

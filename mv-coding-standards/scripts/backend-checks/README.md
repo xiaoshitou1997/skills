@@ -65,7 +65,7 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | G30 | CORS 通配来源与 allowCredentials(true) 同文件并存即拦 | spring-guide「认证配置」（不放开 * 与凭据并用） |
 | G31 | request 包格式词字段（phone/mobile/email/url）必带 @Pattern——选填不豁免 | java-guide「入口校验」格式字段全形态；frontend-guide「表单与校验」双端同校验 |
 | G32 | request 包约束注解闭集无 messageKey 即拦 | java-guide「入口校验」（每个注解必须声明 messageKey） |
-| G34 | 协作对象字段名复数脱节（剥 s 命中类型组成词即拦；重合/组合放行、集合字段豁免） | 「协作对象变量」条款（集合复数 accounts 点名形态机械核对） |
+| G34 | 协作对象字段名重合校验：私有 final 引用字段名必须=类型小驼峰，特化例外须 @Qualifier 对应——通用形态判据非枚举（零共享词形态同拦） | 「协作对象变量」条款（可机械核对+@Qualifier 对应，本体落脚本） |
 | R10 | actuator exposure include 通配放开即拦 | spring-guide「健康探测」（最小化放开） |
 | C8 | 存在 .env 文件而 .gitignore 无 .env 排除 | credentials「注入机制」（凭据类文件不入 Git） |
 | C1-C7 | compose 编排七判据（healthcheck/探针基线/资源限额/日志轮转/restart/凭证明文/Tag 公式） | mv-delivery-standards 资源限额与日志轮转等条款 |
