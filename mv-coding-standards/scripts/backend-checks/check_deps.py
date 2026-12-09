@@ -10,8 +10,10 @@ import re
 import sys
 
 SKIP_DIRS = {'target', 'build', 'dist', 'out', '.git', '.idea', 'node_modules', '.mv'}
-# 禁引库（groupId:artifactId 或 artifactId 片段）——java-guide 依赖闸条款
-BANNED = ['fastjson', 'gson', 'hutool', 'liquibase', 'spring-cloud']
+# 禁引库（groupId:artifactId 或 artifactId 片段）——java-guide 依赖闸条款 + spring-guide「LLM 集成」
+# （Spring AI Alibaba 与 provider 专属 SDK 禁引）「缓存与 Redis」（客户端默认 Lettuce，jedis 禁引）
+BANNED = ['fastjson', 'gson', 'hutool', 'liquibase', 'spring-cloud',
+          'spring-ai-alibaba', 'ollama', 'dashscope', 'jedis']
 
 violations = []
 

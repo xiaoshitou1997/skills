@@ -4,7 +4,8 @@
 
 判据与 compose-rules/healthcheck-probes/resources-logging 条款同源：每个 service 必配
 healthcheck（探针验证履职）、deploy.resources.limits（资源限额）、logging 轮转（max-size/max-file）、
-restart: unless-stopped；凭证不内嵌明文（env 引用 ${VAR}）；应用镜像 Tag 走公式。
+restart: unless-stopped；凭证不内嵌明文（env 引用 ${VAR}）；应用镜像 Tag 走公式；
+.env 凭据文件不入 Git（.gitignore 排除，C8）。
 
 结构化产物用结构化验证（PyYAML 解析，缺库如实报缺失 exit 2，不虚构成功）。
 用法：python3 check_compose.py <项目根或 compose 文件路径>
@@ -99,6 +100,32 @@ def find_compose_files(path):
     return sorted(found)
 
 
+def check_env_gitignore(path):
+    """C8 .env 凭据文件不入 Git：项目存在 .env 文件而根 .gitignore 无 .env 排除即拦
+    （credentials「注入机制」——凭据类文件不入 Git，.gitignore 排除 **/.env 与 secrets 目录）。"""
+    env_files = []
+    for dp, dns, fns in os.walk(path):
+        dns[:] = [d for d in dns if d not in SKIP_DIRS]
+        for fn in fns:
+            if fn == '.env':
+                env_files.append(os.path.join(dp, fn))
+    if not env_files:
+        return
+    gi = os.path.join(path, '.gitignore')
+    covered = False
+    if os.path.isfile(gi):
+        for line in load(gi).splitlines():
+            s = line.strip()
+            if not s or s.startswith('#'):
+                continue
+            if re.fullmatch(r'(?:\*\*/)?\.env', s.rstrip('/')):
+                covered = True
+    if not covered:
+        violations.append(('C8', '.gitignore', '-',
+                           '存在 .env 凭据文件（如 %s）而 .gitignore 无 .env 排除——凭据类文件不入 Git，.gitignore 排除 **/.env 与 secrets 目录'
+                           % os.path.relpath(env_files[0], path)))
+
+
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else '.'
     if not os.path.exists(path):
@@ -107,7 +134,8 @@ def main():
     files = find_compose_files(path if os.path.isdir(path) else os.path.dirname(path))
     if not HAS_YAML:
         print('PyYAML 缺失——降级受限 YAML 子集解析（compose 常用形态；锚点/多文档不支持）', file=sys.stderr)
-    if not files:
+    check_env_gitignore(path if os.path.isdir(path) else os.path.dirname(path))
+    if not files and not violations:
         print('compose 编排机检：通过（未发现 compose 文件）')
         return
     for p in files:

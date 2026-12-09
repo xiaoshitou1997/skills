@@ -57,7 +57,8 @@ def check_index_formulas(root):
 
 
 def check_config_assertions(root):
-    """R3 配置断言：ddl-auto=none、MessageSource 不开 useCodeAsDefaultMessage、readiness/liveness 探针齐备。"""
+    """R3 配置断言：ddl-auto=none、MessageSource 不开 useCodeAsDefaultMessage、readiness/liveness 探针齐备；
+R10 actuator exposure include 通配放开即拦（最小化放开——health 必开，每端点写明消费方）。"""
     for p, rel, content in walk_files(root, ('.yml', '.yaml')):
         if os.path.basename(p) != 'application.yml':
             continue  # 配置断言域限主配置，profile 变体不判
@@ -69,6 +70,13 @@ def check_config_assertions(root):
                                'MessageSource 不开 useCodeAsDefaultMessage'))
         if 'management:' in content and 'probes' not in content:
             violations.append(('R3', rel, 1, 'readiness/liveness 探针配置缺位（management.endpoint.health.probes.enabled=true）'))
+        if 'exposure' in content:
+            seg = content[content.find('exposure'):]
+            m_exp = re.search(r'include:\s*([^\n]+)', seg)
+            if m_exp and '*' in m_exp.group(1):
+                violations.append(('R10', rel, line_of(content, m_exp.start()),
+                                   'actuator exposure include %s——通配放开不设立，最小化放开（health 必开，每端点写明消费方）'
+                                   % m_exp.group(1).strip()))
 
 
 # 管理员凭据键（AdminProperties 绑定键：prefix=admin 下 username/passwordHash）

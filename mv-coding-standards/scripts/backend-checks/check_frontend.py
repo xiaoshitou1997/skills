@@ -3,7 +3,7 @@
 """前端机检——骨架内置机检脚本集（mv-coding-standards）。
 
 判据与 frontend-guide「构建期机检」条款同源（ESLint 机检的迁移期文本近似，与项目内 ESLint 双轨）：
-FE1 TS 显式 any 与双重断言 / FE2 dangerouslySetInnerHTML / FE3 组件硬编码文案 / FE4 组件直连 fetch·axios / FE5 文案资源双语 key 齐备。
+FE1 TS 显式 any 与双重断言 / FE2 dangerouslySetInnerHTML / FE3 组件硬编码文案 / FE4 组件直连 fetch·axios / FE5 文案资源双语 key 齐备 / FE6 长效凭据不进浏览器存储。
 用法：python3 check_frontend.py <前端项目根>（含 package.json 或 src/ 的目录）
 """
 import json
@@ -100,10 +100,22 @@ def check_direct_fetch(root):
                                '组件直连 fetch/axios——数据获取收口服务层封装'))
 
 
+def _walk_locale_files(root):
+    """文案资源扫描域：全文件 walk（仅跳 SKIP_DIRS，不按代码扩展名过滤——.json 文案资源在扫描域内）。"""
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if d not in SKIP_DIRS]
+        for fn in fns:
+            p = os.path.join(dp, fn)
+            yield p, os.path.relpath(p, root), load(p)
+
+
+
 def check_locale_parity(root):
-    """FE5 文案资源双语 key 齐备（zh-CN 与 en-US 同批补齐）。"""
+    """FE5 文案资源双语 key 齐备（zh-CN 与 en-US 同批补齐）。
+    资源扫描域是全文件 walk（walk_code 只放行代码扩展名，.json 文案资源经它进不了扫描域）。"""
     key_sets = {}
-    for p, rel, content in walk_code(root):
+    file_of = {}
+    for p, rel, content in _walk_locale_files(root):
         fn = os.path.basename(p)
         m = re.match(r'^(zh-CN|zh_CN|en-US|en_US)\.(json|ts)$', fn)
         if not m:
@@ -123,16 +135,31 @@ def check_locale_parity(root):
                             out.add(key)
                     return out
                 key_sets.setdefault(lang, set()).update(flat(data))
+                file_of[lang] = rel
             except ValueError:
                 violations.append(('FE5', rel, 1, '文案资源 %s 非法 JSON' % fn))
         else:
             for km in re.finditer(r"^\s*(?:['\"]?)([\w.]+)(?:['\"]?)\s*:", content, re.M):
                 key_sets.setdefault(lang, set()).add(km.group(1))
+                file_of[lang] = rel
     if {'zh', 'en'} <= set(key_sets):
         for k in sorted(key_sets['zh'] - key_sets['en']):
-            violations.append(('FE5', rel, 1, '文案 key %s 缺 en-US 双语' % k))
+            violations.append(('FE5', file_of['zh'], 1, '文案 key %s 缺 en-US 双语' % k))
         for k in sorted(key_sets['en'] - key_sets['zh']):
-            violations.append(('FE5', rel, 1, '文案 key %s 缺 zh-CN 双语' % k))
+            violations.append(('FE5', file_of['en'], 1, '文案 key %s 缺 zh-CN 双语' % k))
+
+
+def check_client_storage_secrets(root):
+    """FE6 长效凭据不进浏览器存储：localStorage/sessionStorage.setItem 键名带
+    token/jwt/refresh/secret/password/credential/session-id 一类即拦
+    （vite-spa-guide「认证」——令牌获取与刷新归后端会话，不在前端自管）。"""
+    for p, rel, content in walk_code(root):
+        if not rel.endswith(('.ts', '.tsx', '.js', '.jsx')):
+            continue
+        for m in re.finditer(r'(?:localStorage|sessionStorage)\.setItem\(\s*[\'"]([^\'"]+)[\'"]', content):
+            if re.search(r'token|jwt|refresh|secret|password|credential|session[_-]?id', m.group(1), re.I):
+                violations.append(('FE6', rel, line_of(content, m.start()),
+                                   '长效凭据键 %s 进浏览器存储——令牌获取与刷新归后端会话，不在前端自管' % m.group(1)))
 
 
 def main():
@@ -147,6 +174,7 @@ def main():
     check_hardcoded_copy(root)
     check_direct_fetch(root)
     check_locale_parity(root)
+    check_client_storage_secrets(root)
 
     if violations:
         print('前端机检：%d 处违例' % len(violations))

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""G 组：注解与语句禁令机检（注入方式/配置绑定/Lombok/类型通道/事务并发/语句级近似）。
+"""G 组：注解与语句禁令机检（注入方式/配置绑定/Lombok/类型通道/事务并发/语句级近似/LLM 门面止步/CORS 通配与凭据并用）。
 
 骨架内置机检脚本集——项目初始化即复制进项目、CI 构建期首步执行；判据与 java-guide「构建期机检」条款同源。
 用法：python3 check_annotations.py <项目根>
@@ -207,6 +207,29 @@ def check_integration_boundary(root):
                                    '线格式件 %s 被 integration 包外引用——包外只见 {系统词}Client 门面' % cls))
 
 
+def check_llm_facade(root):
+    """G29 LLM 通道类型止步 integration 门面内：ChatClient/ChatModel 在 integration 包外出现即拦
+    （spring-guide「LLM 集成」——一切模型调用从 ChatClient 起步、消费止步集成出口门面 LlmClient，业务代码经门面消费）。"""
+    for p, rel, content in java_tree(root):
+        parts = rel.replace(os.sep, '/').split('/')
+        if 'integration' in parts:
+            continue
+        for m in re.finditer(r'\b(?:ChatClient|ChatModel)\b', content):
+            violations.append(('G29', rel, line_of(content, m.start()),
+                               'LLM 通道类型 %s 止步 integration 门面内——业务代码经 LlmClient 门面消费模型能力' % m.group(0)))
+
+
+def check_cors_wildcard(root):
+    """G30 CORS 通配来源与凭据并用禁令：allowedOrigins/allowedOriginPatterns 通配与 allowCredentials(true)
+    同文件并存即拦（spring-guide「认证配置」——显式白名单来源，不放开 * 与凭据并用的组合）。"""
+    for p, rel, content in java_tree(root):
+        wildcard = re.search(r'allowedOrigin(?:s|Patterns)\s*\([^)]*[\'"]\*{1,2}[\'"]', content)
+        creds = re.search(r'allowCredentials\s*\(\s*true\s*\)', content)
+        if wildcard and creds:
+            violations.append(('G30', rel, 1,
+                               'CORS 通配来源与凭据并用——显式白名单来源，不放开 * 与凭据并用'))
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     if not os.path.isdir(root):
@@ -218,6 +241,8 @@ def main():
     check_code_comments(root)
     check_contract_channels(root)
     check_integration_boundary(root)
+    check_llm_facade(root)
+    check_cors_wildcard(root)
 
     if violations:
         print('注解与语句机检：%d 处违例' % len(violations))

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""F 组：包结构机检（模块一级包闭集/载体包位/实体落位/枚举后缀/消息包络/面控制器路径/入包资格/错误码构造）。
+"""F 组：包结构机检（模块一级包闭集/载体包位/实体落位/枚举后缀/消息包络/面控制器路径/入包资格/错误码构造/一资源一控制器）。
 
 骨架内置机检脚本集——项目初始化即复制进项目、CI 构建期首步执行；判据与 java-guide「构建期机检」条款同源。
 用法：python3 check_structure.py <项目根>
@@ -204,6 +204,39 @@ def check_error_code_ctors(root):
                                    % (m.group(0).strip().split('(')[0].strip(), len(args))))
 
 
+def check_one_resource_one_controller(root):
+    """F10 一资源一控制器：同一类级 @RequestMapping 路径挂多个控制器类即拦；
+    单复数近名对（UsersController/UserController）同现即拦
+    （java-guide「同一功能一个接口」——资源子动作并入该控制器）。类级映射近似，方法级映射不在判据域。"""
+    by_path = {}
+    names = set()
+    for p, rel, content in java_tree(root):
+        parts = rel.replace(os.sep, '/').split('/')
+        if 'controller' not in parts:
+            continue
+        cname = os.path.basename(p)[:-5]
+        if not re.match(r'^\w+Controller$', cname):
+            continue
+        names.add(cname)
+        m = re.search(r'@RequestMapping\(\s*(?:value\s*=\s*)?"([^"]+)"', content)
+        if m:
+            by_path.setdefault(m.group(1), []).append((cname, rel))
+    for path_, owners in sorted(by_path.items()):
+        if len(owners) > 1:
+            violations.append(('F10', owners[1][1], 1,
+                               '资源路径 %s 挂多个控制器类（%s）——一资源一控制器，资源子动作并入该控制器'
+                               % (path_, '/'.join(c for c, _ in owners))))
+    seen = set()
+    for cname in sorted(names):
+        stem = cname[:-len('Controller')]
+        pair = (stem + 's' if not stem.endswith('s') else stem[:-1]) + 'Controller'
+        if pair in names and pair not in seen and pair != cname:
+            seen.add(cname)
+            seen.add(pair)
+            violations.append(('F10', 'controller', 1,
+                               '同资源近名控制器对 %s/%s 同现——一资源一控制器' % (cname, pair)))
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     if not os.path.isdir(root):
@@ -221,6 +254,7 @@ def main():
     check_carrier_eligibility(root)
     check_role_suffixes(root)
     check_error_code_ctors(root)
+    check_one_resource_one_controller(root)
 
     if violations:
         print('包结构机检：%d 处违例' % len(violations))
