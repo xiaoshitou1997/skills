@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""R 组：资源与配置机检（Flyway 命名与索引公式/配置断言/权限码溯源/i18n 双语齐备/错误码唯一性）。
+"""R 组：资源与配置机检（Flyway 命名与索引公式/配置断言/环境占位符与凭据字面/权限码溯源/i18n 双语齐备/错误码唯一性）。
 
 骨架内置机检脚本集——项目初始化即复制进项目、CI 构建期首步执行；判据与 java-guide「构建期机检」条款同源。
 用法：python3 check_resources.py <项目根>
@@ -69,6 +69,75 @@ def check_config_assertions(root):
                                'MessageSource 不开 useCodeAsDefaultMessage'))
         if 'management:' in content and 'probes' not in content:
             violations.append(('R3', rel, 1, 'readiness/liveness 探针配置缺位（management.endpoint.health.probes.enabled=true）'))
+
+
+# 管理员凭据键（AdminProperties 绑定键：prefix=admin 下 username/passwordHash）
+ADMIN_CRED_LEAVES = {'username', 'password-hash', 'passwordhash'}
+# 凭据语义叶键词表（credentials 分级表典型字段族）
+CRED_LEAF_KEYS = {
+    'password', 'passwd', 'secret', 'token', 'credential',
+    'api-key', 'apikey', 'api_key', 'passphrase',
+    'master-key', 'masterkey', 'salt-key', 'saltkey', 'private-key',
+}
+# 真实凭据形态（生成值只走 env/.env 注入通道；版本化配置的合法样例默认是低熵原语如 app/127.0.0.1）
+REAL_CRED_SHAPES = [
+    (re.compile(r'^\$2[abxy]\$\d{2}\$'), 'BCrypt 哈希'),
+    (re.compile(r'^[0-9a-fA-F]{32}$|^[0-9a-fA-F]{64}$'), '32/64 位 hex'),
+    (re.compile(r'^sk-[A-Za-z0-9_-]{20,}$'), 'sk- 前缀 API key'),
+]
+
+
+def _yaml_key_path(stack, indent, key):
+    """行级 YAML 全键路径：缩进栈维护父键链（降级解析——兄弟同缩进弹栈、深一级压栈）。"""
+    while stack and stack[-1][0] >= indent:
+        stack.pop()
+    stack.append((indent, key))
+    return '.'.join(k for _, k in stack)
+
+
+def check_env_and_credentials(root):
+    """R9 环境占位符与凭据字面禁令（application/bootstrap 配置，src/test 夹具域豁免）：
+    1) 不预写 ${ENV} 占位符定义环境变量——环境变量覆盖走宽松绑定唯一通道，
+       配置文件只写默认值原语，自造前缀占位符是与宽松绑定并存的第二套命名；
+    2) admin.* 凭据键不进配置文件——初始管理员凭据只经 env 注入，文件侧不设默认值
+       （骨架 AdminInitializer 的未配置即拒启检查依赖键缺省）；
+    3) 凭据叶键值呈真实凭据形态（BCrypt 哈希/32 或 64 位 hex/sk- 前缀）即版本化泄漏。
+    YAML 嵌套经缩进栈行级解析全键路径；properties 全键就在行上。"""
+    for p, rel, content in walk_files(root, ('.yml', '.yaml', '.properties')):
+        if not re.match(r'^(application|bootstrap)[\w.-]*\.(yml|yaml|properties)$', os.path.basename(p)):
+            continue
+        if 'src/test' in rel.replace(os.sep, '/'):
+            continue  # 测试夹具域豁免（已知测试常量哈希非真实凭据）
+        is_props = p.endswith('.properties')
+        stack = []
+        for i, line in enumerate(content.splitlines(), 1):
+            stripped = line.strip()
+            if not stripped or stripped.startswith(('#', '!')):
+                continue
+            m = re.match(r'([\w.-]+)\s*[:=]', stripped)
+            if not m:
+                continue
+            key = m.group(1)
+            if is_props:
+                path = key
+            else:
+                path = _yaml_key_path(stack, len(line) - len(line.lstrip()), key)
+            if '${' in line:
+                violations.append(('R9', rel, i,
+                                   '键 %s 预写 ${ENV} 占位符定义环境变量——占位符注入不设立，环境变量覆盖走宽松绑定（配置文件只写默认值原语）' % path))
+                continue
+            segs = path.lower().split('.')
+            if len(segs) >= 2 and segs[-2] == 'admin' and segs[-1] in ADMIN_CRED_LEAVES:
+                violations.append(('R9', rel, i,
+                                   '管理员凭据键 %s 进配置文件——初始管理员凭据只经 env 注入（宽松绑定），文件侧不设默认值' % path))
+            elif segs[-1] in CRED_LEAF_KEYS:
+                val = stripped[m.end():].split(' #')[0].strip().strip('"\'')
+                for pat, shape in REAL_CRED_SHAPES:
+                    if pat.match(val):
+                        violations.append(('R9', rel, i,
+                                           '凭据键 %s 值为真实凭据形态（%s）——生成值只走 env/.env 注入通道，不进版本化配置'
+                                           % (path, shape)))
+                        break
 
 
 def collect_seed_codes(root):
@@ -182,6 +251,7 @@ def main():
     check_flyway_naming(root)
     check_index_formulas(root)
     check_config_assertions(root)
+    check_env_and_credentials(root)
     check_permission_tracing(root)
     key_sets = {}
     for p, rel, content in walk_files(root, '.properties'):
