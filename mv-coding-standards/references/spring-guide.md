@@ -56,8 +56,8 @@ public record CreateOrderResp(Long orderId) {
 package shop.orderservice.controller;
 
 @PostMapping("/orders")
-public Result<CreateOrderResp> create(@Valid @RequestBody CreateOrderReq request) {
-    return Result.success(orderService.create(request));
+public Result<CreateOrderResp> create(@Valid @RequestBody CreateOrderReq createOrderReq) {
+    return Result.success(orderService.create(createOrderReq));
 }
 ```
 

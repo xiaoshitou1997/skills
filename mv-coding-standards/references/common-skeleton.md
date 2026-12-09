@@ -323,20 +323,20 @@ public class SessionsController {
     }
 
     @PostMapping
-    public Result<Void> login(@Valid @RequestBody LoginReq request,
+    public Result<Void> login(@Valid @RequestBody LoginReq loginReq,
         HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         try {
             Authentication authentication = authenticationManager.authenticate(
-                UsernamePasswordAuthenticationToken.unauthenticated(request.getUsername(),
-                    request.getPassword()));
+                UsernamePasswordAuthenticationToken.unauthenticated(loginReq.getUsername(),
+                    loginReq.getPassword()));
             SecurityContext context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(authentication);
             SecurityContextHolder.setContext(context);
             securityContextRepository.saveContext(context, httpRequest, httpResponse);
-            log.info("login success: {}", request.getUsername());
+            log.info("login success: {}", loginReq.getUsername());
             return Result.success();
         } catch (AuthenticationException e) {
-            log.info("login failed: {}", request.getUsername());
+            log.info("login failed: {}", loginReq.getUsername());
             throw new ServiceException(CommonErrorCodeEnum.COMMON_LOGIN_FAILED);
         }
     }
@@ -800,8 +800,8 @@ Controller 显式返回 `Result`（自动包络装配机制禁止，判据见 sp
 
 ```java
 @PostMapping("/users")
-public Result<CreateUserResp> create(@Valid @RequestBody CreateUserReq request) {
-    return Result.success(userService.create(request));
+public Result<CreateUserResp> create(@Valid @RequestBody CreateUserReq createUserReq) {
+    return Result.success(userService.create(createUserReq));
 }
 ```
 
@@ -1049,8 +1049,8 @@ public class UserController {
     }
 
     @GetMapping
-    public Result<PageResp<PageUserItem>> page(PageUserReq request) {
-        return Result.success(userService.page(request));
+    public Result<PageResp<PageUserItem>> page(PageUserReq pageUserReq) {
+        return Result.success(userService.page(pageUserReq));
     }
 
     @GetMapping("/{id}")
@@ -1059,13 +1059,13 @@ public class UserController {
     }
 
     @PostMapping
-    public Result<CreateUserResp> create(@Valid @RequestBody CreateUserReq request) {
-        return Result.success(userService.create(request));
+    public Result<CreateUserResp> create(@Valid @RequestBody CreateUserReq createUserReq) {
+        return Result.success(userService.create(createUserReq));
     }
 
     @PutMapping("/{id}")
-    public Result<UpdateUserResp> update(@PathVariable Long id, @Valid @RequestBody UpdateUserReq request) {
-        return Result.success(userService.update(id, request));
+    public Result<UpdateUserResp> update(@PathVariable Long id, @Valid @RequestBody UpdateUserReq updateUserReq) {
+        return Result.success(userService.update(id, updateUserReq));
     }
 
     @DeleteMapping("/{id}")
@@ -1096,9 +1096,9 @@ public class UserService {
         this.userRepository = userRepository;
     }
 
-    public PageResp<PageUserItem> page(PageUserReq request) {
-        Page<UserEntity> page = userRepository.findByUsernameContaining(request.getUsername(),
-            PageRequest.of(request.safePageNumber() - 1, request.safePageSize(),
+    public PageResp<PageUserItem> page(PageUserReq pageUserReq) {
+        Page<UserEntity> page = userRepository.findByUsernameContaining(pageUserReq.getUsername(),
+            PageRequest.of(pageUserReq.safePageNumber() - 1, pageUserReq.safePageSize(),
                 Sort.by(Sort.Direction.DESC, "id")));
         return PageResp.of(page, PageUserItem::new);
     }
@@ -1110,18 +1110,18 @@ public class UserService {
     }
 
     @Transactional
-    public CreateUserResp create(CreateUserReq request) {
+    public CreateUserResp create(CreateUserReq createUserReq) {
         UserEntity user = new UserEntity();
-        user.setUsername(request.getUsername());
+        user.setUsername(createUserReq.getUsername());
         user.setStatus(UserStatusEnum.ACTIVE);
         return new CreateUserResp(userRepository.save(user).getId());
     }
 
     @Transactional
-    public UpdateUserResp update(Long id, UpdateUserReq request) {
+    public UpdateUserResp update(Long id, UpdateUserReq updateUserReq) {
         UserEntity user = Asserts.notNull(userRepository.findById(id).orElse(null),
             UserErrorCodeEnum.USER_NOT_FOUND, id);
-        user.setUsername(request.getUsername());
+        user.setUsername(updateUserReq.getUsername());
         return new UpdateUserResp(user);
     }
 
@@ -1369,7 +1369,7 @@ return User.withUsername(user.getUsername())
 public interface FeishuApi {
 
     @PostExchange("/im/v1/messages")
-    FeishuApiResp send(@RequestBody FeishuMessageReq request);
+    FeishuApiResp send(@RequestBody FeishuMessageReq feishuMessageReq);
 }
 ```
 
