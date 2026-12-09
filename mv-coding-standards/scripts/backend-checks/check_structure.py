@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""F 组：包结构机检（模块一级包闭集/载体包位/实体落位/枚举后缀/消息包络/面控制器路径/入包资格/错误码构造/一资源一控制器）。
+"""F 组：包结构机检（模块一级包闭集/载体包位/实体落位/枚举后缀/消息包络/面控制器路径/入包资格/错误码构造/一资源一控制器/Service 公有签名出参白名单）。
 
 骨架内置机检脚本集——项目初始化即复制进项目、CI 构建期首步执行；判据与 java-guide「构建期机检」条款同源。
 用法：python3 check_structure.py <项目根>
@@ -237,6 +237,55 @@ def check_one_resource_one_controller(root):
                                '同资源近名控制器对 %s/%s 同现——一资源一控制器' % (cname, pair)))
 
 
+SCALAR_TYPES = {'String', 'Long', 'Integer', 'Boolean', 'BigDecimal', 'Double', 'Float', 'Short', 'Byte', 'Character'}
+FIXED_STRUCTURES = {'PageResp', 'Dict', 'Option'}
+METHOD_MODIFIERS = {'static', 'final', 'abstract', 'synchronized', 'native'}
+
+
+def _return_type_ok(rt):
+    """出参类型过白名单：四族=载体（*Resp）/固定结构/标量与 Optional<标量或载体>/void。"""
+    toks = [x for x in rt.replace('[', ' ').replace(']', ' ').split() if x not in METHOD_MODIFIERS]
+    if not toks:
+        return True, ''
+    typ = toks[0]
+    base = typ.split('<')[0]
+    if base in ('void', 'boolean', 'long', 'int', 'double', 'float', 'short', 'byte', 'char') or base in SCALAR_TYPES:
+        return True, ''
+    if base.endswith('Entity'):
+        return False, '实体禁出——持久化形态不泄漏给消费方'
+    if base in FIXED_STRUCTURES or base.endswith('Resp'):
+        return True, ''
+    if base == 'Optional':
+        inner = typ[typ.find('<') + 1:typ.rfind('>')] if '<' in typ else ''
+        inner_base = inner.split('<')[0]
+        if inner_base in SCALAR_TYPES or inner_base in FIXED_STRUCTURES or inner_base.endswith('Resp'):
+            return True, ''
+        return False, 'Optional 装载 %s 不在白名单（标量或载体）' % (inner or '空')
+    return False, '不在白名单（载体/固定结构/标量与 Optional/Void 四族）'
+
+
+def check_service_public_signatures(root):
+    """F11 Service 公有签名出参白名单：controller 与 -common 之外的全部主代码 public 方法
+    （public 即消费面承诺，模块内协作优先包私有）出参四族——功能载体（*Resp）/固定通用结构
+    （PageResp/Dict/Option）/标量与 Optional<标量或载体>/void；实体禁出——持久化形态不泄漏；
+    集合装载体（列表已统一 PageResp 单页全集）、Result 包络（Controller 出参形态）、裸业务对象即拦。
+    实体入参从宽（同模块托管实体协作惯例）。构造器声明无返回类型位，本判据不命中。"""
+    for p, rel, content in java_tree(root):
+        parts = rel.replace(os.sep, '/').split('/')
+        if 'controller' in parts or 'common' in parts:
+            continue
+        if any(x in parts for x in ('request', 'response', 'message')):
+            continue  # 载体域豁免——载体自身方法（静态工厂/equals 一类）不是消费面签名
+        for m in re.finditer(r'\bpublic\s+([\w.<>,\[\]\s]+?)\s+\w+\s*\(', content):
+            rt = m.group(1).strip()
+            if rt in ('class', 'record', 'interface', 'enum'):
+                continue  # 类型声明关键词（public record X(...) 一类）不是方法签名
+            ok, why = _return_type_ok(rt)
+            if not ok:
+                violations.append(('F11', rel, line_of(content, m.start()),
+                                   'Service 公有出参 %s %s' % (rt.strip(), why)))
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     if not os.path.isdir(root):
@@ -255,6 +304,7 @@ def main():
     check_role_suffixes(root)
     check_error_code_ctors(root)
     check_one_resource_one_controller(root)
+    check_service_public_signatures(root)
 
     if violations:
         print('包结构机检：%d 处违例' % len(violations))
