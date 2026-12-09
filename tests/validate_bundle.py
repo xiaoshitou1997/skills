@@ -19,7 +19,7 @@ SKILLS = {
     'mv-toolchain-manager',
 }
 
-# SDLC stage ownership for the division-of-labor vocabulary (structure-rules 命名先例);
+# SDLC stage ownership for the division-of-labor vocabulary (authoring-rules 命名先例);
 # stages are declared metadata, deliberately absent from skill names.
 # mv-delivery-standards 覆盖 build+delivery 两段,按交付伞词登记为 delivery。
 STAGES = {

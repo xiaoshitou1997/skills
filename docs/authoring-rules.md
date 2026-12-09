@@ -1,6 +1,6 @@
-# 仓库结构规则
+# skills 编写与立法规则
 
-新建或重构 skill 时逐项核对；由 `tests/validate_bundle.py` 自动兜底的部分已标注。文中命令按宿主环境执行：Shell 命令在 Bash 下运行（Windows 宿主用 Git Bash）；`python3` 表示可用的 Python 3 解释器，Windows 可用 `python` 或 `py -3`。
+skills 的编写、立法与校验规则；新建或重构 skill 时逐项核对；由 `tests/validate_bundle.py` 自动兜底的部分已标注。文中命令按宿主环境执行：Shell 命令在 Bash 下运行（Windows 宿主用 Git Bash）；`python3` 表示可用的 Python 3 解释器，Windows 可用 `python` 或 `py -3`。
 
 ## 新增 skill 流程
 
