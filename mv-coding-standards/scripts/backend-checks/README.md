@@ -14,7 +14,7 @@
 | `check_resources.py` | R Flyway 命名与索引公式 / 配置断言（含 actuator exposure 通配）/ 环境占位符与凭据字面 / 权限码溯源 / i18n 双语齐备 / 错误码唯一性 |
 | `check_deps.py` | D 禁引库 / 五名同串 |
 | `check_skeleton.py` | SK `-common` 固定件类清单封闭（骨架字面全集）/ 横切骨架件存在性 |
-| `check_frontend.py` | FE 前端机检（TS any/危险 HTML/硬编码文案/直连数据获取/文案双语/浏览器存储凭据——前端项目独立执行） |
+| `check_frontend.py` | FE 前端机检（TS any/危险 HTML/硬编码文案/直连数据获取/文案双语/浏览器存储凭据/环境变量引用——前端项目独立执行） |
 
 ## 用法
 
@@ -58,7 +58,7 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | D1 | 禁引库（fastjson/gson/hutool/liquibase/spring-cloud 全族/spring-ai-alibaba/ollama/dashscope/jedis；spring-cloud-aws 例外） | 「构建期机检」依赖闸；spring-guide「LLM 集成」「缓存与 Redis」 |
 | R9 | 环境占位符与凭据字面（`${ENV}` 占位符定义环境变量即拦——宽松绑定唯一通道；`admin.*` 凭据键不进配置文件；凭据叶键真实凭据形态值即版本化泄漏） | spring-guide「配置绑定与多环境」占位符禁令；java-guide「权限点与初始管理员」env 注入；credentials 分级表 |
 | SK1 | `-common` 固定件类清单按骨架字面全集封闭（缺失与多出即违例） | 资源扫描单测（骨架符合度） |
-| FE1-FE6 | 前端六判据（TS any/危险 HTML/硬编码文案/直连数据获取/双语齐备/浏览器存储凭据） | frontend-guide「构建期机检」 |
+| FE1-FE7 | 前端七判据（TS any/危险 HTML/硬编码文案/直连数据获取/双语齐备/浏览器存储凭据/环境变量引用） | frontend-guide「构建期机检」 |
 | F10 | 一资源一控制器（同类级 @RequestMapping 路径多类即拦；单复数近名对即拦） | 「构建期机检」分层与命名组（同一功能一个接口条款） |
 | G29 | ChatClient/ChatModel 在 integration 包外出现即拦 | spring-guide「LLM 集成」（消费止步 LlmClient 门面） |
 | G30 | CORS 通配来源与 allowCredentials(true) 同文件并存即拦 | spring-guide「认证配置」（不放开 * 与凭据并用） |

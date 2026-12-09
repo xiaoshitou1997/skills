@@ -137,6 +137,7 @@ node -e "const fs=require('fs'),path=require('path'),crypto=require('crypto');le
 - 组件直连 `fetch`/axios 拦截，数据获取收口服务层（数据获取与服务层条款，import 边界承载）。
 - 文案资源双语 key 齐备扫描（`zh-CN` 与 `en-US` 同批补齐，国际化条款）。
 - 长效凭据不进浏览器存储拦截（`localStorage`/`sessionStorage` 的 `setItem` 键名带 token/jwt/refresh/secret 一类即拦——认证条款：令牌获取与刷新归后端会话，不在前端自管）。
+- 环境变量引用拦截（`import.meta.env.VITE_*` 键名带 token/jwt/secret 一类即拦——误引前缀等于泄露；引用非 `VITE_` 前缀且非 Vite 内建（MODE/DEV/PROD/BASE_URL/SSR）的名字即拦——恒 undefined，构建环境变量条款）。
 
 ## 测试基线
 

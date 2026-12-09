@@ -3,7 +3,7 @@
 """前端机检——骨架内置机检脚本集（mv-coding-standards）。
 
 判据与 frontend-guide「构建期机检」条款同源（ESLint 机检的迁移期文本近似，与项目内 ESLint 双轨）：
-FE1 TS 显式 any 与双重断言 / FE2 dangerouslySetInnerHTML / FE3 组件硬编码文案 / FE4 组件直连 fetch·axios / FE5 文案资源双语 key 齐备 / FE6 长效凭据不进浏览器存储。
+FE1 TS 显式 any 与双重断言 / FE2 dangerouslySetInnerHTML / FE3 组件硬编码文案 / FE4 组件直连 fetch·axios / FE5 文案资源双语 key 齐备 / FE6 长效凭据不进浏览器存储 / FE7 环境变量引用（VITE_ 凭据前缀与非 VITE_ 非内建引用）。
 用法：python3 check_frontend.py <前端项目根>（含 package.json 或 src/ 的目录）
 """
 import json
@@ -162,6 +162,28 @@ def check_client_storage_secrets(root):
                                    '长效凭据键 %s 进浏览器存储——令牌获取与刷新归后端会话，不在前端自管' % m.group(1)))
 
 
+def check_vite_env_refs(root):
+    """FE7 环境变量引用：import.meta.env.VITE_ 键名带 token/jwt/secret/password/credential/api-key 一类
+    即泄露面（vite-spa-guide「构建环境变量」——凡不该公开的凭据不进前端工程，误引前缀等于泄露）；
+    引用非 VITE_ 前缀且非 Vite 内建（MODE/DEV/PROD/BASE_URL/SSR）的名字恒 undefined——
+    前端工程只消费 VITE_ 前缀公开常量与内建变量。"""
+    builtins = {'MODE', 'DEV', 'PROD', 'BASE_URL', 'SSR'}
+    secret_word = re.compile(r'token|jwt|secret|password|passwd|credential|api[_-]?key|access[_-]?key|[_-]key|^key', re.I)
+    for p, rel, content in walk_code(root):
+        if not rel.endswith(('.ts', '.tsx', '.js', '.jsx')):
+            continue
+        names = [m.group(1) for m in re.finditer(r'import\.meta\.env\.([A-Za-z_]\w*)', content)]
+        names += [m.group(1) for m in re.finditer(r'import\.meta\.env\[[\'"]([A-Za-z_]\w*)[\'"]\]', content)]
+        for name in names:
+            if name.startswith('VITE_'):
+                if secret_word.search(name):
+                    violations.append(('FE7', rel, line_of(content, content.find(name)),
+                                       '环境变量 %s 带凭据语义却走 VITE_ 公开前缀——误引前缀等于泄露，凭据不进前端工程' % name))
+            elif name not in builtins:
+                violations.append(('FE7', rel, line_of(content, content.find(name)),
+                                   '环境变量 %s 非 VITE_ 前缀且非 Vite 内建——前端只消费 VITE_ 公开常量与内建变量（MODE/DEV/PROD/BASE_URL/SSR），该引用恒 undefined' % name))
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     if not os.path.isdir(root):
@@ -175,6 +197,7 @@ def main():
     check_direct_fetch(root)
     check_locale_parity(root)
     check_client_storage_secrets(root)
+    check_vite_env_refs(root)
 
     if violations:
         print('前端机检：%d 处违例' % len(violations))
