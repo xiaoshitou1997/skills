@@ -12,25 +12,31 @@ import sys
 
 SKIP_DIRS = {'target', 'build', 'dist', 'out', '.git', '.idea', 'node_modules', '.mv'}
 # -common 固定件类清单（骨架字面全集，util/ 纯工具随项目增豁免；随骨架演进同批维护）
+# JsonMapper 不是项目类——是 JacksonConfig 暴露的 bean 类型（com.fasterxml JsonMapper），不进清单
 COMMON_MANIFEST = {
     'web': ['Result', 'PageResp', 'PageReq', 'GlobalExceptionHandler',
-            'RestAuthenticationEntryPoint', 'RestAccessDeniedHandler', 'Sensitive'],
-    'error': ['ErrorCode', 'CommonErrorCodeEnum', 'ServiceException', 'Asserts'],
-    'i18n': ['LocaleKeys', 'Localizable', 'I18nConfig'],
-    'config': ['JacksonConfig', 'JsonMapper'],
+            'RestAuthenticationEntryPoint', 'RestAccessDeniedHandler',
+            'Sensitive', 'SensitiveSerializer', 'ValidationError',
+            'DictController', 'SessionsController', 'LoginReq', 'GetSessionResp'],
+    'error': ['ErrorCode', 'CommonErrorCodeEnum', 'ServiceException', 'Asserts', 'Localizable'],
+    'i18n': ['LocaleKeys', 'I18nConfig', 'Option', 'GetDictResp', 'DictService'],
+    'config': ['JacksonConfig', 'SecurityConfig', 'JpaAuditingConfig'],
 }
 
 violations = []
 
 
 def find_common_dirs(root):
-    """发现 -common 模块固定包：路径含 /common/web/ 或 /common/error/ 的目录集合的 common 根。"""
+    """发现 -common 模块固定包：路径含 /common/{固定包}/ 的目录集合的 common 根（固定包父目录）。
+    扫描域限主代码——src/test 夹具树不进清单断言域（与 G 组 java_tree 域限同纪律）。"""
     found = set()
     for dp, dns, fns in os.walk(root):
         dns[:] = [d for d in dns if d not in SKIP_DIRS]
         parts = rel_parts(root, dp)
+        if '/src/test/' in ('/' + '/'.join(parts) + '/'):
+            continue
         if len(parts) >= 2 and parts[-1] in COMMON_MANIFEST and parts[-2] == 'common':
-            found.add(os.path.dirname(os.path.dirname(dp)))
+            found.add(os.path.dirname(dp))
     return found
 
 
