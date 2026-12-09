@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""G 组：注解与语句禁令机检（注入方式/配置绑定/Lombok/类型通道/事务并发/语句级近似/LLM 门面止步/CORS 通配与凭据并用/格式字段形态约束/校验注解 messageKey）。
+"""G 组：注解与语句禁令机检（注入方式/配置绑定/Lombok/类型通道/事务并发/语句级近似/LLM 门面止步/CORS 通配与凭据并用/格式字段形态约束/校验注解 messageKey/协作对象字段名复数脱节）。
 
 骨架内置机检脚本集——项目初始化即复制进项目、CI 构建期首步执行；判据与 java-guide「构建期机检」条款同源。
 用法：python3 check_annotations.py <项目根>
@@ -304,6 +304,39 @@ def _balanced_parens(content, start):
     return '', -1
 
 
+COLLECTION_TYPE_PREFIX = ('List', 'Set', 'Map', 'Collection', 'Iterable', 'Queue', 'Deque')
+
+
+def _camel_tokens(type_name):
+    return [tok.lower() for tok in re.findall(r'[A-Z][a-z0-9]*', type_name)]
+
+
+def check_collaborator_field_names(root):
+    """G34 协作对象字段名复数脱节：私有 final 引用字段（构造器注入字段）名呈集合复数形态
+    （剥 s 后命中类型名组成词——业务词或角色词）即拦——单一协作者不作集合复数命名
+    （L83 集合复数点名形态的机械核对）。放行通道：名字=类型名小驼峰（jsonMapper）、
+    业务词+角色词组合（accountRepository/messageSource）、非复数形态（功能特化 orderDeadlineClock 留评审）；
+    集合类型字段豁免（List/Set/Map 一类复数是合法集合语义）。"""
+    for p, rel, content in java_tree(root):
+        for m in re.finditer(r'private\s+final\s+([\w.<>,\s]+?)\s+(\w+)\s*;', content):
+            type_name = m.group(1).strip()
+            name = m.group(2)
+            base = type_name.split('<')[0].strip()
+            if base.startswith(COLLECTION_TYPE_PREFIX):
+                continue
+            tokens = _camel_tokens(base)
+            if not tokens:
+                continue
+            lower_camel = type_name[0].lower() + type_name[1:]
+            if name == lower_camel:
+                continue
+            name_lower = name.lower()
+            if name_lower.endswith('s') and name_lower[:-1] in tokens:
+                violations.append(('G34', rel, line_of(content, m.start()),
+                                   '协作对象字段名 %s 复数脱节——单一协作者不作集合复数命名（名字从类型小驼峰 %s 或按功能特化）'
+                                   % (name, lower_camel)))
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     if not os.path.isdir(root):
@@ -319,6 +352,7 @@ def main():
     check_cors_wildcard(root)
     check_format_field_patterns(root)
     check_validation_message_keys(root)
+    check_collaborator_field_names(root)
 
     if violations:
         print('注解与语句机检：%d 处违例' % len(violations))
