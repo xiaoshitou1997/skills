@@ -105,7 +105,7 @@
 5. 「本地跑一下」条件分流（项目文档化开发拓扑为容器时归 `mv-delivery-standards` dev 交付的例外）语义改动 → 同步修改 `mv-delivery-standards` 表述，再按第 4 条重跑该 skill 的触发评测。
 6. 工作件收尾（调参页、演示页、一次性脚本等）→ 当轮归宿二选一：被 SKILL.md 或文档引用为正式工具，或当轮删除；候选工作树（未删除的跟踪文件与未忽略的新文件）零引用由 `python3 tests/test_no_orphan_files.py` 兜底，约定加载类别在该测试的 EXEMPT 清单登记。
 
-安装到本机为可选项：需要时执行 `bash scripts/sync-installed.sh`（加 `--remote` 改从 GitHub 源安装），脚本安装全部 skills 并清理改名/合并前旧版本；是否安装、装到哪台机器由使用者决定，不属于校验流程。旧版本清理名称仅维护在脚本内 STALE 清单，不写入文档。
+安装到本机为可选项：需要时执行 `bash scripts/sync-installed.sh`（加 `--remote` 改从 GitHub 源安装），脚本安装全部 skills 并清理改名/合并前旧版本；本地检出安装的副本是符号链接——skill 内容改动即时生效、无需重跑，新增/改名/删除 skill 或 `--remote` 复制副本须在仓库对应改动后重跑本脚本同步；是否安装、装到哪台机器由使用者决定，不属于校验流程。旧版本清理名称仅维护在脚本内 STALE 清单，不写入文档。
 
 ## 命名先例
 
