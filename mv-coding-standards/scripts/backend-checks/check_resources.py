@@ -81,7 +81,8 @@ R10 actuator exposure include 通配放开即拦（最小化放开——health �
 
 # 管理员凭据键（AdminProperties 绑定键：prefix=admin 下 username/passwordHash）
 ADMIN_CRED_LEAVES = {'username', 'password-hash', 'passwordhash'}
-# 凭据语义叶键词表（credentials 分级表典型字段族）
+# 凭据语义叶键词表（credentials 分级表典型字段族）——词表=java-guide「资源扫描单测」凭据叶键闭集立法，
+# 新键类型先修订条款再入表
 CRED_LEAF_KEYS = {
     'password', 'passwd', 'secret', 'token', 'credential',
     'api-key', 'apikey', 'api_key', 'passphrase',

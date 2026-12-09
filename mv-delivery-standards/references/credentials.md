@@ -30,6 +30,7 @@ SKILL.md「Compose 编排」关键规则 10 的展开：分类型生成规则、
 - 所有敏感值放项目目录 `.env`，compose 经 `environment: KEY: ${KEY}` 插值注入（`cd {栈名} && docker compose up -d` 自动读取，无需声明 env_file）；容器内进程需读环境变量时同样插值提供。
 - 版本化 compose/JSON/YAML 只保存 `${VAR}` 引用、空值或明确占位符，不保存真实值。
 - 凭据类文件（`.env`、secrets）不入 Git：项目 `.gitignore` 排除 `**/.env` 与 secrets 目录；生产/CI 环境改用 secrets manager 下发。
+- 凭证键识别词表（compose/k8s 凭证明文机检的判定闭集）：`password`/`passwd`/`token`/`secret`/`api-key`/`access-key` 一族及连写变体（大小写不敏感）——分级表典型字段族闭集，新键类型先修订本表再入机检；键名命中词表而值非 `${VAR}` 引用、空值或 secrets 路径即明文违例。
 
 ## 轮换
 

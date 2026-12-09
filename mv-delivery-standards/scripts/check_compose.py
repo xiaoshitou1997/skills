@@ -22,9 +22,11 @@ except ImportError:
 
 SKIP_DIRS = {'target', 'build', 'dist', 'out', '.git', '.idea', 'node_modules', '.mv'}
 COMPOSE_NAMES = {'docker-compose.yml', 'docker-compose.yaml', 'compose.yml', 'compose.yaml'}
+# 官方中间件豁免名单=build-contract「镜像身份契约」闭集，新中间件先修订该条再入机检
 OFFICIAL_MIDDLEWARE = re.compile(
     r'^(postgres|mysql|mariadb|redis|nginx|minio|zot|harbor|portainer|sftpgo|registry|'
     r'k3s|traefik|eclipse-temurin|amazoncorretto)[:@]', re.I)
+# 凭证键识别词表=credentials「注入机制」凭证键识别闭集，新键类型先修订该表再入机检
 SECRET_KEY = re.compile(r'(?i)(password|passwd|token|secret|api[_-]?key|access[_-]?key)')
 APP_TAG_FORMULA = re.compile(r'-[0-9a-f]{12}-\d{14}$')
 
