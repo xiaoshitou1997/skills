@@ -10,7 +10,7 @@
 |---|---|
 | `check_contracts.py` | A 条目与方向 / B Page 族边界 / C 字段形态 / D 契约件转换源 / E 词形 |
 | `check_structure.py` | F 一级包闭集 / 载体包位分装 / 实体落位与 @Table / 枚举后缀 / 消息包络 / 面控制器路径 / 入包资格 / 错误码构造两参 / 一资源一控制器 |
-| `check_annotations.py` | G 注入与配置绑定禁令 / Lombok 禁令 / 类型与事务通道 / 语句级近似（零注释/通配符 import/System.out/日志中文）/ LLM 门面止步 / CORS 通配与凭据并用 |
+| `check_annotations.py` | G 注入与配置绑定禁令 / Lombok 禁令 / 类型与事务通道 / 语句级近似（零注释/通配符 import/System.out/日志中文）/ LLM 门面止步 / CORS 通配与凭据并用 / 格式字段形态约束 |
 | `check_resources.py` | R Flyway 命名与索引公式 / 配置断言（含 actuator exposure 通配）/ 环境占位符与凭据字面 / 权限码溯源 / i18n 双语齐备 / 错误码唯一性 |
 | `check_deps.py` | D 禁引库 / 五名同串 |
 | `check_skeleton.py` | SK `-common` 固定件类清单封闭（骨架字面全集）/ 横切骨架件存在性 |
@@ -62,6 +62,7 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | F10 | 一资源一控制器（同类级 @RequestMapping 路径多类即拦；单复数近名对即拦） | 「构建期机检」分层与命名组（同一功能一个接口条款） |
 | G29 | ChatClient/ChatModel 在 integration 包外出现即拦 | spring-guide「LLM 集成」（消费止步 LlmClient 门面） |
 | G30 | CORS 通配来源与 allowCredentials(true) 同文件并存即拦 | spring-guide「认证配置」（不放开 * 与凭据并用） |
+| G31 | request 包格式词字段（phone/mobile/email/url）必带 @Pattern——选填不豁免 | java-guide「入口校验」格式字段全形态；frontend-guide「表单与校验」双端同校验 |
 | R10 | actuator exposure include 通配放开即拦 | spring-guide「健康探测」（最小化放开） |
 | C8 | 存在 .env 文件而 .gitignore 无 .env 排除 | credentials「注入机制」（凭据类文件不入 Git） |
 | C1-C7 | compose 编排七判据（healthcheck/探针基线/资源限额/日志轮转/restart/凭证明文/Tag 公式） | mv-delivery-standards 资源限额与日志轮转等条款 |

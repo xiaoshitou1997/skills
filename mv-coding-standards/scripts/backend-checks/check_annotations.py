@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""G 组：注解与语句禁令机检（注入方式/配置绑定/Lombok/类型通道/事务并发/语句级近似/LLM 门面止步/CORS 通配与凭据并用）。
+"""G 组：注解与语句禁令机检（注入方式/配置绑定/Lombok/类型通道/事务并发/语句级近似/LLM 门面止步/CORS 通配与凭据并用/格式字段形态约束）。
 
 骨架内置机检脚本集——项目初始化即复制进项目、CI 构建期首步执行；判据与 java-guide「构建期机检」条款同源。
 用法：python3 check_annotations.py <项目根>
@@ -230,6 +230,35 @@ def check_cors_wildcard(root):
                                'CORS 通配来源与凭据并用——显式白名单来源，不放开 * 与凭据并用'))
 
 
+FORMAT_FIELD_WORDS = re.compile(r'(?:phone|mobile|email|url)', re.I)
+
+
+def check_format_field_patterns(root):
+    """G31 格式字段形态约束必配：request 包载体字段名含 phone/mobile/email/url（大小写不敏感）必须带
+    @Pattern——可选字段允许 null 但形态必须约束（@Pattern 单独即可，不必捆绑 @NotBlank）；
+    必填而无 @Pattern、格式字段零校验注解，两种形态都拦
+    （java-guide「入口校验」——格式类字段 RFC/区域标准全形态，不降级为长度校验）。"""
+    for p, rel, content in java_tree(root):
+        parts = rel.replace(os.sep, '/').split('/')
+        if 'request' not in parts:
+            continue
+        fields = list(re.finditer(r'private\s+[\w.<>,\s]+?\s+(\w+)\s*;', content))
+        for i, m in enumerate(fields):
+            fname = m.group(1)
+            if not FORMAT_FIELD_WORDS.search(fname):
+                continue
+            # 注解窗口锚定上一字段声明结束——不用 max(rfind ; { })：注解正则字面里的花括号会截断窗口
+            if i > 0:
+                start = fields[i - 1].end()
+            else:
+                brace = content.rfind('{', 0, m.start())
+                start = brace + 1 if brace != -1 else 0
+            window = content[start:m.start()]
+            if '@Pattern' not in window:
+                violations.append(('G31', rel, line_of(content, m.start()),
+                                   '格式字段 %s 缺 @Pattern——RFC/区域标准全形态校验，不降级为长度校验、选填不豁免' % fname))
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     if not os.path.isdir(root):
@@ -243,6 +272,7 @@ def main():
     check_integration_boundary(root)
     check_llm_facade(root)
     check_cors_wildcard(root)
+    check_format_field_patterns(root)
 
     if violations:
         print('注解与语句机检：%d 处违例' % len(violations))
