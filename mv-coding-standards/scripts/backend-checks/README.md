@@ -43,10 +43,11 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | C1 | 码列表字段须命名 `permissionCodes`（禁裸复数 `permissions`） | 载体命名条款「标量集合字段名带元素类型语义」 |
 | C2 | 列表入参旧形态：`page`/`size` 字段（应 `pageNumber`/`pageSize`）、`sort` 字段（排序退役）；类名双态（存量 `List\*Req` 与终态 `Page\*Req`） | 「列表机制分层各归其位」条款（`PageReq` 基类、排序退役） |
 | C3 | `@Schema` 自述恒空的死字段 | 「同一功能一个接口」条款（载体字段集=出口真实提供的字段集） |
-| D1 | 契约件不互为数据源：公式后缀类的显式构造器、静态工厂（`of` 豁免）与 `@AllArgsConstructor` 生成构造器不得以公式后缀类型为源 | 载体命名条款（契约件不互为数据源，各自从实体投影） |
+| D1 | 契约件不互为数据源：公式后缀类的显式构造器、静态工厂（`of` 豁免）与 `@AllArgsConstructor` 生成构造器不得以公式后缀类型为源；链式转手（契约类型局部变量访问器作另一契约类构造实参即拦——调用点扫判） | 载体命名条款（契约件不互为数据源，各自从实体投影） |
 | E1 | 载体全拼尾缀违例（`*Request`/`*Response`——现行词形 `*Req`/`*Resp`，给出改名建议；全拼无兼容态，结构判据均只认缩写） | 载体命名条款词形 |
 | E2 | 条目全拼尾缀违例（`*RequestItem`/`*ResponseItem`——现行词形 `*ReqItem`/`*RespItem`） | 载体命名条款词形 |
 | E3 | 旧容器名残留（`class Paging`/`class Paged`——现行固定件 `PageReq`/`PageResp`） | 列表条款（列表机制分层各归其位） |
+| E4 | 方法声明名含 Response/Request 全拼即拦 | 载体命名条款词形（词彙单态化延伸方法名词轴） |
 | F1 | 一级子包闭集外（含 `dto` 一类技术分类词包名——包名取职责域名词，`DTO` 已被载体命名条款逐出词表，零结构职责的分类嵌套层级不设） | 「代码与命名」包结构条款（一级子包闭集与包名词表判据） |
 | F4 | 枚举声明类名须 `Enum` 尾缀（`ErrorCode` 接口实现须 `ErrorCodeEnum` 家族尾缀） | 「构建期机检」枚举后缀 |
 | F9 | `Controller`/`Service`/`Repository` 类名与所在包角色对应 | 「构建期机检」角色后缀词表 |
@@ -63,6 +64,7 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | G29 | ChatClient/ChatModel 在 integration 包外出现即拦 | spring-guide「LLM 集成」（消费止步 LlmClient 门面） |
 | G30 | CORS 通配来源与 allowCredentials(true) 同文件并存即拦 | spring-guide「认证配置」（不放开 * 与凭据并用） |
 | G31 | request 包格式词字段（phone/mobile/email/url）必带 @Pattern——选填不豁免 | java-guide「入口校验」格式字段全形态；frontend-guide「表单与校验」双端同校验 |
+| G32 | request 包约束注解闭集无 messageKey 即拦 | java-guide「入口校验」（每个注解必须声明 messageKey） |
 | R10 | actuator exposure include 通配放开即拦 | spring-guide「健康探测」（最小化放开） |
 | C8 | 存在 .env 文件而 .gitignore 无 .env 排除 | credentials「注入机制」（凭据类文件不入 Git） |
 | C1-C7 | compose 编排七判据（healthcheck/探针基线/资源限额/日志轮转/restart/凭证明文/Tag 公式） | mv-delivery-standards 资源限额与日志轮转等条款 |

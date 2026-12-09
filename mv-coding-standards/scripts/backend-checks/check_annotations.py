@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""G 组：注解与语句禁令机检（注入方式/配置绑定/Lombok/类型通道/事务并发/语句级近似/LLM 门面止步/CORS 通配与凭据并用/格式字段形态约束）。
+"""G 组：注解与语句禁令机检（注入方式/配置绑定/Lombok/类型通道/事务并发/语句级近似/LLM 门面止步/CORS 通配与凭据并用/格式字段形态约束/校验注解 messageKey）。
 
 骨架内置机检脚本集——项目初始化即复制进项目、CI 构建期首步执行；判据与 java-guide「构建期机检」条款同源。
 用法：python3 check_annotations.py <项目根>
@@ -259,6 +259,51 @@ def check_format_field_patterns(root):
                                    '格式字段 %s 缺 @Pattern——RFC/区域标准全形态校验，不降级为长度校验、选填不豁免' % fname))
 
 
+CONSTRAINT_ANNOTATIONS = {'NotNull', 'NotBlank', 'NotEmpty', 'Size', 'Min', 'Max', 'DecimalMin', 'DecimalMax',
+                          'Digits', 'Pattern', 'Email', 'AssertTrue', 'AssertFalse', 'Past', 'PastOrPresent',
+                          'Future', 'FutureOrPresent', 'Positive', 'PositiveOrZero', 'Negative', 'NegativeOrZero'}
+
+
+def check_validation_message_keys(root):
+    """G32 校验注解 messageKey 必配：request 包约束注解闭集（jakarta validation 族）无 messageKey
+    参数即拦——每个注解声明 validation.{entity}.{field}.{constraint} 键
+    （java-guide「入口校验」现行法机检补位；@Valid/@Validated 非约束注解不在闭集）。"""
+    for p, rel, content in java_tree(root):
+        parts = rel.replace(os.sep, '/').split('/')
+        if 'request' not in parts:
+            continue
+        for m in re.finditer(r'@(\w+)\b', content):
+            name = m.group(1)
+            if name not in CONSTRAINT_ANNOTATIONS:
+                continue
+            args, end = _annotation_args(content, m.end())
+            if 'messageKey' not in args:
+                violations.append(('G32', rel, line_of(content, m.start()),
+                                   '校验注解 @%s 缺 messageKey——每个注解声明 validation.{entity}.{field}.{constraint} 键' % name))
+
+
+def _annotation_args(content, start):
+    i = start
+    while i < len(content) and content[i] in ' \t\r\n':
+        i += 1
+    if i >= len(content) or content[i] != '(':
+        return '', i
+    return _balanced_parens(content, i)
+
+
+def _balanced_parens(content, start):
+    depth = 0
+    for i in range(start, len(content)):
+        c = content[i]
+        if c == '(':
+            depth += 1
+        elif c == ')':
+            depth -= 1
+            if depth == 0:
+                return content[start + 1:i], i
+    return '', -1
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     if not os.path.isdir(root):
@@ -273,6 +318,7 @@ def main():
     check_llm_facade(root)
     check_cors_wildcard(root)
     check_format_field_patterns(root)
+    check_validation_message_keys(root)
 
     if violations:
         print('注解与语句机检：%d 处违例' % len(violations))

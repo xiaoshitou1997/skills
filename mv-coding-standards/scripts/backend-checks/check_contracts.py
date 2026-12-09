@@ -302,6 +302,71 @@ def check_integration_deps(root, violations):
                                    % target))
 
 
+CONTRACT_TYPE = r'(?:[A-Z]\w*(?:ReqItem|RespItem|Req|Resp)|Page\w+Item)'
+
+
+def _balanced_parens(content, start):
+    depth = 0
+    for i in range(start, len(content)):
+        c = content[i]
+        if c == '(':
+            depth += 1
+        elif c == ')':
+            depth -= 1
+            if depth == 0:
+                return content[start + 1:i], i
+    return '', -1
+
+
+def java_main_tree(root):
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if d not in SKIP_DIRS]
+        for fn in fns:
+            if fn.endswith('.java'):
+                p = os.path.join(dp, fn)
+                rel = os.path.relpath(p, root)
+                if '/src/test/' in rel.replace(os.sep, '/'):
+                    continue
+                with open(p, encoding='utf-8', errors='surrogateescape') as f:
+                    yield p, rel, f.read()
+
+
+def check_chained_projection(root, violations):
+    """D1 链式投影禁令：契约后缀类型局部变量的访问器作另一契约类构造实参即拦——
+    载体转换直源实体，途中不以另一载体（列表条目/行投影）转手字段
+    （「契约件不互为数据源」链式转手点名句；调用点扫判——声明侧 D1 的补位；
+    var 类型推断形态文本不可判，声明局限如实）。"""
+    decl_re = re.compile(r'\b' + CONTRACT_TYPE + r'\s+(\w+)\s*=')
+    ctor_re = re.compile(r'\bnew\s+(' + CONTRACT_TYPE + r')\s*\(')
+    for p, rel, content in java_main_tree(root):
+        decls = {m.group(1) for m in decl_re.finditer(content)}
+        if not decls:
+            continue
+        for m in ctor_re.finditer(content):
+            args, end = _balanced_parens(content, m.end() - 1)
+            if end == -1:
+                continue
+            for var in sorted(decls):
+                if re.search(r'\b' + re.escape(var) + r'\.\w+\s*\(', args):
+                    violations.append(('D1', rel, line_of(content, m.start()),
+                                       '链式投影 %s：构造字段经载体变量 %s 转手——契约件直源实体（链式转手禁令）'
+                                       % (m.group(1), var)))
+                    break
+
+
+def check_method_wordform(root, violations):
+    """E4 方法名退役词形：方法声明名含 Response/Request 全拼即拦——词彙单态化延伸方法名词轴
+    （全拼无兼容态，建议 Resp/Req 改名）。判据域：主代码方法声明（修饰符起头形态）。"""
+    for p, rel, content in java_main_tree(root):
+        for m in re.finditer(r'(?:public|private|protected)\s+[\w.<>,\[\]\s]+?\b(\w+)\s*\(', content):
+            name = m.group(1)
+            if 'Response' not in name and 'Request' not in name:
+                continue
+            suggested = name.replace('Response', 'Resp').replace('Request', 'Req')
+            violations.append(('E4', rel, line_of(content, m.start()),
+                               '方法名 %s 含退役词形 Response/Request——现行词形 Resp/Req（建议 %s）' % (name, suggested)))
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     if not os.path.isdir(root):
@@ -318,6 +383,8 @@ def main():
     check_schema_confession(root, violations)
     check_dead_fields(root, violations)
     check_integration_deps(root, violations)
+    check_chained_projection(root, violations)
+    check_method_wordform(root, violations)
 
     if violations:
         print('载体契约机检：%d 处违例' % len(violations))
