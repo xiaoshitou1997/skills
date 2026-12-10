@@ -11,7 +11,7 @@
 | `check_contracts.py` | A 条目与方向 / B Page 族边界 / C 字段形态 / D 契约件转换源 / E 词形 |
 | `check_structure.py` | F 一级包闭集 / 载体包位分装 / 实体落位与 @Table / 枚举后缀 / 消息包络 / 面控制器路径 / 入包资格 / 错误码构造两参 / 一资源一控制器 / Service 公有签名出参白名单 |
 | `check_annotations.py` | G 注入与配置绑定禁令 / Lombok 禁令 / 类型与事务通道 / 语句级近似（零注释/通配符 import/System.out/日志中文）/ LLM 门面止步 / CORS 通配与凭据并用 / 格式字段形态约束 / 校验注解 messageKey / 协作对象字段名复数脱节 |
-| `check_resources.py` | R Flyway 命名与索引公式 / 配置断言（含 actuator exposure 通配）/ 环境占位符与凭据字面 / 权限码溯源 / i18n 双语齐备 / 错误码唯一性 |
+| `check_resources.py` | R Flyway 命名与索引公式 / 配置断言（含 actuator exposure 通配）/ 环境占位符与凭据字面 / 权限码溯源 / i18n 双语齐备 / 校验消息矩阵完备 / 错误码唯一性 |
 | `check_deps.py` | D 禁引库 / 五名同串 |
 | `check_skeleton.py` | SK `-common` 固定件类清单封闭（骨架字面全集）/ 横切骨架件存在性 |
 | `check_frontend.py` | FE 前端机检（TS any/危险 HTML/硬编码文案/直连数据获取/文案双语/浏览器存储凭据/环境变量引用——前端项目独立执行） |
@@ -58,6 +58,7 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | R7 | i18n 键四段格式与末段词表（属性词族+校验约束族） | 资源扫描单测（键末段属性词表） |
 | D1 | 禁引库（fastjson/gson/hutool/liquibase/spring-cloud 全族/spring-ai-alibaba/ollama/dashscope/jedis；spring-cloud-aws 例外） | 「构建期机检」依赖闸；spring-guide「LLM 集成」「缓存与 Redis」 |
 | R9 | 环境占位符与凭据字面（`${ENV}` 占位符定义环境变量即拦——宽松绑定唯一通道；`admin.*` 凭据键不进配置文件；凭据叶键真实凭据形态值即版本化泄漏） | spring-guide「配置绑定与多环境」占位符禁令；java-guide「权限点与初始管理员」env 注入；credentials 分级表 |
+| R11 | 校验消息矩阵完备：request 包 messageKey 引用必须每语言资源齐备且合四段格式 | java-guide「入口校验」校验消息矩阵完备句 |
 | SK1 | `-common` 固定件类清单按骨架字面全集封闭（缺失与多出即违例） | 资源扫描单测（骨架符合度） |
 | FE1-FE7 | 前端七判据（TS any/危险 HTML/硬编码文案/直连数据获取/双语齐备/浏览器存储凭据/环境变量引用） | frontend-guide「构建期机检」 |
 | F10 | 一资源一控制器（同类级 @RequestMapping 路径多类即拦；单复数近名对即拦） | 「构建期机检」分层与命名组（同一功能一个接口条款） |

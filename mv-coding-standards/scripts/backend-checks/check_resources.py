@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""R 组：资源与配置机检（Flyway 命名与索引公式/配置断言/环境占位符与凭据字面/权限码溯源/i18n 双语齐备/错误码唯一性）。
+"""R 组：资源与配置机检（Flyway 命名与索引公式/配置断言/环境占位符与凭据字面/权限码溯源/i18n 双语齐备/错误码唯一性/校验消息矩阵完备）。
 
 骨架内置机检脚本集——项目初始化即复制进项目、CI 构建期首步执行；判据与 java-guide「构建期机检」条款同源。
 用法：python3 check_resources.py <项目根>
@@ -229,6 +229,31 @@ def check_i18n_tracing(root, key_sets):
                                    '键 %s 不在 LocaleKeys 常量集——键溯源枚举派生' % k))
 
 
+def check_validation_matrix(root, key_sets):
+    """R11 校验消息矩阵完备：request 包注解引用的 messageKey 必须在每套语言资源中齐备
+    且合四段格式 validation.{entity}.{field}.{constraint}——每个载体每个字段每个规则每个语言
+    全矩阵覆盖，任一格缺失即违例（消息缺失运行期退化为裸键名）。引用侧通用判据：
+    扫 messageKey 属性（不枚举注解类型），键不存在于任一语言文件即拦。"""
+    referenced = set()
+    for p, rel, content in walk_files(root, '.java'):
+        parts = rel.replace(os.sep, '/').split('/')
+        if 'request' not in parts:
+            continue
+        for m in re.finditer(r'messageKey\s*=\s*"([^"]+)"', content):
+            referenced.add(m.group(1))
+    if not referenced:
+        return
+    for mk in sorted(referenced):
+        if not re.match(r'^validation\.[^.]+\.[^.]+\.[^.]+$', mk):
+            violations.append(('R11', 'request', 1,
+                               'messageKey %s 不合四段格式 validation.{entity}.{field}.{constraint}' % mk))
+            continue
+        for lang in sorted(key_sets):
+            if mk not in key_sets[lang]:
+                violations.append(('R11', 'messages_%s.properties' % lang, 1,
+                                   '引用键 %s 缺失——校验消息矩阵须每语言齐备' % mk))
+
+
 def check_error_code_uniqueness(root):
     """R6 错误码唯一性与同枚举高三位同段。"""
     for p, rel, content in walk_files(root, '.java'):
@@ -273,6 +298,7 @@ def main():
     check_i18n_key_shape(root, key_sets)
     check_i18n_tracing(root, key_sets)
     check_i18n_parity(root)
+    check_validation_matrix(root, key_sets)
     check_error_code_uniqueness(root)
 
     if violations:
