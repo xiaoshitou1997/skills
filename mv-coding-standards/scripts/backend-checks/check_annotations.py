@@ -259,27 +259,38 @@ def check_format_field_patterns(root):
                                    '格式字段 %s 缺 @Pattern——RFC/区域标准全形态校验，不降级为长度校验、选填不豁免' % fname))
 
 
-CONSTRAINT_ANNOTATIONS = {'NotNull', 'NotBlank', 'NotEmpty', 'Size', 'Min', 'Max', 'DecimalMin', 'DecimalMax',
-                          'Digits', 'Pattern', 'Email', 'AssertTrue', 'AssertFalse', 'Past', 'PastOrPresent',
-                          'Future', 'FutureOrPresent', 'Positive', 'PositiveOrZero', 'Negative', 'NegativeOrZero'}
+def _constraint_annotation_names(content, custom):
+    """约束注解两源机械可导（零注解名单，同 R7 校验约束词判据）：
+    ①jakarta/hibernate validation 包导入（通配 import 已被语句级禁令排除）；
+    ②项目自定义约束——@Constraint 元注解声明的注解名（全域收集）。"""
+    names = set(re.findall(
+        r'import\s+(?:jakarta\.validation\.constraints|org\.hibernate\.validator\.constraints)\.(\w+)\s*;',
+        content))
+    return names | custom
 
 
 def check_validation_message_keys(root):
-    """G32 校验注解 messageKey 必配：request 包约束注解闭集（jakarta validation 族）无 messageKey
-    参数即拦——每个注解声明 validation.{entity}.{field}.{constraint} 键
-    （java-guide「入口校验」现行法机检补位；@Valid/@Validated 非约束注解不在闭集）。"""
+    """G32 校验注解 messageKey 必配：request 包内每个规则声明（凡约束注解）无 messageKey
+    参数即拦——约束注解两源机械可导（jakarta/hibernate validation 导入 + @Constraint 元注解声明），
+    零注解名单：jakarta 版本演进与项目自定义约束自动入域
+    （java-guide「入口校验」；@Valid/@Validated 非约束注解不在域）。"""
+    custom = set()
+    for p, rel, content in java_tree(root):
+        if re.search(r'@Constraint\s*\(', content):
+            custom.update(re.findall(r'@interface\s+(\w+)', content))
     for p, rel, content in java_tree(root):
         parts = rel.replace(os.sep, '/').split('/')
         if 'request' not in parts:
             continue
+        names = _constraint_annotation_names(content, custom)
         for m in re.finditer(r'@(\w+)\b', content):
             name = m.group(1)
-            if name not in CONSTRAINT_ANNOTATIONS:
+            if name not in names:
                 continue
             args, end = _annotation_args(content, m.end())
             if 'messageKey' not in args:
                 violations.append(('G32', rel, line_of(content, m.start()),
-                                   '校验注解 @%s 缺 messageKey——每个注解声明 validation.{entity}.{field}.{constraint} 键' % name))
+                                   '校验注解 @%s 缺 messageKey——每个规则声明 validation.{entity}.{field}.{constraint} 键' % name))
 
 
 def _annotation_args(content, start):

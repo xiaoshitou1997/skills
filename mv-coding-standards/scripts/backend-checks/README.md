@@ -55,7 +55,7 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | G22 | 业务失败一律经 `Asserts`，禁直接 `new ServiceException` | 「构建期机检」依赖与注入组 |
 | G28 | 线格式件被 `integration` 包外引用（包外只见 `{系统词}Client` 门面） | 「构建期机检」线格式件不出包 |
 | R4 | `@PreAuthorize` 判定字面串必须存在于权限树种子码集 | 资源扫描单测（权限码溯源） |
-| R7 | i18n 键四段格式与末段词表（属性词族+校验约束族） | 资源扫描单测（键末段属性词表） |
+| R7 | i18n 键四段格式与末段词表（属性词族封闭+校验约束词两源机械可导） | 资源扫描单测（键末段属性词表） |
 | D1 | 禁引库（fastjson/gson/hutool/liquibase/spring-cloud 全族/spring-ai-alibaba/ollama/dashscope/jedis；spring-cloud-aws 例外） | 「构建期机检」依赖闸；spring-guide「LLM 集成」「缓存与 Redis」 |
 | R9 | 环境占位符与凭据字面（`${ENV}` 占位符定义环境变量即拦——宽松绑定唯一通道；`admin.*` 凭据键不进配置文件；凭据叶键真实凭据形态值即版本化泄漏） | spring-guide「配置绑定与多环境」占位符禁令；java-guide「权限点与初始管理员」env 注入；credentials 分级表 |
 | R11 | 校验消息矩阵完备：request 包 messageKey 引用必须每语言资源齐备且合四段格式 | java-guide「入口校验」校验消息矩阵完备句 |
@@ -66,7 +66,7 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | G29 | ChatClient/ChatModel 在 integration 包外出现即拦 | spring-guide「LLM 集成」（消费止步 LlmClient 门面） |
 | G30 | CORS 通配来源与 allowCredentials(true) 同文件并存即拦 | spring-guide「认证配置」（不放开 * 与凭据并用） |
 | G31 | request 包格式词字段（phone/mobile/email/url）必带 @Pattern——选填不豁免 | java-guide「入口校验」格式字段全形态；frontend-guide「表单与校验」双端同校验 |
-| G32 | request 包约束注解闭集无 messageKey 即拦 | java-guide「入口校验」（每个注解必须声明 messageKey） |
+| G32 | request 包凡约束注解（两源机械可导：validation 导入+@Constraint 声明）无 messageKey 即拦 | java-guide「入口校验」（每个注解必须声明 messageKey） |
 | G34 | 协作对象字段名重合校验：私有 final 引用字段名必须=类型小驼峰，特化例外须 @Qualifier 对应——通用形态判据非枚举（零共享词形态同拦） | 「协作对象变量」条款（可机械核对+@Qualifier 对应，本体落脚本） |
 | R10 | actuator exposure include 通配放开即拦 | spring-guide「健康探测」（最小化放开） |
 | C8 | 存在 .env 文件而 .gitignore 无 .env 排除 | credentials「注入机制」（凭据类文件不入 Git） |

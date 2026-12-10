@@ -190,22 +190,33 @@ def check_i18n_parity(root):
 
 
 I18N_TRAILING = {
-    # 属性词族
+    # 属性词族（封闭）
     'message', 'label', 'title', 'description', 'name', 'text', 'reason', 'hint',
-    # 校验约束族（jakarta.validation.constraints 注解名，小写首字母）
-    'notblank', 'notnull', 'size', 'min', 'max', 'email', 'pattern', 'length',
-    'asserttrue', 'assertfalse', 'positive', 'positiveorzero', 'negative', 'negativeorzero',
-    'past', 'pastorpresent', 'future', 'futureorpresent', 'digits', 'decimalmin', 'decimalmax',
 }
 
 
+def _constraint_trailing_words(root):
+    """校验约束词两源机械可导（同 G32 约束注解判据）：jakarta/hibernate validation 包导入与
+    @Constraint 元注解声明，注解名小写——零词表，jakarta 版本演进与自定义约束自动入域。"""
+    words = set()
+    for p, rel, content in walk_files(root, '.java'):
+        for name in re.findall(
+                r'import\s+(?:jakarta\.validation\.constraints|org\.hibernate\.validator\.constraints)\.(\w+)\s*;',
+                content):
+            words.add(name.lower())
+        if re.search(r'@Constraint\s*\(', content):
+            words.update(n.lower() for n in re.findall(r'@interface\s+(\w+)', content))
+    return words
+
+
 def check_i18n_key_shape(root, key_sets):
-    """R7 国际化键四段格式与末段属性词表：{域}.{物}.{判}.{属性}，末段词表封闭
-    （属性词族 + 校验约束族——jakarta validation 注解名）。"""
+    """R7 国际化键四段格式与末段属性词表：{域}.{物}.{判}.{属性}，末段=属性词族封闭
+    ∪ 校验约束词（两源机械可导，同 G32）。"""
+    trailing = I18N_TRAILING | _constraint_trailing_words(root)
     for lang, keys in key_sets.items():
         for k in sorted(keys):
             segs = k.split('.')
-            if len(segs) < 3 or segs[-1].lower() not in I18N_TRAILING:
+            if len(segs) < 3 or segs[-1].lower() not in trailing:
                 violations.append(('R7', 'messages_%s.properties' % lang, 1,
                                    '键 %s 违反四段格式与末段属性词表' % k))
 
