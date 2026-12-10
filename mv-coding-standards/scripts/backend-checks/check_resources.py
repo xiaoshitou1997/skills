@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""R 组：资源与配置机检（Flyway 命名与索引公式/配置断言/环境占位符与凭据字面/权限码溯源/i18n 双语齐备/错误码唯一性/校验消息矩阵完备）。
+"""R 组：资源与配置机检（Flyway 命名与索引公式/配置断言/环境占位符与凭据字面/权限码溯源与种子链一致/i18n 双语齐备/错误码唯一性/校验消息矩阵完备）。
 
 骨架内置机检脚本集——项目初始化即复制进项目、CI 构建期首步执行；判据与 java-guide「构建期机检」条款同源。
 用法：python3 check_resources.py <项目根>
@@ -171,6 +171,30 @@ def check_permission_tracing(root):
                                    "权限码 '%s' 不在权限树种子码集——判定串与种子同源" % code))
 
 
+def check_seed_code_chain(root):
+    """R4 扩 种子冒号链一致：树链与码链严格一致——含冒号的码其 parent_code 必须等于码去尾段
+    （树是码的投影不设第二真源；单段码无父码期望，insert 未声明 parent_code 列跳过）。"""
+    for p, rel, content in walk_files(root, '.sql'):
+        for m in re.finditer(r"insert\s+into\s+permissions\s*\(([^)]*)\)\s*values\s*(.*?)(?:;|$)", content, re.I | re.S):
+            cols = [c.strip().strip('"`').lower() for c in m.group(1).split(',')]
+            if 'code' not in cols or 'parent_code' not in cols:
+                continue
+            ci, pi = cols.index('code'), cols.index('parent_code')
+            for tup in re.findall(r"\(([^()]*)\)", m.group(2)):
+                vals = [v.strip() for v in tup.split(',')]
+                if len(vals) <= max(ci, pi):
+                    continue
+                code = vals[ci].strip().strip("'")
+                parent = vals[pi].strip().strip("'")
+                if ':' not in code:
+                    continue
+                expected = code.rsplit(':', 1)[0]
+                if parent != expected:
+                    violations.append(('R4', rel, line_of(content, m.start()),
+                                       "种子冒号链不一致：'%s' 父码 %s 应为 '%s'——树是码的投影（父 code=子 code 去尾段）"
+                                       % (code, parent or '缺失', expected)))
+
+
 def check_i18n_parity(root):
     """R5 国际化双语齐备：messages_zh_CN 与 messages_en_US 键集一致。"""
     key_sets = {}
@@ -298,6 +322,7 @@ def main():
     check_config_assertions(root)
     check_env_and_credentials(root)
     check_permission_tracing(root)
+    check_seed_code_chain(root)
     key_sets = {}
     for p, rel, content in walk_files(root, '.properties'):
         fn = os.path.basename(p)

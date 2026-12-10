@@ -1148,7 +1148,7 @@ public class UserService {
 
 ### 权限点与初始管理员
 
-权限点码无 Java 枚举定义——码唯一真源是版本化种子（V2 迁移，见「Flyway V2」），判定以字面串 exact-match 引用（`@PreAuthorize("hasAuthority('server:detail:update')")`），权限码溯源落构建期机检（判定字面串必须存在于种子码集）。起步档固定角色装配如下；分化档全件见样板区「RBAC 分化档」：
+权限点码无 Java 枚举定义——码唯一真源是版本化种子（V2 迁移，见「Flyway V2」），判定以字面串 exact-match 引用（`@PreAuthorize("hasAuthority('server:list:update')")`），权限码溯源落构建期机检（判定字面串必须存在于种子码集）。起步档固定角色装配如下；分化档全件见样板区「RBAC 分化档」：
 
 ```java
 @Service
@@ -1489,7 +1489,7 @@ CREATE UNIQUE INDEX uk_users_username ON users (username);
 
 ### Flyway V2（RBAC 分化档：权限树与角色）
 
-permissions 为权限点三级树（目录/页面/操作，码 `域:页面:操作` 冒号分层），route_path/label_key/icon_key 承载管理台菜单渲染，展示名走 label_key i18n 键不设 name 列；role_permissions 为纯授予关联（无审计列）：
+permissions 为权限点三级树（目录/页面/操作，码 `域:页面:操作` 冒号分层，父 code=子 code 去尾段——树是码的投影不设第二真源，种子链一致性落构建期机检），route_path/label_key/icon_key 承载管理台菜单渲染，展示名走 label_key i18n 键不设 name 列；role_permissions 为纯授予关联（无审计列）：
 
 ```sql
 CREATE TABLE roles (
@@ -1543,7 +1543,7 @@ values ('server:list', 'server', 'PAGE', 1, '/servers', 'permission.serverList.l
 on conflict (code) do nothing;
 
 insert into permissions (code, parent_code, node_type, sort_order, label_key, created_at, updated_at)
-values ('server:detail:update', 'server:list', 'ACTION', 1, 'permission.serverDetailUpdate.label', localtimestamp, localtimestamp)
+values ('server:list:update', 'server:list', 'ACTION', 1, 'permission.serverListUpdate.label', localtimestamp, localtimestamp)
 on conflict (code) do nothing;
 
 insert into roles (name, description, is_system, created_at, updated_at)

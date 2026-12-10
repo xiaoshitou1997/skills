@@ -31,7 +31,7 @@ skills 立法（真源）与 mockx 实现（标杆验证场）的双向对齐追
 | `Dict`/`Option` 固定结构、禁统一 dict 大表 | 按基线建模 | 待对齐 |
 | 集合出口唯一 | `/api/roles/permissions` 码集端点退役，树形端点为唯一事实源、下发展示名 | 待对齐 |
 | 前端静态表退役（`PERMISSION_LABELS`/`PERMISSION_GROUPS`/`MENU_PREVIEW` 删除，展示名走端点取，显隐判定走权限判定模块 + 树形端点下发——frontend-guide「权限显隐」） | `PERMISSION_LABELS`/`PERMISSION_GROUPS`/`MENU_PREVIEW` 删除，展示名走端点取 | 待对齐 |
-| 权限树与判定接线 | V11 三级树（DIRECTORY/PAGE/ACTION）+ 冒号分层码（`server:detail:update`）已实装——数据层已对齐；PermissionResolver 装配接线与前端 `can()` 判定消费待做；角色创建/编辑页权限授予区=权限树组件（判据见 frontend-guide「权限显隐」权限树条） | 待对齐 |
+| 权限树与判定接线 | V11 三级树（DIRECTORY/PAGE/ACTION）+ 冒号分层码（`server:detail:update`）已实装——数据层已对齐；PermissionResolver 装配接线与前端 `can()` 判定消费待做；角色创建/编辑页权限授予区=权限树组件（判据见 frontend-guide「权限显隐」权限树条）；种子冒号链一致（父 code=子 code 去尾段——R4 机检，`server:detail:update` 一类父码不一致即整改）与授予依赖完整性校验（ACTION 授予连带页面码）对表消化 | 待对齐 |
 
 ## 四、技术栈
 

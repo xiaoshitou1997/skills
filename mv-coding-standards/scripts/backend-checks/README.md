@@ -54,7 +54,7 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | G21 | `JsonMapper` bean 声明唯一落 `-common` `JacksonConfig` | 「构建期机检」依赖与注入组 |
 | G22 | 业务失败一律经 `Asserts`，禁直接 `new ServiceException` | 「构建期机检」依赖与注入组 |
 | G28 | 线格式件被 `integration` 包外引用（包外只见 `{系统词}Client` 门面） | 「构建期机检」线格式件不出包 |
-| R4 | `@PreAuthorize` 判定字面串必须存在于权限树种子码集 | 资源扫描单测（权限码溯源） |
+| R4 | `@PreAuthorize` 判定字面串必须存在于权限树种子码集；种子冒号链一致（父 code=子 code 去尾段——树是码的投影） | 资源扫描单测（权限码溯源） |
 | R7 | i18n 键四段格式与末段词表（属性词族封闭+校验约束词两源机械可导） | 资源扫描单测（键末段属性词表） |
 | D1 | 禁引库（fastjson/gson/hutool/liquibase/spring-cloud 全族/spring-ai-alibaba/ollama/dashscope/jedis；spring-cloud-aws 例外） | 「构建期机检」依赖闸；spring-guide「LLM 集成」「缓存与 Redis」 |
 | R9 | 环境占位符与凭据字面（`${ENV}` 占位符定义环境变量即拦——宽松绑定唯一通道；`admin.*` 凭据键不进配置文件；凭据叶键真实凭据形态值即版本化泄漏） | spring-guide「配置绑定与多环境」占位符禁令；java-guide「权限点与初始管理员」env 注入；credentials 分级表 |
