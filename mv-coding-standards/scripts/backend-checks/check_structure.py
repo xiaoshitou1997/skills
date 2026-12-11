@@ -91,7 +91,8 @@ def check_carrier_position(root):
 
 
 def check_entities(root):
-    """F3 实体落位与命名：@Entity 类落 entity/ 包、类名 Entity 尾缀、@Table 显式声明表名。"""
+    """F3 实体落位与命名：@Entity 类落 entity/ 包、类名 Entity 尾缀、@Table 显式声明表名；
+    F12 实体字段禁原生浮点类型（double/float/Double/Float——金额与比率一律 BigDecimal，精确小数条款执法）。"""
     for p, rel, content in java_tree(root):
         if '\nimport jakarta.persistence.Entity;' not in content and '\nimport javax.persistence.Entity;' not in content \
                 and not re.search(r'^import\s+(?:jakarta|javax)\.persistence\.Entity;', content, re.M):
@@ -108,6 +109,10 @@ def check_entities(root):
             violations.append(('F3', rel, 1, '实体类名 %s 缺 Entity 尾缀' % name))
         if '@Table' not in content:
             violations.append(('F3', rel, 1, '实体 %s 未显式声明 @Table 表名' % name))
+        for fm in re.finditer(r'\b(?:private|protected|public)\s+(?:final\s+)?(double|float|Double|Float)\s+(\w+)', content):
+            violations.append(('F12', rel, line_of(content, fm.start()),
+                               '实体 %s 浮点字段 %s——金额与比率一律 BigDecimal（精确小数条款）'
+                               % (name, fm.group(2))))
 
 
 def check_enum_suffix(root):

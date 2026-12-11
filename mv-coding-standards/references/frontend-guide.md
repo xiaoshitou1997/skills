@@ -133,6 +133,7 @@ node -e "const fs=require('fs'),path=require('path'),crypto=require('crypto');le
 
 - 日期、数字、货币按当前 locale 用 `Intl` API（`DateTimeFormat`/`NumberFormat`）格式化，不手写格式模板与千分位逻辑。
 - 时间显示按后端给的时间戳（UTC 或带时区）转换为用户 locale 展示，不在库、接口或组件里存本地化字符串；跨时区协作的项目显式声明展示时区策略。
+- 金额只格式化展示：`Intl.NumberFormat`/`toLocaleString` 货币样式按项目币种渲染，不做金额累加/比较运算——金额计算只在后端 BigDecimal（判据见 java-guide「数据库与事务」精确小数条款），前端运算即精度歧义回归。
 - 复数等语法形态用框架 i18n 机制（ICU MessageFormat）表达，不靠拼接句子实现单复数。
 
 ## 构建期机检

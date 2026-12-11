@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""R 组：资源与配置机检（Flyway 命名与索引公式/配置断言/环境占位符与凭据字面/权限码溯源与种子链一致/i18n 双语齐备/错误码唯一性/校验消息矩阵完备）。
+"""R 组：资源与配置机检（Flyway 命名与索引公式/精确数值列类型/配置断言/环境占位符与凭据字面/权限码溯源与种子链一致/i18n 双语齐备/错误码唯一性/校验消息矩阵完备）。
 
 骨架内置机检脚本集——项目初始化即复制进项目、CI 构建期首步执行；判据与 java-guide「构建期机检」条款同源。
 用法：python3 check_resources.py <项目根>
@@ -54,6 +54,20 @@ def check_index_formulas(root):
             if not re.match(r'^(idx|uk|fk|ck)_[a-z0-9_]+$', name):
                 violations.append(('R2', rel, line_of(content, m.start()),
                                    '索引/约束名 %s 违反公式（idx_/uk_/fk_/ck_ 前缀 + {表}_{列}）' % name))
+
+
+FLOAT_COLUMN_TYPE = re.compile(
+    r'(?im)^[ \t]*["`]?(\w+)["`]?[ \t]+(double(\s+precision)?|float\d*|real|money)\b')
+
+
+def check_numeric_column_types(root):
+    """R12 精确数值列类型：迁移 SQL 出现 DOUBLE/FLOAT/REAL/MONEY 列类型即拦（列定义行锚定）
+    ——金额与比率一律 NUMERIC 精确类型（PG money 类型 locale 依赖一并禁用；精确小数条款执法）。"""
+    for p, rel, content in walk_files(root, '.sql'):
+        for m in FLOAT_COLUMN_TYPE.finditer(content):
+            violations.append(('R12', rel, line_of(content, m.start()),
+                               '列 %s 类型 %s 非精确数值——金额与比率一律 NUMERIC（精确小数条款）'
+                               % (m.group(1), m.group(2).upper())))
 
 
 def check_config_assertions(root):
@@ -319,6 +333,7 @@ def main():
 
     check_flyway_naming(root)
     check_index_formulas(root)
+    check_numeric_column_types(root)
     check_config_assertions(root)
     check_env_and_credentials(root)
     check_permission_tracing(root)
