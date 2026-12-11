@@ -11,7 +11,7 @@
 | `check_contracts.py` | A 条目与方向 / B Page 族边界 / C 字段形态 / D 契约件转换源 / E 词形 |
 | `check_structure.py` | F 一级包闭集 / 载体包位分装 / 实体落位与 @Table / 实体浮点字段禁令 / 枚举后缀 / 消息包络 / 面控制器路径 / 入包资格 / 错误码构造两参 / 一资源一控制器 / Service 公有签名出参白名单 |
 | `check_annotations.py` | G 注入与配置绑定禁令 / Lombok 禁令 / 类型与事务通道 / 语句级近似（零注释/通配符 import/System.out/日志中文）/ LLM 门面止步 / CORS 通配与凭据并用 / 格式字段形态约束 / 校验注解 messageKey / 协作对象字段名复数脱节 |
-| `check_resources.py` | R Flyway 命名与索引公式 / 精确数值列类型 / 配置断言（含 actuator exposure 通配）/ 环境占位符与凭据字面 / 权限码溯源 / i18n 双语齐备 / 校验消息矩阵完备 / 错误码唯一性 |
+| `check_resources.py` | R Flyway 命名与索引公式 / 精确数值列类型 / 配置断言（含 actuator exposure 通配）/ 环境占位符与凭据字面 / 权限码溯源 / i18n 双语齐备 / 校验消息矩阵完备 / 校验容量一致性 / 错误码唯一性 |
 | `check_deps.py` | D 禁引库 / 五名同串 |
 | `check_skeleton.py` | SK `-common` 固定件类清单封闭（骨架字面全集）/ 横切骨架件存在性 |
 | `check_frontend.py` | FE 前端机检（TS any/危险 HTML/硬编码文案/直连数据获取/文案双语/浏览器存储凭据/环境变量引用——前端项目独立执行） |
@@ -58,7 +58,8 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | R7 | i18n 键四段格式与末段词表（属性词族封闭+校验约束词两源机械可导） | 资源扫描单测（键末段属性词表） |
 | D1 | 禁引库（fastjson/gson/hutool/liquibase/spring-cloud 全族/spring-ai-alibaba/ollama/dashscope/jedis；spring-cloud-aws 例外） | 「构建期机检」依赖闸；spring-guide「LLM 集成」「缓存与 Redis」 |
 | R9 | 环境占位符与凭据字面（`${ENV}` 占位符定义环境变量即拦——宽松绑定唯一通道；`admin.*` 凭据键不进配置文件；凭据叶键真实凭据形态值即版本化泄漏） | spring-guide「配置绑定与多环境」占位符禁令；java-guide「权限点与初始管理员」env 注入；credentials 分级表 |
-| R11 | 校验消息矩阵完备：request 包 messageKey 引用必须每语言资源齐备且合四段格式 | java-guide「入口校验」校验消息矩阵完备句 |
+| R11 | 校验消息矩阵完备：message 插值键引用必须每语言资源齐备且合四段格式 | java-guide「入口校验」校验消息矩阵完备句 |
+| R13 | 校验容量一致性（载体 @Size ≤ 实体 @Column length ≤ 迁移 VARCHAR） | java-guide「入口校验」容量一致性句 |
 | R12 | 精确数值列类型（迁移 SQL DOUBLE/FLOAT/REAL/MONEY 列类型即拦） | java-guide「数据库与事务」精确小数条款 |
 | SK1 | `-common` 固定件类清单按骨架字面全集封闭（缺失与多出即违例） | 资源扫描单测（骨架符合度） |
 | FE1-FE7 | 前端七判据（TS any/危险 HTML/硬编码文案/直连数据获取/双语齐备/浏览器存储凭据/环境变量引用） | frontend-guide「构建期机检」 |
@@ -68,7 +69,7 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | G29 | ChatClient/ChatModel 在 integration 包外出现即拦 | spring-guide「LLM 集成」（消费止步 LlmClient 门面） |
 | G30 | CORS 通配来源与 allowCredentials(true) 同文件并存即拦 | spring-guide「认证配置」（不放开 * 与凭据并用） |
 | G31 | request 包格式词字段（phone/mobile/email/url）必带 @Pattern——选填不豁免 | java-guide「入口校验」格式字段全形态；frontend-guide「表单与校验」双端同校验 |
-| G32 | request 包凡约束注解（两源机械可导：validation 导入+@Constraint 声明）无 messageKey 即拦 | java-guide「入口校验」（每个注解必须声明 messageKey） |
+| G32 | request 包凡约束注解（两源机械可导）无 message="{...}" 键插值即拦（自定义约束声明默认键承任） | java-guide「入口校验」（message="{...}" 标准插值键） |
 | G34 | 协作对象字段名重合校验：私有 final 引用字段名必须=类型小驼峰，特化例外须 @Qualifier 对应——通用形态判据非枚举（零共享词形态同拦） | 「协作对象变量」条款（可机械核对+@Qualifier 对应，本体落脚本） |
 | R10 | actuator exposure include 通配放开即拦 | spring-guide「健康探测」（最小化放开） |
 | C8 | 存在 .env 文件而 .gitignore 无 .env 排除 | credentials「注入机制」（凭据类文件不入 Git） |

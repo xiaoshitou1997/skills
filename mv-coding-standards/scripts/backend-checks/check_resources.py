@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""R 组：资源与配置机检（Flyway 命名与索引公式/精确数值列类型/配置断言/环境占位符与凭据字面/权限码溯源与种子链一致/i18n 双语齐备/错误码唯一性/校验消息矩阵完备）。
+"""R 组：资源与配置机检（Flyway 命名与索引公式/精确数值列类型/配置断言/环境占位符与凭据字面/权限码溯源与种子链一致/i18n 双语齐备/错误码唯一性/校验消息矩阵完备/校验容量一致性）。
 
 骨架内置机检脚本集——项目初始化即复制进项目、CI 构建期首步执行；判据与 java-guide「构建期机检」条款同源。
 用法：python3 check_resources.py <项目根>
@@ -279,28 +279,101 @@ def check_i18n_tracing(root, key_sets):
 
 
 def check_validation_matrix(root, key_sets):
-    """R11 校验消息矩阵完备：request 包注解引用的 messageKey 必须在每套语言资源中齐备
-    且合四段格式 validation.{entity}.{field}.{constraint}——每个载体每个字段每个规则每个语言
-    全矩阵覆盖，任一格缺失即违例（消息缺失运行期退化为裸键名）。引用侧通用判据：
-    扫 messageKey 属性（不枚举注解类型），键不存在于任一语言文件即拦。"""
+    """R11 校验消息矩阵完备：message 插值引用的键必须在每套语言资源中齐备且合四段格式
+    validation.{entity}.{field}.{constraint}——每个载体每个字段每个规则每个语言全矩阵覆盖，
+    任一格缺失即违例（消息缺失运行期退化为裸键名）。引用侧通用判据：扫 message="{key}"
+    插值（内联 + 自定义约束声明默认键，不枚举注解类型），键不存在于任一语言文件即拦。"""
     referenced = set()
     for p, rel, content in walk_files(root, '.java'):
-        parts = rel.replace(os.sep, '/').split('/')
-        if 'request' not in parts:
-            continue
-        for m in re.finditer(r'messageKey\s*=\s*"([^"]+)"', content):
+        for m in re.finditer(r'message\s*=\s*"\{([a-zA-Z][\w.]*)\}"', content):
+            referenced.add(m.group(1))
+        for m in re.finditer(r'message\s*\(\s*\)\s*default\s*"\{([a-zA-Z][\w.]*)\}"', content):
             referenced.add(m.group(1))
     if not referenced:
         return
     for mk in sorted(referenced):
         if not re.match(r'^validation\.[^.]+\.[^.]+\.[^.]+$', mk):
             violations.append(('R11', 'request', 1,
-                               'messageKey %s 不合四段格式 validation.{entity}.{field}.{constraint}' % mk))
+                               'message 插值键 %s 不合四段格式 validation.{entity}.{field}.{constraint}' % mk))
             continue
         for lang in sorted(key_sets):
             if mk not in key_sets[lang]:
                 violations.append(('R11', 'messages_%s.properties' % lang, 1,
                                    '引用键 %s 缺失——校验消息矩阵须每语言齐备' % mk))
+
+
+def _snake_case(name):
+    return re.sub(r'(?<!^)(?=[A-Z])', '_', name).lower()
+
+
+def check_validation_size_coherence(root):
+    """R13 校验容量一致性：载体 @Size 上限 ≤ 实体 @Column(length) ≤ 迁移 VARCHAR 容量——
+    环一实体↔迁移按表名/列名精确映射（声明与建表不等即拦）；环二载体/实体 @Size 对同名列
+    容量（字段同名映射，映射不到跳过归评审）。"""
+    ddl = {}
+    for p, rel, content in walk_files(root, '.sql'):
+        for cm in re.finditer(r'(?is)create\s+table\s+["` ]?(\w+)["`]?\s*\((.*?)\)\s*;', content):
+            table = cm.group(1).lower()
+            for lm in re.finditer(
+                    r'(?im)^[ \t]*["` ]?(\w+)["` ]?[ \t]+(?:VARCHAR|CHARACTER VARYING)[ \t]*\([ \t]*(\d+)[ \t]*\)',
+                    cm.group(2)):
+                ddl.setdefault(table, {})[lm.group(1).lower()] = int(lm.group(2))
+    entity_cols = {}
+    lengths_by_field = {}
+    for p, rel, content in walk_files(root, '.java'):
+        if '@Table' not in content:
+            continue
+        tm = re.search(r'@Table\(name\s*=\s*"(\w+)"', content)
+        if not tm:
+            continue
+        table = tm.group(1).lower()
+        fields = list(re.finditer(r'private\s+[\w.]+(?:<[^>;]*)?\s+(\w+)\s*;', content))
+        for i, fm in enumerate(fields):
+            start = fields[i - 1].end() if i else 0
+            window = content[start:fm.start()]
+            field = fm.group(1)
+            colm = re.search(r'@Column\(([^)]*)\)', window)
+            if not colm:
+                continue
+            cargs = colm.group(1)
+            nm = re.search(r'name\s*=\s*"(\w+)"', cargs)
+            col = nm.group(1).lower() if nm else _snake_case(field)
+            lm = re.search(r'length\s*=\s*(\d+)', cargs)
+            sm = re.search(r'@Size\([^)]*?max\s*=\s*(\d+)', window)
+            if lm:
+                length = int(lm.group(1))
+                entity_cols.setdefault(table, {})[col] = length
+                lengths_by_field.setdefault(_snake_case(field), []).append(length)
+                ddl_len = ddl.get(table, {}).get(col)
+                if ddl_len is not None and ddl_len != length:
+                    violations.append(('R13', rel, line_of(content, colm.start()),
+                                       '实体 %s 列 %s 声明长度 %d 与迁移 VARCHAR(%d) 不一致——实体与建表同源'
+                                       % (table, col, length, ddl_len)))
+            if sm and lm and int(sm.group(1)) > int(lm.group(1)):
+                violations.append(('R13', rel, line_of(content, sm.start()),
+                                   '实体字段 %s @Size(max=%d) 超出列容量 %d——校验上限 ≤ 数据库列容量'
+                                   % (field, int(sm.group(1)), int(lm.group(1)))))
+    for p, rel, content in walk_files(root, '.java'):
+        parts = rel.replace(os.sep, '/').split('/')
+        if 'request' not in parts:
+            continue
+        fields = list(re.finditer(r'private\s+[\w.]+(?:<[^>;]*)?\s+(\w+)\s*;', content))
+        for i, fm in enumerate(fields):
+            start = fields[i - 1].end() if i else 0
+            window = content[start:fm.start()]
+            field = fm.group(1)
+            sm = re.search(r'@Size\([^)]*?max\s*=\s*(\d+)', window)
+            if not sm:
+                continue
+            lens = lengths_by_field.get(_snake_case(field))
+            if not lens:
+                continue
+            size = int(sm.group(1))
+            target = min(lens)
+            if size > target:
+                violations.append(('R13', rel, line_of(content, sm.start()),
+                                   '载体字段 %s @Size(max=%d) 超出列容量 %d——校验上限 ≤ 数据库列容量'
+                                   % (field, size, target)))
 
 
 def check_error_code_uniqueness(root):
@@ -334,6 +407,7 @@ def main():
     check_flyway_naming(root)
     check_index_formulas(root)
     check_numeric_column_types(root)
+    check_validation_size_coherence(root)
     check_config_assertions(root)
     check_env_and_credentials(root)
     check_permission_tracing(root)

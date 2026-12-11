@@ -270,14 +270,21 @@ def _constraint_annotation_names(content, custom):
 
 
 def check_validation_message_keys(root):
-    """G32 校验注解 messageKey 必配：request 包内每个规则声明（凡约束注解）无 messageKey
-    参数即拦——约束注解两源机械可导（jakarta/hibernate validation 导入 + @Constraint 元注解声明），
-    零注解名单：jakarta 版本演进与项目自定义约束自动入域
+    """G32 校验注解键插值必配：request 包内凡约束注解必带 `message = "{...}"` 标准插值键
+    （stock 注解原生承载：Hibernate 插值 → FieldError code → MessageSourceAccessor 渲染链）；
+    自定义约束可用声明默认键（@Constraint 声明体内 message="{...}"）——约束注解两源机械可导
+    （jakarta/hibernate validation 导入 + @Constraint 元注解声明），零注解名单
     （java-guide「入口校验」；@Valid/@Validated 非约束注解不在域）。"""
     custom = set()
+    custom_default_key = set()
     for p, rel, content in java_tree(root):
         if re.search(r'@Constraint\s*\(', content):
-            custom.update(re.findall(r'@interface\s+(\w+)', content))
+            decls = list(re.finditer(r'@interface\s+(\w+)', content))
+            for i, dm in enumerate(decls):
+                custom.add(dm.group(1))
+                seg_end = decls[i + 1].start() if i + 1 < len(decls) else len(content)
+                if re.search(r'message\s*\(\s*\)\s*default\s*"\{', content[dm.start():seg_end]):
+                    custom_default_key.add(dm.group(1))
     for p, rel, content in java_tree(root):
         parts = rel.replace(os.sep, '/').split('/')
         if 'request' not in parts:
@@ -288,9 +295,10 @@ def check_validation_message_keys(root):
             if name not in names:
                 continue
             args, end = _annotation_args(content, m.end())
-            if 'messageKey' not in args:
-                violations.append(('G32', rel, line_of(content, m.start()),
-                                   '校验注解 @%s 缺 messageKey——每个规则声明 validation.{entity}.{field}.{constraint} 键' % name))
+            if re.search(r'message\s*=\s*"\{', args) or name in custom_default_key:
+                continue
+            violations.append(('G32', rel, line_of(content, m.start()),
+                               '校验注解 @%s 缺 message 键插值——每个规则声明 "{validation.{entity}.{field}.{constraint}}"（stock 注解 message 属性标准形态）' % name))
 
 
 def _annotation_args(content, start):
