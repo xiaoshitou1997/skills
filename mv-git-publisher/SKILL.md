@@ -30,6 +30,7 @@ allowed-tools: Bash(git status:*) Bash(git diff:*) Bash(git log:*) Bash(git show
 9. **每个动作都从主树 `pull --rebase` 开始：commit 前 pull --rebase → 显式路径原子 commit；push 前重新 pull --rebase → push。全程只有一颗 worktree。** 不另开侧 worktree 提交后直推 SHA：那样远端指针前移而本地分支指针与工作树文件未跟随，表现为「已推送但暂存区还在」，此后基于本地 HEAD 的 diff、状态判断与回滚都指向错误基线。同步成功后确需临时索引时在主树内使用；树脏导致同步失败时停止，不以本地提交绕过同步。
 10. **保持线性提交历史，禁止生成 merge commit。** 远端同步使用 rebase，不用 merge commit 解决分支分歧。
 11. **commit message 只写不换行的一句话，概括本次实际特性或变更目的。** 不追加正文、尾注、署名或与变更目的无关的过程信息；验证结果和交付细节在交付说明或 PR 描述中记录。AI 参与的 PR 按项目及工具要求在 PR 描述中标注归属。
+12. **commit 或 push 前必须核对有没有夹带：staged 内容对照本次意图清单、待推范围（`git log --oneline @{u}..HEAD`）对照本批提交清单。发现意图外文件或非本批提交（早前遗留、其他会话残留）即停止该动作，列出差异询问用户——由用户决定带上还是排除，不自行取舍，不默认一并带上。**
 
 ## 工作流
 
@@ -37,11 +38,11 @@ allowed-tools: Bash(git status:*) Bash(git diff:*) Bash(git log:*) Bash(git show
 2. 远端同步：按下文「远端同步与中间态」在主树内先 pull、解决冲突，再审查同步后的 diff。commit 与 push 各自先走这一步；每组 commit 前均完成第 1 步检查。
 3. 形成 change-set 计划：每组写明**业务目的、文件/hunk 范围、type、关联测试、依赖顺序**。文件可能重叠，需要部分 hunk staging；用户已指定特性范围时不扩展到无关修改。
 4. 按依赖顺序逐组 `git add -- <explicit paths>`。同文件有多组修改时，交互式终端可用 `git add -p`；无人值守工具使用经过审查的 patch，`git apply --cached --check` 验证后再暂存。工作树脏到无法正常暂存时改走下文「树脏时的原地提交」。保留原始 index，审查最终暂存差异，不猜测修改边界。
-5. 逐组暂存审查：`git diff --cached --check`、`git diff --cached --name-status`、`git diff --cached --`，确认暂存内容**只**属于当前组。可运行 `python3 "${SKILL_ROOT}/scripts/stage_audit.py"` 检查常见 secret/大文件风险。
+5. 逐组暂存审查：`git diff --cached --check`、`git diff --cached --name-status`、`git diff --cached --`，确认暂存内容**只**属于当前组；出现本次意图之外的内容即停止本组提交，列出差异询问用户带上或排除。可运行 `python3 "${SKILL_ROOT}/scripts/stage_audit.py"` 检查常见 secret/大文件风险。
 6. 按涉及代码运行项目已有且可用的轻量检查（lint / typecheck / targeted tests）。没有配置的检查不虚构成功；失败时停止本组提交并报告。
 7. 提交信息只用一行概括本组 staged diff 对应的实际特性或变更目的，统一用中文 Conventional Commits 格式：`<type>(<scope>): <概括>`，例如 `feat(auth): 增加短信登录验证码校验`；type 按变更性质选 `feat`/`fix`/`refactor`/`docs`/`chore`/`test`，scope 用模块或域词。用户明确指定语言或格式时按用户指定执行。不追加与变更目的无关的过程信息或尾注。
 8. `git commit -m '...'` 后再次查看状态及 SHA。
-9. **commit 与 push 是两个独立动作，用户要求到哪步就做到哪步**：「提交」停在本地 commit；「推送」单独要求时也先完成 pull --rebase 再 push；「提交并推送」则依次连续完成两个动作。push 前重新执行第 2 步的 pull --rebase，即使刚提交完——远端可能已在此窗口前进；push 被拒（非快进）说明 pull 之后窗口内远端又前进，本地提交无损，`git pull --rebase` 恢复后重试 push。上游缺失时先确认远端与分支再设置；推送失败如实报告，任何情况下不重试 `--force`。
+9. **commit 与 push 是两个独立动作，用户要求到哪步就做到哪步**：「提交」停在本地 commit；「推送」单独要求时也先完成 pull --rebase 再 push；「提交并推送」则依次连续完成两个动作。push 前重新执行第 2 步的 pull --rebase，即使刚提交完——远端可能已在此窗口前进；推送范围核对 `git log --oneline @{u}..HEAD` 对照本批提交清单，出现非本批提交即停止推送并询问用户一并推或仅推本批；push 被拒（非快进）说明 pull 之后窗口内远端又前进，本地提交无损，`git pull --rebase` 恢复后重试 push。上游缺失时先确认远端与分支再设置；推送失败如实报告，任何情况下不重试 `--force`。
 10. 汇报每组提交的 hash、type、变更目的、检查情况、push 结果，以及明确保留的未提交内容。
 
 ## 同文件不同 Feature
