@@ -1,6 +1,6 @@
-# Vite SPA 条款（后台基线见标杆项目 mockx）
+# Vite SPA 条款（中后台基线为 shadcn-admin）
 
-项目实际使用 Vite + React SPA 时并读本文件；做运营管理后台以标杆项目 mockx（https://github.com/xiaoshitou1997/mockx）的后台实现 `mockx-web`（MUI 系）起步或对照，按项目实际功能适配裁剪，后台项目额外适用「后台基线（标杆项目 mockx）」。通用条款见 [frontend-guide.md](frontend-guide.md)。与项目已确立基线冲突时以项目为准；与 mockx-web 实现不一致时以 mockx 为准；标杆的演进是团队级决策，按 mv-design-standards 升级流程处理。
+项目实际使用 Vite + React SPA 时并读本文件；做运营管理后台基于 shadcn-admin（https://github.com/satnaing/shadcn-admin）直接二开起步，按项目实际功能适配裁剪，后台项目额外适用「后台基线（shadcn-admin 二开）」。通用条款见 [frontend-guide.md](frontend-guide.md)。与项目已确立基线冲突时以项目为准；与模板实现不一致时以 shadcn-admin 为准；上游演进合入是团队级决策，按 mv-design-standards 升级流程处理。
 
 ## 渲染模式与交付
 
@@ -8,12 +8,12 @@
 - SPA 路由是前端路由，刷新直达与深链依赖部署侧 fallback（历史路径回退到 `index.html`）；交付确认 nginx 模板已覆盖，未覆盖按交付契约补配置，不在前端 hack 绕过。
 - 需要服务端渲染、SEO 或首屏关键指标强约束的页面级需求，先回到技术选型评估（归 mv-design-standards），不在 SPA 内堆砌变通方案。
 
-## 路由（react-router 7）
+## 路由（TanStack Router）
 
-- 路由按模板结构组织：路由声明与页面组装在 `routes/`，页面实现在 `pages/`，区块组件在 `sections/`；路由层只做组装、守卫与数据编排，不堆业务逻辑。
-- 可公开分享的搜索参数（页码、非敏感筛选）进 URL 并经 schema 校验（zod 同源类型），不手写字符串拼参数；敏感条件与不适合分享的选中状态放受控会话或组件状态，导航产生的临时状态（弹窗来源页）用 location state，不全局变量。
-- 路由守卫（登录、权限）集中在布局层守卫组件统一处理，不在页面组件内各自判断；无权限路径重定向到约定页面并记录目标页，登录后跳回。
-- 链接与跳转用 router API（`Link`、`useNavigate`）携带路径常量，不用裸字符串散落拼路径；路径常量集中定义。
+- 路由按模板文件路由组织：路由文件在 `routes/`（目录结构即 URL 路径），页面组装在路由文件内，区块组件在 `components/`；路由层只做组装、守卫与数据编排，不堆业务逻辑。
+- 可公开分享的搜索参数（页码、非敏感筛选）进 URL 并经 schema 校验（`validateSearch` 配 zod 同源类型），不手写字符串拼参数；敏感条件与不适合分享的选中状态放受控会话或组件状态，导航产生的临时状态（弹窗来源页）用 location state，不全局变量。
+- 路由守卫（登录、权限）集中在布局层守卫组件（`_authenticated` 一类布局路由）统一处理，不在页面组件内各自判断；无权限路径重定向到约定页面并记录目标页，登录后跳回。
+- 链接与跳转用 router API（`Link`、`useNavigate`）与文件路由的类型化路径，不用裸字符串散落拼路径；动态拼参经参数化 `Link`，不手写路径字符串。
 
 ## 数据获取（TanStack Query）
 
@@ -33,23 +33,24 @@
 ## 表单与校验
 
 - 表单用 react-hook-form + zod：schema 单一真源，`z.infer` 派生类型与提交载荷类型同源；提交前校验错误标在字段旁，服务端校验失败回填到对应字段。
-- 高危操作（删除、批量变更）用确认对话（MUI `Dialog`），对话文案写明对象与后果；确认后执行 mutation，失败不关对话并展示可操作错误。
+- 高危操作（删除、批量变更）用确认对话（shadcn `AlertDialog`），对话文案写明对象与后果；确认后执行 mutation，失败不关对话并展示可操作错误。
 
-## UI 体系（MUI 7 + emotion）
+## UI 体系（shadcn-ui：TailwindCSS + RadixUI）
 
-- 组件用 MUI 官方组件（`@mui/material`）与项目 theme 定制承载，不引第三方二次封装 UI 包替代官方组件通道；全局组件行为差异经 `createTheme` 的组件槽位统一，不在页面散改。
-- 主题走 `createTheme` 设计令牌（palette 语义色、typography、spacing），深浅色模式经 `palette.mode` 切换，不硬编码色值绕开 theme；新增语义色先补 palette 再用。中后台亮/暗两套主题必须齐备：palette 语义色两态全定义，默认跟随系统 `prefers-color-scheme`，提供手动切换三态（跟随系统/亮/暗）并持久化用户选择、加载期同步读偏好定初始 mode（防闪烁）；图表与品牌触点（theme-color meta 等）随两套主题同批适配，新增颜色两套令牌同时补。
-- 布局壳（dashboard 布局、auth 布局、导航配置 `nav-config-*`）沿用模板结构，页面在壳内组装；导航配置即菜单真源，新增页面同步注册导航项。
-- 图标统一 `@iconify/react`，表格用 MUI `Table` 加项目统一封装（表头、分页、排序、空态收敛在封装内），不每页手写散乱表格；引 MUI X DataGrid 是独立选型决策，按依赖引入评估。
-- 通知反馈统一项目封装的 Snackbar 通道，加载进度用统一进度指示；同一动作不叠加多种反馈形态。
-- 样式经 theme 与 `sx` prop 承载，同一项目不混入第二套样式体系（Tailwind、CSS Modules 等不并列引入）。
+- 组件用 shadcn-ui 官方组件承载：模板已有的组件优先复用，模板没有的经 shadcn CLI（`npx shadcn@latest add <component>`）添加官方版本，组件源码生成进仓库随项目演进；不引第三方二次封装 UI 包替代该通道。模板定制过的组件（RTL 适配清单一类）更新时手动合并，不用 CLI 覆盖丢失定制。
+- 主题走 shadcn 语义令牌（CSS 变量语义色、typography、spacing），深浅色模式经 `.dark` class 切换，不硬编码色值绕开令牌；新增语义色先补两套令牌再用。中后台亮/暗两套主题必须齐备：语义色两态全定义，默认跟随系统 `prefers-color-scheme`，提供手动切换三态（跟随系统/亮/暗）并持久化用户选择、加载期同步读偏好设置初始 class（防闪烁）；图表与品牌触点（theme-color meta 等）随两套主题同批适配。
+- 布局壳（侧栏布局、auth 布局）沿用模板结构，页面在壳内组装；侧栏导航数据即菜单真源，新增页面同步注册导航项。
+- 图标统一 Lucide（模板约定），品牌类图标可用 Tabler；表格用 shadcn `Table` + TanStack Table 加项目统一封装（表头、分页、排序、空态收敛在封装内），不每页手写散乱表格。
+- 通知反馈统一项目封装的 toast 通道（sonner），加载进度用统一进度指示；同一动作不叠加多种反馈形态。
+- 样式经 Tailwind 工具类与主题令牌承载，同一项目不混入第二套样式体系（emotion、styled-components 等不并列引入）。
 
-## 后台基线（标杆项目 mockx）
+## 后台基线（shadcn-admin 二开）
 
-- 后台基线是标杆项目 mockx 的后台实现 `mockx-web`：项目以 mockx 为基准起步或对照；mockx 的演进即基线演进（团队级决策），项目不各自漂移。MUI/react-router 等栈版本细节以 mockx-web 实际声明为权威（mockx-web-shadcn 为预留目录）。
-- 衍生即裁剪：模板是起点不是库存，与当前项目无关的页面、路由、菜单项、按钮、图表、`_mock/` 演示数据全部删除——导航配置（`nav-config-*`）裁剪到只剩当前项目菜单，示例 pages（dashboard 图表、blog/ecommerce/invoice/order/products 一类）与路由注册同步移除，不残留注释掉的死代码，不为「以后可能用到」保留无关元素；生产构建不含任何演示残留。
-- 认证：保留模板 auth 布局与登录页壳，认证层对接本团队后端——登录走后端认证流程、路由守卫查后端会话状态、登出调用后端登出端点；不在前端自管令牌获取与刷新，长效凭据不放 localStorage；后端认证与会话基线见本 skill java-guide「认证与会话」。
-- API 对接对齐团队后端包络（`code`/`message`/data 三段）：错误码走前端文案资源映射，与本 skill java-guide 的错误码/i18n 体系对齐，不沿用模板 `_mock` 层的错误语义。
+- 后台基线是 shadcn-admin（https://github.com/satnaing/shadcn-admin）：项目基于它直接二开起步或对照；上游演进合入是团队级决策，项目不各自漂移；栈版本细节以模板实际声明为权威。
+- 衍生即裁剪：模板是起点不是库存，与当前项目无关的页面、路由、菜单项、按钮、图表、演示数据全部删除——侧栏导航数据裁剪到只剩当前项目菜单，模板自带示例页面与路由注册同步移除，不残留注释掉的死代码，不为「以后可能用到」保留无关元素；生产构建不含任何演示残留。
+- 概览/仪表盘类页面只承载只读统计（跨业务域数字卡片、图表、趋势、TopN 聚合呈现），不承载改变系统状态的业务操作——业务操作落各自业务页面，判据见 ux-interaction-guide「概览页职责」（FE8 机检：dashboard 域 import 服务层写动词即拦）。
+- 认证：保留模板 auth 布局与登录页壳，认证层对接本团队后端——登录走后端认证流程、路由守卫查后端会话状态、登出调用后端登出端点；模板自带的第三方认证示例（Clerk）不等于认证方案，随裁剪移除；不在前端自管令牌获取与刷新，长效凭据不放 localStorage；后端认证与会话基线见本 skill java-guide「认证与会话」。
+- API 对接对齐团队后端包络（`code`/`message`/`data` 三段）：错误码走前端文案资源映射，与本 skill java-guide 的错误码/i18n 体系对齐，不沿用模板演示数据层的错误语义。
 - 权限视图：多用户系统按团队 RBAC 权限标识控制入口展示（见本 skill java-guide「角色与权限」；单管理员工具端无权限点，不做权限化入口），模板自带的示例页面不等于权限方案，对接时以后端权限点为准。
 
 ## 环境变量
@@ -66,7 +67,7 @@
 
 ## 测试
 
-- 测试栈默认 Vitest + Testing Library（基线模板不自带测试栈），项目已有测试约定时沿用既有约定，不为统一而更换框架；路由与 Query 相关测试用内存路由（MemoryRouter）与假服务层，不发真实请求。
+- 测试栈默认 Vitest + Testing Library（基线模板不自带测试栈），项目已有测试约定时沿用既有约定，不为统一而更换框架；路由与 Query 相关测试用内存 history（TanStack Router `createMemoryHistory`）与假服务层，不发真实请求。
 - 关键交互（表单提交、权限守卫、错误态渲染）有对应测试；快照测试不替代行为断言；测试分层与覆盖口径按本 skill SKILL.md「测试」分节执行。
 
-本文只覆盖 Vite SPA 后台工程条款（基准为标杆项目 mockx）；渲染模式对应的镜像构建与部署契约归 mv-delivery-standards，技术栈选型归 mv-design-standards。
+本文只覆盖 Vite SPA 后台工程条款（中后台基线为 shadcn-admin 二开）；渲染模式对应的镜像构建与部署契约归 mv-delivery-standards，技术栈选型归 mv-design-standards。

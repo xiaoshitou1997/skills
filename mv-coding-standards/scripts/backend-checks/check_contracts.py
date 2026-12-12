@@ -283,7 +283,7 @@ def check_integration_deps(root, violations):
     """A7 集成层不消费本方契约载体：integration 包 import request/response 载体即违例。
 
     集成层只依赖本方线格式件与实体；层间协作对象落服务包 package-private 中性名，
-    只写不读的死载体直接删除（mockx ToolCallResp/ToolResultResp 案例）。"""
+    只写不读的死载体直接删除。"""
     for dp, dns, fns in os.walk(root):
         dns[:] = [d for d in dns if d not in SKIP_DIRS]
         rel_parts = os.path.relpath(dp, root).replace(chr(92), '/').split('/')
