@@ -14,7 +14,7 @@
 | `check_resources.py` | R Flyway 命名与索引公式 / 精确数值列类型 / 配置断言（含 actuator exposure 通配）/ 环境占位符与凭据字面 / 权限码溯源 / i18n 双语齐备 / 校验消息矩阵完备 / 校验容量一致性 / 错误码唯一性 |
 | `check_deps.py` | D 禁引库 / 五名同串 |
 | `check_skeleton.py` | SK `-common` 固定件类清单封闭（骨架字面全集）/ 横切骨架件存在性 |
-| `check_frontend.py` | FE 前端机检（TS any/危险 HTML/硬编码文案/直连数据获取/文案双语/浏览器存储凭据/环境变量引用——前端项目独立执行） |
+| `check_frontend.py` | FE 前端机检（TS any/危险 HTML/硬编码文案/直连数据获取/文案双语/浏览器存储凭据/环境变量引用/概览域写操作——前端项目独立执行） |
 
 ## 用法
 

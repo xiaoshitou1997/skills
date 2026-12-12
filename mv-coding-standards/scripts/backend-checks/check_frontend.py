@@ -3,7 +3,7 @@
 """前端机检——骨架内置机检脚本集（mv-coding-standards）。
 
 判据与 frontend-guide「构建期机检」条款同源（ESLint 机检的迁移期文本近似，与项目内 ESLint 双轨）：
-FE1 TS 显式 any 与双重断言 / FE2 dangerouslySetInnerHTML / FE3 组件硬编码文案 / FE4 组件直连 fetch·axios / FE5 文案资源双语 key 齐备 / FE6 长效凭据不进浏览器存储 / FE7 环境变量引用（VITE_ 凭据前缀与非 VITE_ 非内建引用）。
+FE1 TS 显式 any 与双重断言 / FE2 dangerouslySetInnerHTML / FE3 组件硬编码文案 / FE4 组件直连 fetch·axios / FE5 文案资源双语 key 齐备 / FE6 长效凭据不进浏览器存储 / FE7 环境变量引用（VITE_ 凭据前缀与非 VITE_ 非内建引用）/ FE8 概览域写操作禁令（pages/dashboard 服务层写动词 import；locale/theme 偏好豁免锚）。
 用法：python3 check_frontend.py <前端项目根>（含 package.json 或 src/ 的目录）
 """
 import json
@@ -98,6 +98,32 @@ def check_direct_fetch(root):
         for m in re.finditer(r"\bfetch\s*\(|\baxios\b|import\s+.*\baxios\b", content):
             violations.append(('FE4', rel, line_of(content, m.start()),
                                '组件直连 fetch/axios——数据获取收口服务层封装'))
+
+
+DASHBOARD_WRITE_VERB = re.compile(r'^(create|update|delete|change|register|login|logout)')
+PREFERENCE_ANCHOR = re.compile(r'(?i)locale|theme|preference|setting')
+
+
+def check_dashboard_write_ops(root):
+    """FE8 概览/仪表盘域写操作禁令：pages/dashboard 页面 import 服务层函数名以写动词起头
+    （Create/Update/Delete/Change/Register/Login/Logout 词轴——查询动词分级条款同源）即拦，
+    locale/theme 偏好词根豁免（特化机械锚同 G34 @Qualifier 款）——概览页交互只许导航，
+    业务写操作落各自业务页面（ux-interaction-guide「布局与信息层级」概览页条款）。"""
+    for p, rel, content in walk_code(root):
+        if not rel.endswith(('.tsx', '.jsx', '.ts', '.js')):
+            continue
+        parts = domain_parts(rel)
+        if not ('pages' in parts and 'dashboard' in parts):
+            continue
+        for m in re.finditer(r'import\s*\{([^}]+)\}\s*from\s*["\']([^"\']+)["\']', content):
+            source = m.group(2)
+            if not any(d in source for d in SERVICE_DIRS):
+                continue
+            for raw in m.group(1).split(','):
+                ident = raw.strip().split(' as ')[0].strip()
+                if ident and DASHBOARD_WRITE_VERB.match(ident) and not PREFERENCE_ANCHOR.search(ident):
+                    violations.append(('FE8', rel, line_of(content, m.start()),
+                                       '概览域 import 写操作 %s——业务操作落各自业务页面，概览页交互只许导航' % ident))
 
 
 def _walk_locale_files(root):
@@ -195,6 +221,7 @@ def main():
     check_dangerous_html(root)
     check_hardcoded_copy(root)
     check_direct_fetch(root)
+    check_dashboard_write_ops(root)
     check_locale_parity(root)
     check_client_storage_secrets(root)
     check_vite_env_refs(root)
