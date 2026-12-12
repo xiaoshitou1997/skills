@@ -38,7 +38,7 @@
 ## UI 体系（MUI 7 + emotion）
 
 - 组件用 MUI 官方组件（`@mui/material`）与项目 theme 定制承载，不引第三方二次封装 UI 包替代官方组件通道；全局组件行为差异经 `createTheme` 的组件槽位统一，不在页面散改。
-- 主题走 `createTheme` 设计令牌（palette 语义色、typography、spacing），深浅色模式经 `palette.mode` 切换，不硬编码色值绕开 theme；新增语义色先补 palette 再用。
+- 主题走 `createTheme` 设计令牌（palette 语义色、typography、spacing），深浅色模式经 `palette.mode` 切换，不硬编码色值绕开 theme；新增语义色先补 palette 再用。中后台亮/暗两套主题必须齐备：palette 语义色两态全定义，默认跟随系统 `prefers-color-scheme`，提供手动切换三态（跟随系统/亮/暗）并持久化用户选择、加载期同步读偏好定初始 mode（防闪烁）；图表与品牌触点（theme-color meta 等）随两套主题同批适配，新增颜色两套令牌同时补。
 - 布局壳（dashboard 布局、auth 布局、导航配置 `nav-config-*`）沿用模板结构，页面在壳内组装；导航配置即菜单真源，新增页面同步注册导航项。
 - 图标统一 `@iconify/react`，表格用 MUI `Table` 加项目统一封装（表头、分页、排序、空态收敛在封装内），不每页手写散乱表格；引 MUI X DataGrid 是独立选型决策，按依赖引入评估。
 - 通知反馈统一项目封装的 Snackbar 通道，加载进度用统一进度指示；同一动作不叠加多种反馈形态。
