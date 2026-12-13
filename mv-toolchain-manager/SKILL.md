@@ -7,7 +7,7 @@ description: 识别、安装、选择或切换本地 JDK、Node.js、Python、Ma
 
 ## 任务
 
-为**本地调试**准备受控工具链，不污染全局环境，不负责 Git、部署与业务编码。
+为**本地调试**准备受控工具链，不污染全局环境，不负责 Git、部署与业务编码。references（detection/mirrors/portable-sources/manual-classpath）是检测、镜像源与安装判据的真源——执行检测、安装或切换前按涉及工具读对应文件对应节，不以正文摘要替代全文，不一致以 reference 为准。
 
 从加载的 SKILL.md 定位 skill 的实际绝对路径，并赋给 `SKILL_ROOT`；不要假设 agent 自动提供此变量。脚本路径加引号，工作目录保持为用户项目。下文 `python3` 表示可用的 Python 3：Windows 可用 `python` 或 `py -3`，先核实解释器版本。
 

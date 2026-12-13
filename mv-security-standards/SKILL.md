@@ -5,7 +5,7 @@ description: 做应用安全评审、威胁建模、数据分级与保护、凭�
 
 # 应用安全规范
 
-面向 mv 团队自研应用的跨栈安全基线与评审：把安全要求放进设计、编码、构建、交付与运行各阶段。具体框架实现条款留在对应规范，本 skill 只做政策、判据与评审清单。
+面向 mv 团队自研应用的跨栈安全基线与评审：把安全要求放进设计、编码、构建、交付与运行各阶段。具体框架实现条款留在对应规范，本 skill 只做政策、判据与评审清单。references 是判据、登记表与清单的真源，正文各条是其速查快照——做威胁建模、数据分级、凭据治理、供应链处置或安全评审前，读对应文件对应节执行，不以快照条目替代全文，不一致以 reference 为准。
 
 ## 作用与优先级
 
@@ -43,6 +43,8 @@ description: 做应用安全评审、威胁建模、数据分级与保护、凭�
 认证、会话、RBAC 的具体代码与配置、前端 XSS/CSP、输入渲染与前端密钥边界、测试分层与用例组织归 mv-coding-standards；镜像构建扫描与上传控制、生产部署授权与回滚归 mv-delivery-standards；备份、告警与事故响应流程归 mv-ops-standards；依赖选型与版本升级、系统边界与架构决策归 mv-design-standards。
 
 ## 参考
+
+参考文件是判据与清单真源，正文条目指针是读文路由——评审与建模动作执行前按涉及主题读对应文件对应节作答。
 
 - [references/threat-modeling.md](references/threat-modeling.md)：信任边界、STRIDE 清单与威胁登记表。
 - [references/data-protection.md](references/data-protection.md)：数据分级、脱敏、加密、留存删除与审计。
