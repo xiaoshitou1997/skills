@@ -108,7 +108,8 @@ def check_dashboard_write_ops(root):
     """FE8 概览/仪表盘域写操作禁令：dashboard 域代码 import 服务层函数名以写动词起头
     （Create/Update/Delete/Change/Register/Login/Logout 词轴——查询动词分级条款同源）即拦，
     locale/theme 偏好词根豁免（特化机械锚同 G34 @Qualifier 款）——概览页交互只许导航，
-    业务写操作落各自业务页面（ux-interaction-guide「布局与信息层级」概览页条款）。"""
+    业务写操作落各自业务页面（ux-interaction-guide「布局与信息层级」概览页条款）；
+    写操作由本判据机械拦截，只读内容归属（汇总值 vs 单项明细）属语义层、由评审按条款核对——本机检不判内容形态。"""
     for p, rel, content in walk_code(root):
         if not rel.endswith(('.tsx', '.jsx', '.ts', '.js')):
             continue
