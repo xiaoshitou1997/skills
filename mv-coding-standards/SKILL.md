@@ -5,7 +5,7 @@ description: 编写、修改、重构或审查业务代码与软件测试时使�
 
 # 编码规范：后端 Java、前端 React 与测试
 
-这是**规范型 Skill**，面向 mv 团队全部项目的编码实现与测试资产，在 Agent 编码、审查、测试期间引用；后端 Java、前端 React 与测试三个子领域的条款合并在本文件，细则按文末参考清单下沉 references。不负责编排 Spec/Plan/Tasks，不直接启动、Commit 或部署，不负责构建出包与镜像，不负责搭建 CI 流水线，不写部署验证。
+这是**规范型 Skill**，面向 mv 团队全部项目的编码实现与测试资产，在 Agent 编码、审查、测试期间引用；后端 Java、前端 React 与测试三个子领域的条款合并在本文件，细则按文末参考清单下沉 references——references 是条款真源，本文件正文各条是其速查快照：回答条款问题、编码或审查涉及某主题时，经正文「判据见『某节』」指针或文末参考清单路由读对应 reference 的对应节作答，不以快照条目替代条款全文，快照与真源不一致时以 reference 为准并同批修快照。不负责编排 Spec/Plan/Tasks，不直接启动、Commit 或部署，不负责构建出包与镜像，不负责搭建 CI 流水线，不写部署验证。
 
 优先级：用户明确需求和项目已正式采纳的规范 / ADR → 本规范 → 框架默认约定。团队 Java 后端基线为 Spring Boot（见 mv-design-standards）：后端通用条款为 Java 通用工程条款，Spring Boot 与 JPA 专属条款按基线栈应用；前端通用条款对任意前端框架适用，React/Vite（shadcn-admin 后台基线）与 Taro 专属条款仅在使用对应技术栈时应用，不向其他框架强加不兼容约束；项目偏离基线时项目规范优先并记录理由。本规范只管编码实现层条款：系统边界、集成与一致性决策归 mv-design-standards；安全政策、数据分级与威胁建模归 mv-security-standards。
 
@@ -117,7 +117,7 @@ description: 编写、修改、重构或审查业务代码与软件测试时使�
 62. 使用项目现有 JUnit/Mockito/Testcontainers 等工具，不为规范而更换框架。
 63. 机械判据条款落构建期机检，违例即构建失败、不靠评审兜底：新增或修订机械判据条款时同批落机检规则，废除时同批摘除，清单与机制分组见 [references/java-guide.md](references/java-guide.md)「构建期机检」（前端见 frontend-guide「构建期机检」）。
 
-后端参考：框架中立主体见 [references/java-guide.md](references/java-guide.md)；使用 Spring Boot 时并读 [references/spring-guide.md](references/spring-guide.md)（含 JPA 数据访问条款）；schema 迁移与大表 DDL 执行策略见 [references/schema-migrations.md](references/schema-migrations.md)。编写或审查设计、接口文档时读取 java-guide 中的文档条款。这些文件仅为工程规则，不是独立 Reviewer/Quality Gate Skill。安全政策与安全评审清单见 mv-security-standards，系统架构与集成决策见 mv-design-standards。规范中的举例和阈值（如覆盖率门槛、主键策略）不应覆盖项目实际库版本、性能特征或已确立基线。
+后端参考：条款真源为 [references/java-guide.md](references/java-guide.md)（框架中立主体，卷首目录即主题路由）与 [references/spring-guide.md](references/spring-guide.md)（Spring Boot 专属，含 JPA 数据访问条款），schema 迁移与大表 DDL 执行策略见 [references/schema-migrations.md](references/schema-migrations.md)。本文件「后端 Java」各条是其速查快照，正文条目里「判据见『某节』」指针是读文路由不是出处装饰——写或审后端代码、回答后端条款问题前，按本次涉及主题经指针或卷首目录读对应节作答，不以快照条目作答，不整卷通读也必须读相关节。编写或审查设计、接口文档时读取 java-guide 中的文档条款。这些文件仅为工程规则，不是独立 Reviewer/Quality Gate Skill。安全政策与安全评审清单见 mv-security-standards，系统架构与集成决策见 mv-design-standards。规范中的举例和阈值（如覆盖率门槛、主键策略）不应覆盖项目实际库版本、性能特征或已确立基线。
 
 ## 前端 React（Vite SPA / shadcn-admin 后台基线 / Taro）
 
@@ -134,7 +134,7 @@ description: 编写、修改、重构或审查业务代码与软件测试时使�
 11. 品牌触点接线：标题体系（入口默认标题加路由级模板）、图标族（`favicon.ico` 之外的 SVG 图标与 `apple-touch-icon`）、可安装场景 Manifest、公开站点分享卡（Open Graph/Twitter Card）、系统页与登录页品牌化（404/403/500、维护页与登录页替换脚手架默认内容）、首屏静态品牌占位、Taro 端导航栏/tabBar/转发分享配置，接线清单按 [references/frontend-guide.md](references/frontend-guide.md)「品牌触点接线」逐项执行，未接线项在交付说明列明原因；配色、字体等视觉风格本身以设计稿为准，本条只管触点接线。
 12. 最小变更与测试：改动现有系统保持最小必要变更，新产生的死代码、未用 import 一律删除；业务逻辑与行为改动写或更新对应测试（组件渲染/工具函数单测），使用项目现有测试框架，不为规范而更换框架；测试分层策略与覆盖口径按「测试」分节执行，组件与交互测试写法见 [references/frontend-testing.md](references/frontend-testing.md)。
 
-前端参考：框架中立主体见 [references/frontend-guide.md](references/frontend-guide.md)；Vite SPA（含 shadcn-admin 后台基线）并读 [references/vite-spa-guide.md](references/vite-spa-guide.md)；Taro H5/小程序项目并读 [references/taro-guide.md](references/taro-guide.md)；涉及页面布局、交互流程、表单容错、异常态、可访问性与性能底线时并读 [references/ux-interaction-guide.md](references/ux-interaction-guide.md)。规范中的举例和阈值不应覆盖项目实际框架版本、性能特征或已确立基线。
+前端参考：条款真源为 [references/frontend-guide.md](references/frontend-guide.md)（框架中立主体）；Vite SPA（含 shadcn-admin 后台基线）读 [references/vite-spa-guide.md](references/vite-spa-guide.md)；Taro H5/小程序项目读 [references/taro-guide.md](references/taro-guide.md)；涉及页面布局、交互流程、表单容错、异常态、可访问性与性能底线读 [references/ux-interaction-guide.md](references/ux-interaction-guide.md)——目标栈确定后按本次涉及主题读对应 guide 的对应节作答，不以本文件前端分节快照作答。规范中的举例和阈值不应覆盖项目实际框架版本、性能特征或已确立基线。
 
 ## 测试
 
