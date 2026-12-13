@@ -116,6 +116,13 @@ public Result<CreateOrderResp> create(@Valid @RequestBody CreateOrderReq createO
 - 环境变量覆盖默认经宽松绑定生效：环境变量名由 key 机械可导——点与连字符都转下划线、整体转大写（`app.mail.host` → `APP_MAIL_HOST`、`spring.ai.openai.api-key` → `SPRING_AI_OPENAI_API_KEY`、`cache-expire-minutes` → `CACHE_EXPIRE_MINUTES`）；配置文件只写默认值原语（`host: 127.0.0.1`），部署覆盖直接注入对应环境变量，不预写 `${ENV:default}` 占位符定义环境变量——自造前缀的占位符（`CUSTOM_REDIS_HOST` 映射不到 `spring.data.redis.host`）是与宽松绑定并存的第二套命名，不设立；环境变量不用与文件拼写一致的小写变体。
 - 禁止 `@Value` 注入配置；代码（字段初始化、构造器默认参）不定义配置默认值。
 
+## 系统设置与用户偏好
+
+- 运行期可改的业务配置分两级承载，判据是改动影响谁的视野：全站生效的进平台设置——`system_setting` 表一行一份、强类型字段即设置项，管理员经权限点修改；仅本人生效的进用户偏好——`user_preference` 表每用户一行、同样强类型，本人修改。两类都不做行式 key-value 表（字符串值 + 各处解析是值类型漂移的第二套机制，变体配置「值类型异构即类型化建模」判据同理）；加设置项走 Flyway 迁移与前后端同批演进。三类不进这两张表：环境配置（连接、凭据、外部地址，走配置文件与环境注入）、字典（固定值域全集，走字典端点）、纯界面偏好（theme/locale 三态，localStorage 本机真源，不随账号漫游）。
+- 配置对前端的可见性当且仅当它运行期可改：前端消费的业务配置只走设置与偏好端点，yml/properties 部署配置对前端不可见，后端不开配置透传端点（把部署配置吐给前端的通道即违例）。同一配置前后端都要消费的（上传大小上限一类）进库做系统设置、后端读库生效，单一真源；框架在请求进入业务代码前强制的那层是部署期硬顶、留在 yml（`spring.servlet.multipart.max-file-size`），系统设置只存业务限额并校验 ≤ 硬顶，前端展示业务限额。
+- 平台设置端点：`GET /api/system/settings` 返回 `GetSystemSettingResp`；`PUT /api/system/settings` 全量提交 `UpdateSystemSettingReq`（设置页可分节展示，载荷恒全量，不设分组局部更新端点），返回 `Result<Void>`（回显靠 GET，写操作回显条款同源）；入口 `@PreAuthorize("hasAuthority('system:setting:update')")`，权限码走冒号链（页面码 `system:setting` + ACTION `update`）。凭据永不进设置表；确需对外公开的子集（站点名给用户端展示）另立公开 GET 端点只回公开字段，不开管理端全量端点。设置读路径默认直查库；用户端高频消费（站点名每页展示一类）才加 `@Cacheable` 并在更新时失效（分化条件件）。
+- 用户偏好端点：`GET/PUT /api/me/preferences`，载体 `GetUserPreferenceResp`/`UpdateUserPreferenceReq`——`me` 寻址别名语义自带「只能操作自己」，控制器无 id 参数可传，越权防护是机械形态而非逐处校验清单（me 形态见 java-guide「API 与错误」RESTful 条款）；登录即权、不设权限点——RBAC 不进本人偏好层；校验键四段 `validation.userPreference.{field}.{constraint}`，更新 `Result<Void>`；前端 query key 带主体作用域（`['me','preference']`），登出与账号切换清理按 vite-spa-guide 数据获取条款。
+
 ## JPA 数据访问
 
 JPA 为团队持久层基线，新项目与新模块默认采用；通用数据访问条款见 java-guide「数据库与事务」。
