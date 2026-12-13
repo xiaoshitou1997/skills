@@ -351,6 +351,26 @@ def check_collaborator_field_names(root):
                                % (name, base, lower_camel)))
 
 
+POI_WORKBOOK = re.compile(r'\b(XSSFWorkbook|SXSSFWorkbook|HSSFWorkbook|WorkbookFactory)\b')
+
+
+def check_export_second_impl(root):
+    """G35 导出第二份实现禁令：导出走 -common 机制件（CsvExporter，流式+公式注入防御+下载头收敛），
+    业务模块直用 POI Workbook（XSSF/SXSSF/HSSF/WorkbookFactory）或手写 text/csv 媒体类型即拦——
+    第二份导出实现即设计错误（java-guide「导出」）；-common 机制模块豁免（Excel 分化实现在机制内扩展）。"""
+    for p, rel, content in java_tree(root):
+        if any(part.endswith('-common') for part in rel.replace(os.sep, '/').split('/')):
+            continue
+        m = POI_WORKBOOK.search(content)
+        if m:
+            violations.append(('G35', rel, line_of(content, m.start()),
+                               '业务模块直用 %s——导出走统一机制件（CsvExporter），Excel 分化实现在机制内扩展' % m.group(1)))
+        m = re.search(r'"text/csv', content)
+        if m:
+            violations.append(('G35', rel, line_of(content, m.start()),
+                               '业务模块手写 text/csv——CSV 响应头与文件名编码收敛在机制件（CsvExporter.response），第二份导出实现即设计错误'))
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     if not os.path.isdir(root):
@@ -367,6 +387,7 @@ def main():
     check_format_field_patterns(root)
     check_validation_message_keys(root)
     check_collaborator_field_names(root)
+    check_export_second_impl(root)
 
     if violations:
         print('注解与语句机检：%d 处违例' % len(violations))

@@ -617,6 +617,70 @@ public class SensitiveSerializer extends JsonSerializer<String> implements Conte
 }
 ```
 
+## export/
+
+包 `shop.common.export`，CSV 导出唯一机制件：流式写、公式注入防御、下载响应头与文件名编码（RFC 5987 `filename*`）收敛在机制内，业务只声明列模型与分页取数函数；出现第二份 CSV/Excel 拼接实现即设计错误（判据见 java-guide「导出」，G35 机检拦业务模块直写）。
+
+```java
+public final class CsvExporter {
+
+    private static final char UTF8_BOM = '\uFEFF';
+    private static final Set<Character> FORMULA_PREFIXES = Set.of('=', '+', '-', '@', '\t', '\r');
+
+    private CsvExporter() {
+    }
+
+    /** 列模型：header 为文案枚举（dict. 家族，写入时按 locale 渲染表头），extractor 出原始值。 */
+    public record ExportColumn<T>(Localizable header, Function<T, Object> extractor) {
+    }
+
+    /** 唯一出口：locale 在请求线程取定（异步写线程不受 LocaleContextHolder 影响）；
+     * pageFetcher 传页号返回该页数据、空列表即结束——逐页读逐行写，写一行丢一行，禁全量聚合。 */
+    public static <T> ResponseEntity<StreamingResponseBody> response(String filename, MessageSourceAccessor messages,
+                                                                     List<ExportColumn<T>> columns,
+                                                                     Function<Integer, List<T>> pageFetcher) {
+        Locale locale = LocaleContextHolder.getLocale();
+        StreamingResponseBody body = out -> {
+            out.write(UTF8_BOM);
+            writeRow(out, columns.stream()
+                .map(c -> escape(messages.getMessage(c.header().getLocaleKey(), locale))).toList());
+            int page = 0;
+            List<T> batch;
+            while (!(batch = pageFetcher.apply(page++)).isEmpty()) {
+                for (T row : batch) {
+                    writeRow(out, columns.stream().map(c -> escape(c.extractor().apply(row))).toList());
+                }
+            }
+        };
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename*=UTF-8''" + UriUtils.encode(filename, StandardCharsets.UTF_8))
+            .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
+            .body(body);
+    }
+
+    private static void writeRow(Writer out, List<String> cells) throws IOException {
+        for (int i = 0; i < cells.size(); i++) {
+            if (i > 0) {
+                out.write(',');
+            }
+            out.write(cells.get(i));
+        }
+        out.write('\n');
+    }
+
+    /** 全单元格引号包裹统一通道 + 危险首字符防御（= + - @ TAB CR 前缀加 '）：零字段分类、零白名单。 */
+    private static String escape(Object value) {
+        String cell = value == null ? "" : String.valueOf(value);
+        StringBuilder sb = new StringBuilder("\"");
+        if (!cell.isEmpty() && FORMULA_PREFIXES.contains(cell.charAt(0))) {
+            sb.append('\'');
+        }
+        return sb.append(cell.replace("\"", "\"\"")).append('"').toString();
+    }
+}
+```
+
 ## config/
 
 包 `shop.common.config`，只承载横切机制配置类。业务设施属性载体（`XxxProperties`）不进 `-common`——`-common` 是无业务语义横切骨架，载体落业务模块 `config/`（写法 Lombok `@Data` + `@ConfigurationProperties`：无参构造 + setter 绑定，启用经 `@ConfigurationPropertiesScan`，key kebab-case；生态空白判据见 spring-guide「配置绑定与多环境」）。
@@ -1043,9 +1107,11 @@ public class PageUserItem {
 public class UserController {
 
     private final UserService userService;
+    private final MessageSourceAccessor messageSourceAccessor;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, MessageSourceAccessor messageSourceAccessor) {
         this.userService = userService;
+        this.messageSourceAccessor = messageSourceAccessor;
     }
 
     @GetMapping
@@ -1075,11 +1141,11 @@ public class UserController {
     }
 
     @GetMapping("/export")
-    public ResponseEntity<byte[]> export() {
-        return ResponseEntity.ok()
-            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=users.csv")
-            .contentType(MediaType.APPLICATION_OCTET_STREAM)
-            .body(userService.export());
+    public ResponseEntity<StreamingResponseBody> export() {
+        return CsvExporter.response("users.csv", messageSourceAccessor,
+            List.of(new CsvExporter.ExportColumn<>(UserExportHeaderEnum.USERNAME, UserEntity::getUsername),
+                new CsvExporter.ExportColumn<>(UserExportHeaderEnum.CREATED_AT, UserEntity::getCreatedAt)),
+            page -> userService.exportPage(page));
     }
 }
 ```
@@ -1132,14 +1198,11 @@ public class UserService {
         user.setStatus(UserStatusEnum.ARCHIVED);
     }
 
-    public byte[] export() {
-        StringBuilder csv = new StringBuilder("id,username,createdAt\n");
-        userRepository.findAll(Sort.by(Sort.Direction.DESC, "id")).forEach(user -> {
-            String safeUsername = user.getUsername().replace("\"", "\"\"");
-            csv.append(user.getId()).append(",\"").append(safeUsername).append("\",")
-                .append(user.getCreatedAt()).append('\n');
-        });
-        return csv.toString().getBytes(StandardCharsets.UTF_8);
+    /** 导出取数：机制件按页回调，单页只读短事务；禁全量聚合，行数/时长超上限改异步导出任务（分化条件件）。 */
+    @Transactional(readOnly = true)
+    public List<UserEntity> exportPage(int page) {
+        return userRepository.findByStatusNot(UserStatusEnum.ARCHIVED,
+            PageRequest.of(page, 1000, Sort.by(Sort.Direction.DESC, "id"))).getContent();
     }
 }
 ```
