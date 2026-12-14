@@ -371,6 +371,22 @@ def check_export_second_impl(root):
                                '业务模块手写 text/csv——CSV 响应头与文件名编码收敛在机制件（CsvExporter.response），第二份导出实现即设计错误'))
 
 
+MOCK_WORD = re.compile(r'\bmock\w*\b', re.IGNORECASE)
+
+
+def check_mock_in_main(root):
+    """G36 主代码 mock 词形禁令：替身只存在于网络边界外（第三方桩服务）与测试代码内，
+    主代码（src/main）出现 mock 词形（类名/字段名/方法名/字符串，case-insensitive，按文件单次）
+    即拦——禁止 mock 分支、mock 开关、条件切换假实现侵入业务代码（backend-testing「外部依赖替身」）。"""
+    for p, rel, content in java_tree(root):
+        if '/src/test/' in rel.replace(os.sep, '/'):
+            continue
+        m = MOCK_WORD.search(content)
+        if m:
+            violations.append(('G36', rel, line_of(content, m.start()),
+                               '主代码出现 mock 词形 %s——替身只存在于网络边界外（第三方桩服务）与测试代码，禁止 mock 分支/开关侵入业务代码' % m.group(0)))
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     if not os.path.isdir(root):
@@ -388,6 +404,7 @@ def main():
     check_validation_message_keys(root)
     check_collaborator_field_names(root)
     check_export_second_impl(root)
+    check_mock_in_main(root)
 
     if violations:
         print('注解与语句机检：%d 处违例' % len(violations))

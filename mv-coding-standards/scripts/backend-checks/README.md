@@ -72,6 +72,7 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | G32 | request 包凡约束注解（两源机械可导）无 message="{...}" 键插值即拦（自定义约束声明默认键承任） | java-guide「入口校验」（message="{...}" 标准插值键） |
 | G34 | 协作对象字段名重合校验：私有 final 引用字段名必须=类型小驼峰，特化例外须 @Qualifier 对应——通用形态判据非枚举（零共享词形态同拦） | 「协作对象变量」条款（可机械核对+@Qualifier 对应，本体落脚本） |
 | G35 | 导出第二份实现禁令：业务模块直用 POI Workbook（XSSF/SXSSF/HSSF/WorkbookFactory）或手写 text/csv 媒体类型即拦——导出走 -common CsvExporter 机制件，Excel 分化在机制内扩展，-common 路径豁免 | java-guide「导出」统一机制件条款（本体落脚本） |
+| G36 | 主代码 mock 词形禁令：src/main 出现 mock 词形（类名/字段名/方法名/字符串，case-insensitive，按文件单次）即拦——替身只存在于网络边界外（第三方桩服务）与测试代码，src/test 豁免 | backend-testing「外部依赖替身」mock 纪律条款（本体落脚本） |
 | R10 | actuator exposure include 通配放开即拦 | spring-guide「健康探测」（最小化放开） |
 | C8 | 存在 .env 文件而 .gitignore 无 .env 排除 | credentials「注入机制」（凭据类文件不入 Git） |
 | C1-C7 | compose 编排七判据（healthcheck/探针基线/资源限额/日志轮转/restart/凭证明文/Tag 公式） | mv-delivery-standards 资源限额与日志轮转等条款 |
