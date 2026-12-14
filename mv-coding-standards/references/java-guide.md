@@ -154,6 +154,10 @@ shop-common/
 | `COMMON_SERVICE_UNAVAILABLE` | 100011 | 503 | 依赖不可用或熔断降级 |
 | `COMMON_CONFLICT` | 100012 | 409 | 乐观锁冲突与未预判并发修改 |
 | `COMMON_UPSTREAM_INVALID` | 100013 | 502 | 三方载荷反序列化与校验失败 |
+| `COMMON_OTP_INVALID` | 100014 | 400 | 验证码不匹配或目标无待验码（同态防枚举） |
+| `COMMON_OTP_EXPIRED` | 100015 | 400 | 验证码已过期 |
+| `COMMON_OTP_EXHAUSTED` | 100016 | 400 | 验证码尝试次数耗尽已焚毁 |
+| `COMMON_OTP_RESEND_TOO_FREQUENT` | 100017 | 429 | 重发间隔未到 |
 - `getLocaleKey` 不作为枚举存储字段，由继承的 `Localizable` 按固定公式派生：`error.{枚举语义名}.{取值}`——枚举语义名去 `ErrorCodeEnum` 家族后缀（`OrderErrorCodeEnum.ORDER_NOT_FOUND` → `error.order.not-found`），与值域的 `dict.` 公式同构、仅类别前缀不同；`getMessage()` 默认方法组合基座 + `.message` 为完整错误文案资源键；将来扩展 `hint`（提示）、`suggestion`（建议解决手段）一类属性即加属性段与 properties 条目，枚举与接口不动；派生规则一处实现，文案键双语同批补齐按 spring-guide「国际化」完整性条款纳入项目检查。`ErrorCode` 继承 `Localizable`：`getLocaleKey()` 广义化为键基座后继承无槽位冲突（错误码是可本地化对象），`getMessage()` 的组合逻辑复用继承的基座访问器。
 - 业务失败统一抛 `ServiceException`（`RuntimeException` 子类，落 `-common` 模块）：构造只接受 `ErrorCode` 与占位符 args，args 只装数据值（名称、单号、数量一类，同 spring-guide「国际化」持久化形态口径）；不提供裸文案构造——文案在输出时刻按 locale 渲染，异常携带成品文案即绕过国际化。项目自定义异常有且只有 `ServiceException` 一个：业务代码不自建异常继承树、不定义第二个异常类（不定义 `XxxException` 家族），框架与第三方库自身异常原样抛出、由全局异常处理器兜底；需要携带业务语义时一律包装为 `ServiceException(ErrorCode, args)` 再抛。业务失败断言经 `Asserts` 表达，不手写 `throw new ServiceException(...)`：`isTrue(condition, errorCode, args...)` 业务条件断言，`notNull(obj, errorCode, args...)` 与 `notEmpty(collection, errorCode, args...)` 存在性断言且返回原值供直接赋值（`User user = Asserts.notNull(repository.findById(id).orElse(null), UserErrorCodeEnum.USER_NOT_FOUND, id)`）；不提供字符串基础校验断言——必填、格式属入口 Bean Validation，Service 不重复；新增断言方法按同一签名规约扩展（条件在前、`ErrorCode` 与 args 在后，失败即抛 `ServiceException(errorCode, args)`），不适用断言形态的复杂失败才直接 `throw`。跨界包络消费的零信任断言分层属微服务形态，不在本规范范围；单体形态下 `Result` 只保留 `success()`/`success(data)`/`fail(ErrorCode, String message)` 工厂与 `isSuccess` 判定，边界校验即入口 Bean Validation 与出参载体结构（本章各条款）。外部响应与内部服务响应同守零信任，校验义务以控制边界划分，跨界即不可信。
 - RESTful 动词语义清晰：查询 GET、新增 POST、更新 PUT、删除 DELETE，路由声明绑定具体 HTTP 方法；URL 小写名词复数、不含动词，可带版本前缀（`/api/v1/users`）；URL 资源段不投影代码结构——Service/Controller/Registry 一类实现角色词不进路径。CRUD 五件套端点形态固定：`GET /users` 列表、`GET /users/{id}` 详情、`POST /users` 新增、`PUT /users/{id}` 更新、`DELETE /users/{id}` 删除，Controller 方法名即该动词（`list`/`get`/`create`/`update`/`delete`），Service 方法名按查询动词分级条款；非 CRUD 动作（重置密码、导出等）用 POST 加动词子路径（`POST /users/{id}/reset-password`），方法名即动作。导出/下载类端点返回文件（`ResponseEntity<byte[]>` + `Content-Disposition: attachment`，循附件下载先例），不造 `Result<XxxResp>` JSON 载体——业务本质先行：先定用户拿到的是什么（文件/数据页/选项/回执），再选端点与载体形态。入口业务动作有业务专名的以专名为方法名，不以存储视角的 CRUD 动词顶替——注册即 `POST /users/register`（方法名 `register`，载体 `RegisterUserReq`/`RegisterUserResp`），即便存储层是插入一行；会话资源同判据——`POST /sessions` 方法名 `login`、`DELETE /sessions/current` 方法名 `logout`（用户认知是登录/登出，不是创建/删除会话），载体以专名起头（`LoginReq`，实体词由专名蕴含，不拼 `LoginSessionReq`），`csrf`/`current` 为机制语义保留。存量路由不批量改写，新端点按本条执行；确需偏离时显式记录。当前主体的自服务资源固定 `/api/v1/me`：`GET /me` 详情、`PUT /me` 资料更新、动作子路径 `PUT /me/password` 改密，鉴权取会话主体——`me` 是寻址别名不是实体词，载体仍按 `${Action}${Entity}` 用真实实体词命名（`GetUserResp`、`UpdateUserReq`），会话资源形态见 spring-guide「认证配置」。列表排序服务端固定为默认形态——ORDER BY 服务端代码声明含 id 尾序（分页确定性序），不开放客户端排序参数；客户端可排是分化条件件：可排字段白名单常量集校验（禁客户端列名直拼 ORDER BY），白名单字段才可配方向。
@@ -180,6 +184,13 @@ shop-common/
 - 会话过期返回 `COMMON_SESSION_EXPIRED`，前端据此引导重新认证；Spring 侧过滤器链配置见 spring-guide「认证配置」。
 - 初始管理员凭据不进迁移脚本与代码默认值，经环境变量注入：变量名如实承载形态（`*_ADMIN_USERNAME`、`*_ADMIN_PASSWORD_HASH` 存 BCrypt 哈希，生成命令见 mv-delivery-standards credentials 分级表）。单管理员工具端与多用户后端同一套种子机制——由启动期初始化器按 env 为准幂等 upsert 管理员账号（工具端仅种子这一个账号、不建权限表；多用户后端另附带角色授予），该账户不提供 UI 改密入口，改密=改 env 重启；账号缺失且 env 未配置时拒绝启动并明确报错，日志记 created/updated/skipped 不记凭据值。适用范围与毕业判据见 mv-security-standards「认证」；Spring 接线见 [spring-guide.md](spring-guide.md)「认证配置」。
 - 系统需要种子用户（交付即需可用账号的初始化，初始管理员之外）用播种式承载，不用引导式：种子用户是交付数据不是运行时流程——种子账号随启动期初始化器按 env 幂等 upsert（口令哈希形态与注入按初始管理员条款，可与管理员同器批量播种；迁移脚本不含账号行——脚本静态装不下 env 值，账号播种通道只有启动初始化器一条），空库一键拉起即含可用账号；初始管理员是播种式的管理员特例（形态按其条款）。不设首次访问的 setup 向导与一次性初始化端点——初始化状态靠运行时标志判定、装完即废的一次性端点是不可审计的常驻攻击面；需要自助建号的系统按注册条款走常驻用户自服务端点（注册是常驻业务功能，不因初始化设立一次性通道）。引导式（onboarding 向导）引入运行期一次性路径与「是否已初始化」状态机，与空库一键拉起的交付判据相悖，不采用。
+
+## 验证码（OTP）
+
+- 验证码走 `-common` 固定机制件（`OtpService`，骨架字面见 common-skeleton「otp/」）：`issue` 发码（生成+哈希存储+重发限流）与 `verify` 校验（慢比对+尝试计数+消费即焚）两个出口，生命周期机制全收敛在机制内；业务只声明用途（purpose 词）与目标标识，验证成功后的业务动作（建会话、重置凭据、放行敏感操作）在业务侧执行——第二份验证码生成/校验实现即设计错误。错误四态走通用域错误码：`COMMON_OTP_INVALID`（不匹配与目标无待验码同态，不泄露目标存在性）、`COMMON_OTP_EXPIRED`、`COMMON_OTP_EXHAUSTED`、`COMMON_OTP_RESEND_TOO_FREQUENT`（全集见「API 与错误」通用域表）。
+- 验证码值不入库明文，存 BCrypt 慢哈希、校验走慢比对——熵定哈希判据：低熵值（口令、数字验证码，空间可穷举）用慢哈希拉高批量暴力成本，高熵凭据（API key，不可穷举）快哈希直存索引查找（开放 API 凭据条款同判据轴）；熵是哈希选型的唯一变量，低熵值走快哈希等于把穷举成本降回零。
+- 生命周期基线数值（项目可上调不下调）：TTL 5 分钟；同一验证码尝试上限 5 次、耗尽即焚毁（再验须重发）；验证成功即焚毁（单用途）；同目标同用途重发间隔 60 秒，同目标日发送上限阈值随项目定。
+- 归属按目标标识建模，不挂 user_id：`otp_codes` 表列固定——`target`（手机号/邮箱，归一化存储）+ `purpose`（用途词）+ `code_hash` + `attempt_count` + `expires_at`；注册、找回密码发生在无用户的时刻，user_id 归属建不了码，已登录场景的主体由业务侧验证成功后从会话关联。表是机制表，不继承审计基类（发码场景无会话主体，操作人列恒空）；Spring 承载字面见 common-skeleton「otp/」。
 
 ## 枚举与类型安全
 

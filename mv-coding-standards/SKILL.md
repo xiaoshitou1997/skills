@@ -200,7 +200,7 @@ description: 编写、修改、重构或审查业务代码与软件测试时使�
 
 ## 参考清单
 
-- [references/java-guide.md](references/java-guide.md) — Java 后端通用工程条款：模块分层与命名、集合并发、API 错误码、RBAC、认证会话、外部调用、导出机制、枚举与值域建模、数据库事务、构建期机检清单与交付自查清单
+- [references/java-guide.md](references/java-guide.md) — Java 后端通用工程条款：模块分层与命名、集合并发、API 错误码、RBAC、认证会话、验证码机制、外部调用、导出机制、枚举与值域建模、数据库事务、构建期机检清单与交付自查清单
 - [references/spring-guide.md](references/spring-guide.md) — Spring Boot 专属条款：事务、Web 校验、认证配置、国际化、配置绑定、JPA 数据访问、健康探测、LLM 集成
 - [references/schema-migrations.md](references/schema-migrations.md) — schema 迁移与大表 DDL：执行通道、脚本纪律、在线 DDL 方言写法、expand–contract
 - [references/readability-refactoring.md](references/readability-refactoring.md) — 交付前可读性修剪：结构信号判定标准、修剪流程与反目标
