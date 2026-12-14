@@ -1843,7 +1843,13 @@ public class FeishuClientConfig {
 
     @Bean
     public FeishuApi feishuApi(RestClient.Builder builder) {
-        RestClient restClient = builder.baseUrl("https://open.feishu.cn").build();
+        RestClient restClient = builder
+            .baseUrl("https://open.feishu.cn")
+            .requestFactory(ClientHttpRequestFactories.get(
+                ClientHttpRequestFactorySettings.DEFAULTS
+                    .withConnectTimeout(Duration.ofSeconds(3))
+                    .withReadTimeout(Duration.ofSeconds(10))))   // 显式超时：基线 3s/10s，长响应调用按特性放宽并显式声明
+            .build();
         return HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient))
             .build()
             .createClient(FeishuApi.class);
