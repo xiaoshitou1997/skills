@@ -97,7 +97,7 @@ shop-common/
 
 判定循环依赖与遗迹前，从注入类型递归闭包（接口→唯一实现→再展开）到叶，不以单层检索结论裁断——编译通过不证明无环，环在启动期暴露（`@Lazy` 只遮蔽不解除）。
 - 工具方法优先 JDK 标准库、Spring 自带工具类与 Apache Commons（判空、集合、断言、IO 等）；不引入 Hutool（团队基线）。
-- 有状态组件按职责命名，避免伪装成工具类。使用 Lombok 等注解时检查嵌套类型是否遮蔽注解名。重复出现的拼写错误使用限定范围的扫描或重命名工具校验，并以编译结果确认引用完整。
+- 有状态组件按职责命名，避免伪装成工具类。
 - 禁止通配符导入（`import xxx.*`），按类显式列出依赖；禁止在代码正文中使用全限定名（如 `java.util.List`），统一通过 `import` 语句引用，避免与同包同名类混淆并保持 import 顺序稳定；同名类并存（模块分包条款的前后台 `UserService`）是唯一例外——一方经全限定名引用消歧。
 - 命名角色后缀取固定词表，一词一义：`Resolver` 策略式转换裁决、`Handler` 输入处置组件、`Processor` 流水线钩子、`Adapter` 接口桥接、`Registry` 可注册容器、`Holder` 对象载体、`Client` 三方集成出口门面（integration/{系统}/ 内包外消费该系统的唯一入口）、`Template` 操作模板、`Configurer` 配置定制装配（`WebMvcConfigurer`）、`Listener` 事件监听（`ApplicationListener`）、`Interceptor` 拦截横切（`HandlerInterceptor`）、`Properties` 类型化配置载体（`@ConfigurationProperties` 的 `XxxProperties`）、`Utils` 纯静态工具类（`StringUtils`，配 private 构造器防实例化）。新增类名从词表选词；表外职责词先给出仓外既定用法证据再使用，同一职责不另造同义词。
 - 查询动词分级编码返回契约，同一接口对同一数据只用其一：`getXxx` 必得，缺失抛业务异常；`findXxx` 可空，缺失返回 null 或 Optional；`resolveXxx` 经策略把输入规范化为目标值（占位符、locale、视图名一类）；`loadXxx` 装载或刷新可缓存状态；`obtainXxx` 内部获取必然就绪的实例，未就绪即失败。调用点不查实现即可判定缺失行为。
@@ -127,11 +127,9 @@ shop-common/
 
 ## API 与错误
 
-- 约定统一的错误编码、HTTP 状态、参数校验和 requestId/traceId。
 - 使用 Bean Validation（如 `@Valid`/`@Validated`）做入口校验，基础校验一律约束注解声明，且每个注解必须以 `message = "{...}"` 标准插值声明键（格式 `validation.{entity}.{field}.{constraint}`，禁 `param.invalid` 一类笼统键）引用语言资源——`{key}` 经 Hibernate 插值成 FieldError code、由全局异常处理器经 MessageSourceAccessor 按 locale 解析，stock 约束注解原生承载不自建属性，不手写等价判断，Service 不重复基础校验；业务规则同时在 Service 层确认，避免直接相信入参；格式类字段（手机号、邮箱、URL 一类）用 RFC/区域标准全形态 `@Pattern`，不降级为长度校验、选填不豁免——正则字面与前端校验规则一致（对应判据见 frontend-guide「表单与校验」）；跨字段联动（起止日期、最小/最大、条件必填）用类级 `@AssertTrue` 方法承载，同属约束注解声明且必带 message 键插值，不落 Service 手写等价判断——Service 只做依赖仓库与外部状态的业务规则（唯一性、配额一类）。校验消息矩阵完备——每个载体、每个字段、每条约束的 message 插值键在全部受支持语言资源中齐备（每语言一套齐全），任一格缺失即机检违例（消息缺失运行期退化为裸键名）。校验容量一致性——载体 `@Size` 上限 ≤ 实体 `@Column(length)` ≤ 迁移 `VARCHAR` 容量（实体↔迁移按表名列名机械映射，载体↔实体按字段同名映射、映射不到跳过归评审），任一环超出即机检违例（R13）。
 - 生产错误仅返回错误码、message 与 requestId，不返回堆栈；错误经全局异常处理器统一记录，不制造日志风暴。
 - 日志纪律：级别判据——`ERROR` 需要人介入的失败（带堆栈与关键上下文）、`WARN` 可自动恢复或降级的异常路径、`INFO` 业务关键动作与外部调用出入、`DEBUG` 诊断细节（生产默认关闭）；`traceId` 与 `requestId` 经 MDC 写入并在日志格式中统一输出，入口（凡开启新执行上下文的请求入口：HTTP 过滤器、MQ 消费、定时任务等）负责写入、异步子任务负责复制上下文，日志行不手工拼接这两键；日志文案一律英文（同 spring-guide「国际化」工程文案边界），统一 SLF4J 占位符，无敏感信息。
-- API 改动考虑兼容老客户端、分页约定、幂等请求、限流与鉴权权限边界。
 - 区分 HTTP 状态、平台包络码和内层业务码；HTTP 200 不保证业务成功。确认码的字符串/数值类型和真实响应结构，不凭字段名推断契约。业务状态冲突（库存不足、状态机不允许的转移、重复提交命中唯一约束）统一 `409 Conflict`；`422` 不使用，请求体语义错误并入 `400`。
 - 每个独立业务失败场景对应唯一错误码枚举常量，一个 code 唯一映射一个业务语义；不复用既有错误码扩展语义，新增失败场景同步新增枚举。常量名与语义必须落到具体失败场景（`ORDER_NOT_FOUND`、`INSUFFICIENT_STOCK` 一类），`OPERATION_FAILED`、`REQUEST_FAILED`、`BIZ_ERROR` 一类不指向具体场景的笼统常量禁止——它们天然一码多场景，直接违反唯一映射；系统级兜底由 `-common` 的公共枚举承担（`COMMON_INTERNAL_ERROR` 语义即「未捕获异常」），业务枚举内不自造同类兜底。前端按 code 分支，前后端语义严格对齐。
 - 用户可见文案（异常提示、响应信息）不在业务代码中硬编码中英文字符串；统一维护在 i18n 资源文件，经项目国际化机制（命令式渲染走 `MessageSourceAccessor`，spring-guide「国际化」）或 `ErrorCode` 关联的 messageKey 获取。
@@ -234,9 +232,8 @@ shop-common/
 
 - 检查调度器、任务基类、异步执行器和异常处理器是否会捕获异常并误报成功；按框架机制明确返回失败、标记失败状态或传播异常，日志不是失败状态的替代品。
 - 定时任务基线：触发用 Spring `@Scheduled`，不引 Quartz/xxl-job——多实例防重已由「状态扫描 + SKIP LOCKED 租约」方案（PostgreSQL，见 mv-design-standards integration-patterns）承载，任务框架自带协调属于重复机制；任务类命名 `XxxJob`，公共基类 `AbstractJob` 统一异常处理与失败标记。
-- 异步消息资源命名公式：exchange `{项目}.{域}.{事件}`（topic 型，如 `shop.order.created`）、routing key 即点分事件名（与消息体 `OrderCreatedMessage` 对应 `order.created`）、queue `{消费服务}.{事件}`（如 `shop-service.order.created`），死信队列加 `.dead` 后缀；资源命名与消息体类一一对应，不另造第二套事件名。
 - `@Async` 方法必须显式指定专用 executor（如 `@Async("orderImportExecutor")`），不落框架默认执行器——默认执行器不隔离，慢任务拖垮全局异步；每个异步域一个命名线程池（显式参数条款见「集合与并发」），池内任务复制 MDC 上下文（见「API 与错误」日志纪律）。
-- 区分已接收、执行中、成功、失败，确保调用方或运维能关联任务标识并查询最终结果。重试考虑幂等、部分成功、次数上限及耗尽后的处理，避免只重跑整批造成重复副作用。
+- 区分已接收、执行中、成功、失败，确保调用方或运维能关联任务标识并查询最终结果。
 
 ## 导出
 

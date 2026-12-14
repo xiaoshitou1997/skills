@@ -14,7 +14,6 @@
 - HTTP 入口按接口契约约束必填、类型、长度、范围、集合数量及允许值；请求体 DTO 用 Bean Validation，Controller 的 `@RequestBody` 参数加 `@Valid`，嵌套对象与容器元素自身带约束注解时加 `@Valid`，并分别声明非空和数量上限。路径、查询、表单与文件等入口也须生效；方法参数校验按项目 Spring 版本配置并用实际请求验证。请求体及上传大小在网关或服务器配置上限，具体值按项目契约确定；长度上限与数据库列容量一致（载体 @Size ≤ 实体 @Column length ≤ 迁移 VARCHAR，判据见 java-guide「API 与错误」容量一致性句）。
 - 基础校验（必填、类型、长度、范围、格式、集合数量及允许值）一律以 Bean Validation 约束注解声明，不手写等价判断；携带约束注解的参数必须声明 `message` 且无豁免，messageKey 格式 `validation.{entity}.{field}.{constraint}`（如 `validation.user.username.notBlank`），实体、字段、约束三段缺一不可，`param.invalid` 一类不落到具体字段与约束的笼统键禁止；不依赖内置默认英文文案；键随双语资源同批补齐，Validator 经 `LocalValidatorFactoryBean` 接入项目 `MessageSource` 按请求 locale 解析，字段级明细即该键的渲染结果；键译文按「国际化」错误响应双层条款的可定位判据执行，禁止「参数异常」「输入有误」「格式不正确」一类不定位字段与原因的通用提示。
 - Service 层在真实事务边界检查跨字段关系、业务状态、资源归属及操作权限，不重复基础校验——必填、长度、格式、范围已在入口经 Bean Validation 完成，方法体内手写等价判断即违规；基础校验在各自入口触发（HTTP 经 `@Valid`，MQ 消费与内部方法调用经 `@Validated` 方法级约束或 `Validator` 显式执行）。从已认证安全上下文取得主体和租户，以服务端记录或可信配置确定价格、权限、状态等敏感事实，不以客户端提交值作最终依据。涉及并发的余额、库存、唯一性等不变量用数据库约束、条件更新或锁保证，不能只依赖先查后写。
-- 校验失败按项目契约返回可定位字段及稳定错误码，不进入业务写入、不泄露堆栈或敏感输入；记录字段名、错误码与 requestId，避免输出 Token 和完整请求体。第三方响应、MQ 消息与回调按各自协议验证来源及结构，并在执行副作用前检查业务约束；文件内容校验不能只依赖扩展名或客户端声明的 MIME。
 
 示例（数值仅演示；已引入 Jakarta Bean Validation 实现，Validator 经 `LocalValidatorFactoryBean` 接入 `MessageSource`，统一错误处理随项目统一包络与错误码骨架配置）。载体落 `request/` 与 `response/` 包，入口落 `controller/` 包：
 
@@ -76,8 +75,8 @@ public Result<CreateOrderResp> create(@Valid @RequestBody CreateOrderReq createO
 - 令牌校验在过滤器层完成，业务代码从安全上下文取当前主体；认证授权异常统一映射公共错误码——未认证映射 `COMMON_UNAUTHORIZED`，会话或令牌过期映射 `COMMON_SESSION_EXPIRED`，入口层功能授权失败（`AccessDeniedException` 一类）映射 `COMMON_FORBIDDEN`；登录端点失败响应统一 `COMMON_LOGIN_FAILED`，不区分账号不存在与凭据错误（口径见 java-guide「认证与会话」）；Service 层资源归属与数据范围失败按业务语义走业务错误码枚举，不统一吞成 `COMMON_FORBIDDEN`。不向客户端泄漏堆栈。认证与会话条款（认证通道、双端隔离、会话）见 java-guide「认证与会话」。
 - 密码编码器用 BCrypt（团队基线）；CORS 显式白名单来源，不放开 `*` 与凭据并用的组合；开发期跨域经前端 dev proxy 承担，不为此放宽生产 CORS。
 - 浏览器自动携带凭据（session cookie）保护的写入与登出端点须实施 CSRF 防护，并核对 Origin 与 SameSite 策略；仅手工设置 Authorization 头且不接受自动凭据的 API 可评估关闭对应 CSRF 检查，记录适用范围，不因 STATELESS 全局关闭。
-- 单管理员工具端：`admin_users` 表种子一个管理员账号（管理面账号独立表，与终端用户表零交集）——同一套认证链与种子机制（启动时从环境变量取 `*_ADMIN_USERNAME` 与 `*_ADMIN_PASSWORD_HASH`，BCrypt 哈希幂等 upsert，编码器 `matches` 做恒定时间比较；字面见骨架 `AdminInitializer`）；不建 `roles`/`permissions`/`role_permissions` 权限表与权限种子。会话模型服务端 session（登出即失效自然成立），不自建令牌认证；CSRF 按 cookie 会话形态显式决策并记录理由；公网可达时登录端点加限流，登录成败留审计日志（政策见 mv-security-standards「认证」）。
-- 多用户本地密码账号认证：账号落用户表（唯一用户名、BCrypt 哈希、状态），只存哈希不存明文与可逆加密，经 `PasswordEncoder`（BCrypt）编码与比对；登录走 `AuthenticationManager` + `DaoAuthenticationProvider`（`UserDetailsService` 从用户表装载，禁用状态账号拒绝登录），会话模型服务端 session；注册与改密走用户自服务端点，改密先校验旧密码，改密后当前会话保持有效；密码强度最低限以 Bean Validation 在入口声明；登录端点失败统一 `COMMON_LOGIN_FAILED`，不区分账号不存在与凭据错误；公网可达时登录端点加限流，登录成败留审计日志（政策见 mv-security-standards「认证」）；审计操作人从会话主体解析衔接审计基类。
+- 单管理员工具端：`admin_users` 表种子一个管理员账号（管理面账号独立表，与终端用户表零交集）——同一套认证链与种子机制（启动时从环境变量取 `*_ADMIN_USERNAME` 与 `*_ADMIN_PASSWORD_HASH`，BCrypt 哈希幂等 upsert，编码器 `matches` 做恒定时间比较；字面见骨架 `AdminInitializer`）；不建 `roles`/`permissions`/`role_permissions` 权限表与权限种子。会话模型服务端 session（登出即失效自然成立），不自建令牌认证；CSRF 按 cookie 会话形态显式决策并记录理由；公网可达时登录端点加限流，登录成败留审计日志（政策见 mv-security-standards「认证」）；登录端点限流按 java-guide「限流与失败锁定」`RateLimitFilter` 机制（认证类端点必配）。
+- 多用户本地密码账号认证：账号落用户表（唯一用户名、BCrypt 哈希、状态），只存哈希不存明文与可逆加密，经 `PasswordEncoder`（BCrypt）编码与比对；登录走 `AuthenticationManager` + `DaoAuthenticationProvider`（`UserDetailsService` 从用户表装载，禁用状态账号拒绝登录），会话模型服务端 session；注册与改密走用户自服务端点，改密先校验旧密码，改密后当前会话保持有效；密码强度最低限以 Bean Validation 在入口声明；登录端点失败统一 `COMMON_LOGIN_FAILED`，不区分账号不存在与凭据错误；登录端点限流按 java-guide「限流与失败锁定」`RateLimitFilter` 机制（认证类端点必配），登录成败留审计日志（政策见 mv-security-standards「认证」）；审计操作人从会话主体解析衔接审计基类。
 - SPA 会话与 CSRF 形态：会话资源端点固定——`POST /api/v1/sessions` 登录（方法名 `login`，载体 `LoginReq`）、`DELETE /api/v1/sessions/current` 登出、`GET /api/v1/sessions/current` 会话状态（前端路由守卫的查询端点）、`GET /api/v1/sessions/csrf` 预取 CSRF cookie（返回 204，处理器参数注入 `CsrfToken` 触发签发）；四端点由 `-common` 固定 `SessionsController` 提供，服务装配 `AuthenticationManager` 即得，不自行实现控制器；CSRF 用 `CookieCsrfTokenRepository.withHttpOnlyFalse()` 并显式配 `CsrfTokenRequestAttributeHandler`——SPA 从 cookie 读原值直作 `X-XSRF-TOKEN` 头，默认 Xor 处理器对 cookie 原值校验不过即 403；非浏览器调用面（服务账号 Basic、内部契约路径）豁免 CSRF 并保留 Basic 认证；会话 cookie 显式声明 `SameSite=Lax` 与 `HttpOnly`。
 - 多用户系统 OIDC 联邦认证（与本地密码账号通道按项目需求选配或并存，原则与完整形态四项见 java-guide「认证与会话」）：`spring-boot-starter-oauth2-client` 对接项目已确认的 IdP，登录走授权码流程（`oauth2Login()`；公共客户端框架自动 PKCE，机密客户端按 IdP 能力启用并记录）；ID Token 校验由框架完成，不自研解析；登出配 `OidcClientInitiatedLogoutSuccessHandler` 跳 IdP `end_session_endpoint` 并失效本地 session；令牌过期经 refresh 或重新授权，过期令牌按未认证处理；身份经 `OAuth2UserService` 把 claims 映射本地用户与角色，`AuditorAware` 从 OIDC 主体解析操作人衔接审计基类；会话模型服务端 session，过滤器链按端分段沿用本节既有条款。
 - 分化档下权限点是 RBAC 的唯一判定单元，授权判定只认权限点、不做用户与权限直接绑定：权限点码无 Java 枚举——码唯一真源是版本化种子，一个权限点 = 一个可授权操作语义（`user:manage`、`order:export` 一类），authority 值即权限码；判定集中在入口层——`@PreAuthorize("hasAuthority('user:manage')")` 以种子码字面串 exact-match 挂 Controller 方法、溯源落构建期机检（判定字面串必须存在于权限树种子码集，判据见 java-guide「角色与权限」），Service 层不重复鉴权、只做数据范围过滤（「只看自己的数据」属业务规则，不属 RBAC）；前端无权限不渲染入口仅为体验优化，权限真源在后端；鉴权失败映射：未认证 `COMMON_UNAUTHORIZED`、越权 `COMMON_FORBIDDEN`、会话过期 `COMMON_SESSION_EXPIRED`。
@@ -153,12 +152,3 @@ JPA 为团队持久层基线，新项目与新模块默认采用；通用数据�
 - 模型接线统一用 OpenAI 兼容 starter（`spring-ai-starter-model-openai`）指向网关或各家 OpenAI 兼容端点，不引入 provider 专属 starter 或 SDK（如 ollama、dashscope）；换模型只改配置（base-url、model、api-key），不改代码。
 - 连接信息（baseUrl、apiKey 等）按「配置绑定与多环境」经配置文件注入，不硬编码；模型与参数随配置切换，不写死在代码。
 - 模型响应按外部系统对待：结构校验不过按业务失败处理并记日志，不静默降级。
-
-## 框架扩展点与运行时集成
-
-- 修改拦截器、结果转换、重试器或自动配置时，检查当前依赖版本的实际执行链。确认结果转换影响的是最终类型绑定，而不只是响应对象的某个访问器。
-- 用最小运行时集成覆盖真实客户端、序列化、Spring 注册与配置绑定；保留正常响应、业务失败包络、连接失败和重试耗尽场景。不要 mock 掉待验证的框架扩展点。
-- 重试必须有明确上限、计数递增和终止路径；只有可安全重放的操作才重试。检查成功响应是否会误入重试，以及框架是否会重新执行请求前置钩子。
-- token 失效重试时，确认刷新后的凭据已写入实际重放请求；仅驱逐缓存不保证旧请求头被替换。多实例共享 token 时，结合服务端失效语义设计刷新锁、缓存与并发测试。
-- 配置含路径模式或特殊字符 Map 键时，通过真实 Spring 绑定检查最终键值；新增接口包后检查扫描注册、Bean 注入以及拦截器的作用范围。
-- 保持模块依赖无环，技术装配与核心逻辑耦合时经端口接口隔离；装配根负责接线，不将业务决策藏入技术拦截器。
