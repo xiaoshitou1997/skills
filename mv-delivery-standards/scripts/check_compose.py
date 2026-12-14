@@ -5,7 +5,7 @@
 判据与 compose-rules/healthcheck-probes/resources-logging 条款同源：每个 service 必配
 healthcheck（探针验证履职）、deploy.resources.limits（资源限额）、logging 轮转（max-size/max-file）、
 restart: unless-stopped；凭证不内嵌明文（env 引用 ${VAR}）；应用镜像 Tag 走公式；
-.env 凭据文件不入 Git（.gitignore 排除，C8）。
+.env 凭据文件不入 Git（.gitignore 排除，CO8）。
 
 结构化产物用结构化验证（PyYAML 解析，缺库如实报缺失 exit 2，不虚构成功）。
 用法：python3 check_compose.py <项目根或 compose 文件路径>
@@ -34,44 +34,44 @@ violations = []
 
 
 def check_service(name, svc, rel):
-    # C1 healthcheck 必配（探针验证服务履职，端口绑定 ≠ 履职）
+    # CO1 healthcheck 必配（探针验证服务履职，端口绑定 ≠ 履职）
     hc = svc.get('healthcheck')
     if not isinstance(hc, dict) or 'test' not in hc:
-        violations.append(('C1', rel, name, 'service %s 缺 healthcheck——探针验证服务履职与就绪' % name))
+        violations.append(('CO1', rel, name, 'service %s 缺 healthcheck——探针验证服务履职与就绪' % name))
     else:
         interval = str(hc.get('interval', ''))
         timeout = str(hc.get('timeout', ''))
         retries = hc.get('retries')
         m_int = re.match(r'^(\d+)s$', interval)
         if interval and m_int and not (5 <= int(m_int.group(1)) <= 10):
-            violations.append(('C2', rel, name, 'service %s healthcheck interval %s 超基线 5-10s——放宽须该服务行内注释写明原因' % (name, interval)))
+            violations.append(('CO2', rel, name, 'service %s healthcheck interval %s 超基线 5-10s——放宽须该服务行内注释写明原因' % (name, interval)))
         if timeout and re.match(r'^(\d+)s$', timeout) and int(timeout[:3] if timeout.isdigit() else re.match(r'^(\d+)s$', timeout).group(1)) > 5:
-            violations.append(('C2', rel, name, 'service %s healthcheck timeout %s 超基线 5s' % (name, timeout)))
+            violations.append(('CO2', rel, name, 'service %s healthcheck timeout %s 超基线 5s' % (name, timeout)))
         try:
             if retries is not None and int(str(retries)) < 10:
-                violations.append(('C2', rel, name, 'service %s healthcheck retries %s 低于基线 10 次' % (name, retries)))
+                violations.append(('CO2', rel, name, 'service %s healthcheck retries %s 低于基线 10 次' % (name, retries)))
         except (ValueError, TypeError):
             pass
 
-    # C3 资源限额必配（所有服务，不区分开发/生产）
+    # CO3 资源限额必配（所有服务，不区分开发/生产）
     limits = (svc.get('deploy') or {}).get('resources', {}).get('limits')
     if not isinstance(limits, dict) or 'cpus' not in limits or 'memory' not in limits:
-        violations.append(('C3', rel, name, 'service %s 缺 deploy.resources.limits（cpus/memory）——防止单服务耗尽宿主机' % name))
+        violations.append(('CO3', rel, name, 'service %s 缺 deploy.resources.limits（cpus/memory）——防止单服务耗尽宿主机' % name))
     elif isinstance(limits.get('memory'), str) and not re.match(r'^\d+[mg]$', limits['memory'], re.I):
-        violations.append(('C3', rel, name, 'service %s limits.memory %s 非数值形态（512m/1G）' % (name, limits['memory'])))
+        violations.append(('CO3', rel, name, 'service %s limits.memory %s 非数值形态（512m/1G）' % (name, limits['memory'])))
 
-    # C4 日志轮转必配（json-file 默认驱动无上限）
+    # CO4 日志轮转必配（json-file 默认驱动无上限）
     lg = svc.get('logging')
     opts = (lg or {}).get('options') or {}
     if not isinstance(lg, dict) or lg.get('driver') != 'json-file' \
             or 'max-size' not in opts or 'max-file' not in opts:
-        violations.append(('C4', rel, name, 'service %s 缺 logging 轮转（driver json-file + max-size + max-file）' % name))
+        violations.append(('CO4', rel, name, 'service %s 缺 logging 轮转（driver json-file + max-size + max-file）' % name))
 
-    # C5 restart 策略
+    # CO5 restart 策略
     if svc.get('restart') != 'unless-stopped':
-        violations.append(('C5', rel, name, "service %s restart 应为 unless-stopped（现 %s）" % (name, svc.get('restart'))))
+        violations.append(('CO5', rel, name, "service %s restart 应为 unless-stopped（现 %s）" % (name, svc.get('restart'))))
 
-    # C6 凭证不内嵌明文
+    # CO6 凭证不内嵌明文
     env = svc.get('environment')
     pairs = []
     if isinstance(env, dict):
@@ -80,13 +80,13 @@ def check_service(name, svc, rel):
         pairs = [tuple(str(e).split('=', 1)) for e in env if '=' in str(e)]
     for k, v in pairs:
         if SECRET_KEY.search(str(k)) and not (str(v).startswith('${') or str(v) == '' or '/run/secrets/' in str(v)):
-            violations.append(('C6', rel, name, 'service %s 环境变量 %s 疑似明文凭证——凭证走 env/secrets 引用不内嵌' % (name, k)))
+            violations.append(('CO6', rel, name, 'service %s 环境变量 %s 疑似明文凭证——凭证走 env/secrets 引用不内嵌' % (name, k)))
 
-    # C7 应用镜像 Tag 公式（中间件官方镜像豁免）
+    # CO7 应用镜像 Tag 公式（中间件官方镜像豁免）
     image = str(svc.get('image', ''))
     if image and ':' in image and not APP_TAG_FORMULA.search(image) \
             and not OFFICIAL_MIDDLEWARE.match(image.split('/')[-1]):
-        violations.append(('C7', rel, name,
+        violations.append(('CO7', rel, name,
                            'service %s 镜像 %s 不合应用 Tag 公式（<版本>-<sha12>-<时间戳>；官方中间件豁免）' % (name, image)))
 
 
@@ -103,7 +103,7 @@ def find_compose_files(path):
 
 
 def check_env_gitignore(path):
-    """C8 .env 凭据文件不入 Git：项目存在 .env 文件而根 .gitignore 无 .env 排除即拦
+    """CO8 .env 凭据文件不入 Git：项目存在 .env 文件而根 .gitignore 无 .env 排除即拦
     （credentials「注入机制」——凭据类文件不入 Git，.gitignore 排除 **/.env 与 secrets 目录）。"""
     env_files = []
     for dp, dns, fns in os.walk(path):
@@ -123,7 +123,7 @@ def check_env_gitignore(path):
             if re.fullmatch(r'(?:\*\*/)?\.env', s.rstrip('/')):
                 covered = True
     if not covered:
-        violations.append(('C8', '.gitignore', '-',
+        violations.append(('CO8', '.gitignore', '-',
                            '存在 .env 凭据文件（如 %s）而 .gitignore 无 .env 排除——凭据类文件不入 Git，.gitignore 排除 **/.env 与 secrets 目录'
                            % os.path.relpath(env_files[0], path)))
 

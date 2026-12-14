@@ -8,7 +8,7 @@
 
 | 模块 | 判据组 |
 |---|---|
-| `check_contracts.py` | A 条目与方向 / B Page 族边界 / C 字段形态 / D 契约件转换源 / E 词形 |
+| `check_contracts.py` | A 条目与方向 / B Page 族边界 / C 字段形态与转换源 / E 词形 |
 | `check_structure.py` | F 一级包闭集 / 载体包位分装 / 实体落位与 @Table / 实体浮点字段禁令 / 枚举后缀 / 消息包络 / 面控制器路径 / 入包资格 / 错误码构造两参 / 一资源一控制器 / Service 公有签名出参白名单 |
 | `check_annotations.py` | G 注入与配置绑定禁令 / Lombok 禁令 / 类型与事务通道 / 语句级近似（零注释/通配符 import/System.out/日志中文）/ LLM 门面止步 / CORS 通配与凭据并用 / 格式字段形态约束 / 校验注解 messageKey / 协作对象字段名复数脱节 |
 | `check_resources.py` | R Flyway 命名与索引公式 / 精确数值列类型 / 配置断言（含 actuator exposure 通配）/ 环境占位符与凭据字面 / 权限码溯源 / i18n 双语齐备 / 校验消息矩阵完备 / 校验容量一致性 / 错误码唯一性 |
@@ -43,7 +43,7 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | C1 | 码列表字段须命名 `permissionCodes`（禁裸复数 `permissions`） | 载体命名条款「标量集合字段名带元素类型语义」 |
 | C2 | 列表入参旧形态：`page`/`size` 字段（应 `pageNumber`/`pageSize`）、`sort` 字段（排序退役）；类名双态（存量 `List\*Req` 与终态 `Page\*Req`） | 「列表机制分层各归其位」条款（`PageReq` 基类、排序退役） |
 | C3 | `@Schema` 自述恒空的死字段 | 「同一功能一个接口」条款（载体字段集=出口真实提供的字段集） |
-| D1 | 契约件不互为数据源：公式后缀类的显式构造器、静态工厂（`of` 豁免）与 `@AllArgsConstructor` 生成构造器不得以公式后缀类型为源；链式转手（契约类型局部变量访问器作另一契约类构造实参即拦——调用点扫判） | 载体命名条款（契约件不互为数据源，各自从实体投影） |
+| C5 | 契约件不互为数据源：公式后缀类的显式构造器、静态工厂（`of` 豁免）与 `@AllArgsConstructor` 生成构造器不得以公式后缀类型为源；链式转手（契约类型局部变量访问器作另一契约类构造实参即拦——调用点扫判） | 载体命名条款（契约件不互为数据源，各自从实体投影） |
 | E1 | 载体全拼尾缀违例（`*Request`/`*Response`——现行词形 `*Req`/`*Resp`，给出改名建议；全拼无兼容态，结构判据均只认缩写） | 载体命名条款词形 |
 | E2 | 条目全拼尾缀违例（`*RequestItem`/`*ResponseItem`——现行词形 `*ReqItem`/`*RespItem`） | 载体命名条款词形 |
 | E3 | 旧容器名残留（`class Paging`/`class Paged`——现行固定件 `PageReq`/`PageResp`） | 列表条款（列表机制分层各归其位） |
@@ -57,25 +57,25 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | R4 | `@PreAuthorize` 判定字面串必须存在于权限树种子码集；种子冒号链一致（父 code=子 code 去尾段——树是码的投影） | 资源扫描单测（权限码溯源） |
 | R7 | i18n 键四段格式与末段词表（属性词族封闭+校验约束词两源机械可导） | 资源扫描单测（键末段属性词表） |
 | D1 | 禁引库（fastjson/gson/hutool/liquibase/spring-cloud 全族/spring-ai-alibaba/ollama/dashscope/jedis；spring-cloud-aws 例外） | 「构建期机检」依赖闸；spring-guide「LLM 集成」「缓存与 Redis」 |
-| R9 | 环境占位符与凭据字面（`${ENV}` 占位符定义环境变量即拦——宽松绑定唯一通道；`admin.*` 凭据键不进配置文件；凭据叶键真实凭据形态值即版本化泄漏） | spring-guide「配置绑定与多环境」占位符禁令；java-guide「权限点与初始管理员」env 注入；credentials 分级表 |
-| R11 | 校验消息矩阵完备：message 插值键引用必须每语言资源齐备且合四段格式 | java-guide「入口校验」校验消息矩阵完备句 |
-| R13 | 校验容量一致性（载体 @Size ≤ 实体 @Column length ≤ 迁移 VARCHAR） | java-guide「入口校验」容量一致性句 |
+| R9 | 环境占位符与凭据字面（`${ENV}` 占位符定义环境变量即拦——宽松绑定唯一通道；`admin.*` 凭据键不进配置文件；凭据叶键真实凭据形态值即版本化泄漏） | spring-guide「配置绑定与多环境」占位符禁令；java-guide「认证与会话」env 注入；credentials 分级表 |
+| R11 | 校验消息矩阵完备：message 插值键引用必须每语言资源齐备且合四段格式 | java-guide「API 与错误」校验消息矩阵完备句 |
+| R13 | 校验容量一致性（载体 @Size ≤ 实体 @Column length ≤ 迁移 VARCHAR） | java-guide「API 与错误」容量一致性句 |
 | R12 | 精确数值列类型（迁移 SQL DOUBLE/FLOAT/REAL/MONEY 列类型即拦） | java-guide「数据库与事务」精确小数条款 |
 | SK1 | `-common` 固定件类清单按骨架字面全集封闭（缺失与多出即违例） | 资源扫描单测（骨架符合度） |
-| FE1-FE7 | 前端七判据（TS any/危险 HTML/硬编码文案/直连数据获取/双语齐备/浏览器存储凭据/环境变量引用） | frontend-guide「构建期机检」 |
+| FE1-FE8 | 前端八判据（TS any/危险 HTML/硬编码文案/直连数据获取/双语齐备/浏览器存储凭据/环境变量引用/概览域写操作禁令） | frontend-guide「构建期机检」（概览写操作判据=行动价值准入） |
 | F10 | 一资源一控制器（同类级 @RequestMapping 路径多类即拦；单复数近名对即拦） | 「构建期机检」分层与命名组（同一功能一个接口条款） |
 | F11 | Service 公有出参白名单（controller 与 -common 之外主代码 public 方法：载体/固定结构/标量与 Optional/Void 四族，实体禁出） | java-guide「Service 公有签名」条款 |
 | F12 | 实体字段禁原生浮点类型（double/float/Double/Float） | java-guide「数据库与事务」精确小数条款 |
 | G29 | ChatClient/ChatModel 在 integration 包外出现即拦 | spring-guide「LLM 集成」（消费止步 LlmClient 门面） |
 | G30 | CORS 通配来源与 allowCredentials(true) 同文件并存即拦 | spring-guide「认证配置」（不放开 * 与凭据并用） |
-| G31 | request 包格式词字段（phone/mobile/email/url）必带 @Pattern——选填不豁免 | java-guide「入口校验」格式字段全形态；frontend-guide「表单与校验」双端同校验 |
-| G32 | request 包凡约束注解（两源机械可导）无 message="{...}" 键插值即拦（自定义约束声明默认键承任） | java-guide「入口校验」（message="{...}" 标准插值键） |
+| G31 | request 包格式词字段（phone/mobile/email/url）必带 @Pattern——选填不豁免 | java-guide「API 与错误」格式字段全形态；frontend-guide「表单与校验」双端同校验 |
+| G32 | request 包凡约束注解（两源机械可导）无 message="{...}" 键插值即拦（自定义约束声明默认键承任） | java-guide「API 与错误」（message="{...}" 标准插值键） |
 | G34 | 协作对象字段名重合校验：私有 final 引用字段名必须=类型小驼峰，特化例外须 @Qualifier 对应——通用形态判据非枚举（零共享词形态同拦） | 「协作对象变量」条款（可机械核对+@Qualifier 对应，本体落脚本） |
 | G35 | 导出第二份实现禁令：业务模块直用 POI Workbook（XSSF/SXSSF/HSSF/WorkbookFactory）或手写 text/csv 媒体类型即拦——导出走 -common CsvExporter 机制件，Excel 分化在机制内扩展，-common 路径豁免 | java-guide「导出」统一机制件条款（本体落脚本） |
 | G36 | 主代码 mock 词形禁令：src/main 出现 mock 词形（类名/字段名/方法名/字符串，case-insensitive，按文件单次）即拦——替身只存在于网络边界外（第三方桩服务）与测试代码，src/test 豁免 | backend-testing「外部依赖替身」mock 纪律条款（本体落脚本） |
 | R10 | actuator exposure include 通配放开即拦 | spring-guide「健康探测」（最小化放开） |
-| C8 | 存在 .env 文件而 .gitignore 无 .env 排除 | credentials「注入机制」（凭据类文件不入 Git） |
-| C1-C7 | compose 编排七判据（healthcheck/探针基线/资源限额/日志轮转/restart/凭证明文/Tag 公式） | mv-delivery-standards 资源限额与日志轮转等条款 |
+| CO8 | 存在 .env 文件而 .gitignore 无 .env 排除 | credentials「注入机制」（凭据类文件不入 Git） |
+| CO1-CO8 | compose 编排八判据（healthcheck/探针基线/资源限额/日志轮转/restart/凭证明文/Tag 公式/.env 凭据文件不入 Git） | mv-delivery-standards 资源限额与日志轮转等条款 |
 | K1-K5 | k8s manifest 五判据（双探针/limits+requests/Never 域/凭证 secretKeyRef/Tag 公式） | mv-delivery-standards k8s-mapping |
 
 F/G/R/D/SK/FE 各组其余判据的逐条说明见各模块源码头部 docstring。

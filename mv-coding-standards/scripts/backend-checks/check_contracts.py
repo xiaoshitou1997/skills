@@ -169,22 +169,22 @@ def check_carriers(root, domain, violations):
             suggested = name.replace('RequestItem', 'ReqItem').replace('ResponseItem', 'RespItem')
             violations.append(('E2', rel, 1, '%s 全拼条目尾缀违例——现行词形 %s' % (name, suggested)))
 
-        # D1 契约件不互为数据源：公式后缀类的构造器/静态工厂不得以公式后缀类型为源
+        # C5 契约件不互为数据源：公式后缀类的构造器/静态工厂不得以公式后缀类型为源
         if is_formula(name):
             for m4 in CTOR_RE.finditer(content):
                 if m4.group(1) == name and is_formula(m4.group(2)):
-                    violations.append(('D1', rel, line_of(content, m4.start()),
+                    violations.append(('C5', rel, line_of(content, m4.start()),
                                        '%s 构造器以契约件 %s 为源——载体转换的源是领域实体'
                                        % (name, m4.group(2))))
             if '@AllArgsConstructor' in content:
                 for ftype, fname, fpos in fields:
                     if is_formula(ftype.split('<')[0].strip()):
-                        violations.append(('D1', rel, line_of(content, fpos),
+                        violations.append(('C5', rel, line_of(content, fpos),
                                            '%s 带 @AllArgsConstructor 且字段 %s 为契约件 %s——'
                                            'Lombok 生成构造器以契约件为源' % (name, fname, ftype)))
             for m5 in FACTORY_RE.finditer(content):
                 if is_formula(m5.group(1)) and is_formula(m5.group(3)) and m5.group(2) != 'of':
-                    violations.append(('D1', rel, line_of(content, m5.start()),
+                    violations.append(('C5', rel, line_of(content, m5.start()),
                                        '%s 静态工厂 %s 以契约件 %s 为源——载体转换的源是领域实体'
                                        % (m5.group(2), m5.group(1), m5.group(3))))
 
@@ -332,9 +332,9 @@ def java_main_tree(root):
 
 
 def check_chained_projection(root, violations):
-    """D1 链式投影禁令：契约后缀类型局部变量的访问器作另一契约类构造实参即拦——
+    """C5 链式投影禁令：契约后缀类型局部变量的访问器作另一契约类构造实参即拦——
     载体转换直源实体，途中不以另一载体（列表条目/行投影）转手字段
-    （「契约件不互为数据源」链式转手点名句；调用点扫判——声明侧 D1 的补位；
+    （「契约件不互为数据源」链式转手点名句；调用点扫判——声明侧 C5 的补位；
     var 类型推断形态文本不可判，声明局限如实）。"""
     decl_re = re.compile(r'\b' + CONTRACT_TYPE + r'\s+(\w+)\s*=')
     ctor_re = re.compile(r'\bnew\s+(' + CONTRACT_TYPE + r')\s*\(')
@@ -348,7 +348,7 @@ def check_chained_projection(root, violations):
                 continue
             for var in sorted(decls):
                 if re.search(r'\b' + re.escape(var) + r'\.\w+\s*\(', args):
-                    violations.append(('D1', rel, line_of(content, m.start()),
+                    violations.append(('C5', rel, line_of(content, m.start()),
                                        '链式投影 %s：构造字段经载体变量 %s 转手——契约件直源实体（链式转手禁令）'
                                        % (m.group(1), var)))
                     break

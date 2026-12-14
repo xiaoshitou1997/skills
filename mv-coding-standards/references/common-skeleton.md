@@ -1699,7 +1699,7 @@ public class AdminInitializer implements ApplicationRunner {
 
 ### RBAC 分化档（权限矩阵）
 
-分化档是条件件：默认不实现，用户需求明示要求权限分化时才落（升档触发判据见 java-guide「角色与权限」——双端单体必须实现的管理面准入见「权限点与初始管理员」），本节是需求触发时的形态标准答案。权限点树种子化后无 Java 枚举定义（码唯一真源是 V2 种子，判定以字面串 exact-match 引用）；节点类型枚举实现 Localizable：
+分化档是条件件：默认不实现，用户需求明示要求权限分化时才落（升档触发判据见 java-guide「角色与权限」——双端单体必须实现的管理面准入同见「角色与权限」），本节是需求触发时的形态标准答案。权限点树种子化后无 Java 枚举定义（码唯一真源是 V2 种子，判定以字面串 exact-match 引用）；节点类型枚举实现 Localizable：
 
 ```java
 public enum PermissionNodeTypeEnum implements Localizable {
@@ -1818,7 +1818,7 @@ public class PermissionResolver {
 }
 ```
 
-分化档管理账号装配改走 Resolver（`adminUser.getRole()` 为 RBAC 角色关联名——角色挂管理账号表 `AdminUserEntity`，升档时随「RBAC 分化档」建角色关联；管理面准入字面见「权限点与初始管理员」）：
+分化档管理账号装配改走 Resolver（`adminUser.getRole()` 为 RBAC 角色关联名——角色挂管理账号表 `AdminUserEntity`，升档时随「RBAC 分化档」建角色关联；管理面准入字面见「角色与权限」）：
 
 ```java
 return User.withUsername(user.getUsername())
