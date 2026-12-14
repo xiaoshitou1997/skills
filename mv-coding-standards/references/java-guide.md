@@ -195,6 +195,13 @@ shop-common/
 - 生命周期基线数值（项目可上调不下调）：TTL 5 分钟；同一验证码尝试上限 5 次、耗尽即焚毁（再验须重发）；验证成功即焚毁（单用途）；同目标同用途重发间隔 60 秒，同目标日发送上限阈值随项目定。
 - 归属按目标标识建模，不挂 user_id：`otp_codes` 表列固定——`target`（手机号/邮箱，归一化存储）+ `purpose`（用途词）+ `code_hash` + `attempt_count` + `expires_at`；注册、找回密码发生在无用户的时刻，user_id 归属建不了码，已登录场景的主体由业务侧验证成功后从会话关联。表是机制表，不继承审计基类（发码场景无会话主体，操作人列恒空）；Spring 承载字面见 common-skeleton「otp/」。验证码机制件泛化承载一次性凭据族：`purpose` 按用途扩展（找回密码=长熵重置 token，见「认证与会话」找回密码条款），哈希选型按熵定哈希判据参数化——低熵值 BCrypt 慢哈希、高熵值 SHA-256 快哈希，熵是机制内部参数不另立第二套生命周期机制。
 
+## 限流与失败锁定
+
+- 端点级限流走 `-common` 固定机制件（`RateLimitFilter`，骨架字面见 common-skeleton「ratelimit/」）：内存固定窗口计数不落库——限流是滥用防御不是审计，重启清零是形态不是缺陷；第二份实现即设计错误。分布式限流属微服务域，不在本规范范围。
+- 适用范围机械划定：认证类端点（登录、OTP 发码、找回密码提交）与开放 API 全端点必配，普通业务端点是分化条件件（滥用面真实时启用）——规则按端点前缀配置（env 可上调），未配置规则的端点不进限流域。OTP 重发间隔（60 秒基线）是机制内业务节奏限流，与端点级防滥用限流并存不互替。
+- 键双形态参数化：请求可识别主体（已认证用户/开放 API 客户端凭据）按主体计数，不可识别（未认证请求）按 IP 计数；反代部署配 `server.forward-headers-strategy=FRAMEWORK` 使 `getRemoteAddr` 承载真实客户端 IP。
+- 超限与失败锁定两层响应：窗口超限（Filter 层，与账号无关）返回 429 `COMMON_TOO_MANY_REQUESTS`（100010）+ `Retry-After` 头（窗口剩余秒）；登录失败锁定在登录端点入口检查（主体名在请求体内，Filter 层不可得）——连续失败达阈值锁定固定窗口，锁定拒与登录失败同返回 `COMMON_LOGIN_FAILED`（防账号枚举同态，不泄露账号存在性），认证成功清零，不分立第二套 lockout 机制——security-review 失败锁定/限流检查项即本机制。
+
 ## 文件上传与文件记录
 
 - 上传走 `-common` 文件机制件：`file_record` 表（`original_name` 原名、`storage_name` 存储名、`content_type`、`size_bytes`、`storage_channel` 落盘通道）+ 存储门面 `FileStorage`（`store`/`open`/`stream`/`delete`，骨架字面见 common-skeleton「file/」）——业务只持 file id 引用，不感知物理存储；第二份文件落盘实现即设计错误。`storage_name` 由机制生成（UUID 或内容哈希，不用原名落盘——路径穿越与覆盖风险隔离）；上传端点校验**文件头 magic bytes + 按用途声明的 content-type 白名单**（判据是攻击者改不了的文件内容签名，扩展名与 multipart content-type 头均可伪造、仅作展示），病毒扫描按业务敏感性分化；`size_bytes` 与入口上限校验，上限走系统设置（平台设置条款——上传大小上限双层形态）。
@@ -238,6 +245,9 @@ shop-common/
 - 流式为默认形态：机制件按页回调取数、逐行写、写一行丢一行，业务侧禁全量 `List` 聚合后再交出（全量聚合是大数据量内存事故面）；导出权限点单独成点（「角色与权限」导出单独成点判据）、内容按目标 locale 后端渲染（spring-guide「国际化」生成方判据）、脱敏与租户隔离照常适用。
 - 异步导出是分化条件件：超行数或时长上限（阈值随项目定）改异步导出任务——任务态持久化、产物文件化、完成经任务列表领取下载（任务判据见「异步任务与后台作业」）。
 
+- 批量导入（Excel/CSV）防御三件：入口上限（文件大小与行列数上限，超限拒解析）、类型安全解析（按列声明类型解析单元格，不执行单元格公式——公式注入面与导出同源）、行级错误回报（逐行校验错误收集返回，带行号与原因——不整包失败也不静默跳过，修正后重传）。导入是业务语义（每张表校验规则不同），不设统一导入机制件。
+- 导入模板复用导出机制件生成（`CsvExporter` 按列模型写出模板，列头即列声明）——模板与导入解析共用同一列模型单一真源。
+
 ## 外部调用与外部数据
 
 - 第三方平台联调先采用用户提供的测试环境信息，再查项目集成文档和已有测试配置，确认测试端点、应用身份、签名凭据配置方式及回调地址；缺项向用户询问，不在对话中索取密钥。凭据从项目密钥管理或未跟踪配置注入，不输出到日志；测试环境或凭据不可用时记录未验证的接口和阻塞项，不将单测冒充真实验签通过。
@@ -262,6 +272,7 @@ shop-common/
 - 结构演进走 expand–contract，应用对上一版 schema 兼容：新增列先可空/带默认，回填或双写后切读，旧列延迟删除；回填按主键游标分批限速，收紧 `NOT NULL`/`UNIQUE` 前先回填查重。
 - 事务置于 Service 真实业务边界：不在长事务中执行远程 HTTP 或慢操作；分布式事务优先讨论 Outbox 等替代方案并与团队确认。事务代理、传播与自调用语义按所用框架理解（Spring 见 spring-guide.md）。
 - 避免日志打印账户机密、令牌或用户私密资料；敏感字段标记/脱敏。
+- 删除默认物理删（`DELETE` 即删行）；软删除是分化条件件——监管或审计要求数据保留才启用，启用形态固定：`deleted_at TIMESTAMPTZ` 列承载删除时刻（禁 `is_deleted` 布尔——删除时刻不可判、不可排序），唯一约束改部分索引（`CREATE UNIQUE INDEX ... WHERE deleted_at IS NULL`，软删行不占唯一命名空间、同名可重建），实体查询默认过滤（Hibernate `@SQLRestriction("deleted_at IS NULL")`，含软删行场景显式原生查询）。归档是另一分化条件件（历史数据迁档表），不与软删除混用。
 - 业务表统一审计字段 `created_at`、`updated_at`、`created_by`、`updated_by` 并实现自动填充；`created_by`/`updated_by` 存本地用户 id（`AuditorAware` 从认证主体解析本地用户），不存 username 或 OIDC subject——id 稳定，不随改名或换 IdP 漂移；删除即物理删除（`DELETE`），不设逻辑删除列，需要回收站语义由业务状态承载（状态机值如 `ARCHIVED`）；时间按语义选型：绝对时刻用 `Instant` / `OffsetDateTime`（PostgreSQL `timestamptz`），业务日期用 `LocalDate`（`date`），不带时区的业务本地时间才用 `LocalDateTime`（`timestamp without time zone`）并明确所属业务时区；`timestamptz` 不保留原始时区标识，业务需要重现用户原始时区（如按用户本地时区展示）时另存 zone ID 列。不混用 `Date`。实体类名 `${Entity}Entity` 落 `entity/`（`UserEntity`），与 Controller/Service/Repository 角色后缀同族；表名取业务实体词的 snake_case 复数形态（`users`、`order_items`），与 URL 资源词同形态——此为内部一致性选型，JPA 隐式命名策略默认单数，故表名显式 `@Table(name = ...)` 声明；数据库对象名（表、列）一律 snake_case，Java camelCase 字段经 `@Column` 或等价注解显式映射，禁止依赖隐式命名策略。
 - 同一组审计字段只在公共基类声明一次：多个类重复声明同一审计字段时抽取公共基类，业务类继承取得，不在各类重复声明；JPA 承载写法见 spring-guide「JPA 数据访问」。
 - 存量项目已有既定主键方案（如雪花 ID）时沿用且不混用其他方案；新项目按前条默认代理主键 `BIGINT` 自增（`IDENTITY`）。

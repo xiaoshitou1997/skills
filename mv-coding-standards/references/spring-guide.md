@@ -115,6 +115,7 @@ public Result<CreateOrderResp> create(@Valid @RequestBody CreateOrderReq createO
 - 业务自定义配置用 `@ConfigurationProperties` 类型化绑定并按业务域拆分，不合并为单一巨量配置类，载体落业务模块 `config/`（`-common` 是无业务语义横切骨架，属性载体不进 `-common`）；key 用 kebab-case（如 `app.cache.expire-minutes`）。属性载体只自定义 Spring 生态无官方实现的设施——Spring Boot/官方 starter 已带属性绑定的（mail 的 `spring.mail.*`、LLM 经 spring-ai-starter 的 `spring.ai.openai.*`）直接用官方前缀，不自建同名载体、不复制官方字段；自定义判据生态空白成立时载体名随设施词：业务设施词随项目取词（`SmsProperties`/`app.sms` 按需设立），协议锚定的设施按官方装配定属性空间——对象存储统一 S3 协议，客户端走 spring-cloud-aws starter：`S3Client` bean 与 `spring.cloud.aws.s3.*` 属性由 starter 官方装配绑定，官方绑定存在、生态空白不成立，不自建属性载体；供应商与端点差异（MinIO/RustFS/公有云 S3 兼容端点）全部走配置吸收，不按供应商分载体、不设第二套属性类。
 - 环境变量覆盖默认经宽松绑定生效：环境变量名由 key 机械可导——点与连字符都转下划线、整体转大写（`app.mail.host` → `APP_MAIL_HOST`、`spring.ai.openai.api-key` → `SPRING_AI_OPENAI_API_KEY`、`cache-expire-minutes` → `CACHE_EXPIRE_MINUTES`）；配置文件只写默认值原语（`host: 127.0.0.1`），部署覆盖直接注入对应环境变量，不预写 `${ENV:default}` 占位符定义环境变量——自造前缀的占位符（`CUSTOM_REDIS_HOST` 映射不到 `spring.data.redis.host`）是与宽松绑定并存的第二套命名，不设立；环境变量不用与文件拼写一致的小写变体。
 - 禁止 `@Value` 注入配置；代码（字段初始化、构造器默认参）不定义配置默认值。
+- 优雅停机基线：`server.shutdown=graceful`——in-flight 请求处理完成后才退出，强杀即截断响应；shutdown 每阶段超时默认 30 秒，交付侧停机宽限期（k8s `terminationGracePeriodSeconds`、compose `stop_grace_period`）须大于该窗口。
 
 ## 系统设置与用户偏好
 

@@ -5,6 +5,7 @@
 ## 单元测试
 
 - 测试框架用项目既有栈（基线 JUnit 5 + Mockito + AssertJ 断言），不为统一而更换。
+- 测试数据构造集中工厂化：夹具经构造方法/工厂统一创建（落 test 源集 `fixtures`/`support` 包），禁各测试内联 `new` 实体逐字段赋值散落——实体加字段改一处夹具而不是逐测试改；夹具默认值=合法完整形态，边界与异常由测试显式覆写；随机数据固定种子，失败可复现。
 - 一个测试类对应一个被测单元，命名 `<被测单元>Test`；测试方法名表达场景与预期（`createUser_duplicateEmail_throwsException` 一类），或用 `@DisplayName` 中文描述场景。
 - 断言用 AssertJ 链式断言，异常路径用 `assertThatThrownBy` 断言异常类型与业务语义，不用 JUnit4 时代断言风格。
 - 参数化场景（同一逻辑多组输入）用 `@ParameterizedTest`，不在一个测试方法里循环多组断言。

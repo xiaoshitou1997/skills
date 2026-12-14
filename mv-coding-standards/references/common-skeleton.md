@@ -316,11 +316,14 @@ public class SessionsController {
     private static final Logger log = LoggerFactory.getLogger(SessionsController.class);
 
     private final AuthenticationManager authenticationManager;
+    private final RateLimitFilter rateLimitFilter;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     public SessionsController(
-        @Qualifier("userAuthenticationManager") AuthenticationManager authenticationManager) {
+        @Qualifier("userAuthenticationManager") AuthenticationManager authenticationManager,
+        RateLimitFilter rateLimitFilter) {
         this.authenticationManager = authenticationManager;
+        this.rateLimitFilter = rateLimitFilter;
     }
 
     @GetMapping("/csrf")
@@ -332,6 +335,10 @@ public class SessionsController {
     @PostMapping
     public Result<Void> login(@Valid @RequestBody LoginReq loginReq,
         HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+        if (rateLimitFilter.isLocked(loginReq.getUsername())) {   // 失败锁定拒与登录失败同态（防账号枚举）
+            log.info("login locked: {}", loginReq.getUsername());
+            throw new ServiceException(CommonErrorCodeEnum.COMMON_LOGIN_FAILED);
+        }
         try {
             Authentication authentication = authenticationManager.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(loginReq.getUsername(),
@@ -341,9 +348,11 @@ public class SessionsController {
             SecurityContextHolder.setContext(context);
             securityContextRepository.saveContext(context, httpRequest, httpResponse);
             log.info("login success: {}", loginReq.getUsername());
+            rateLimitFilter.recordSuccess(loginReq.getUsername());
             return Result.success();
         } catch (AuthenticationException e) {
             log.info("login failed: {}", loginReq.getUsername());
+            rateLimitFilter.recordFailure(loginReq.getUsername());
             throw new ServiceException(CommonErrorCodeEnum.COMMON_LOGIN_FAILED);
         }
     }
@@ -926,6 +935,123 @@ public class IdempotencyFilter extends OncePerRequestFilter {
 ```
 
 注册进用户面链（`.requestMatchers("/actuator/health/**").permitAll()` 之后、`.anyRequest()` 之前加 `addFilterAfter`，或经 `FilterRegistrationBean` 全局注册排除管理面链——管理面写操作同判据共享本机制，两链注册时分别生效）。
+
+## ratelimit/
+
+包 `shop.common.ratelimit`，端点级限流唯一机制件：内存固定窗口计数不落库——限流是滥用防御不是审计，重启清零是形态不是缺陷；认证类端点（登录、OTP 发码、找回密码提交）与开放 API 全端点必配，未配置规则的端点不进限流域；登录失败锁定并入本机制，锁定拒与登录失败同返回 `COMMON_LOGIN_FAILED`（判据见 java-guide「限流与失败锁定」）：
+
+```java
+/** 端点级限流规则：阈值按端点独立配置（env 可上调）。 */
+public record RateLimitRule(String pathPrefix, int limit, Duration window) {
+}
+```
+
+```java
+@ConfigurationProperties("app.rate-limit")
+public class RateLimitProperties {
+
+    /** 认证类端点与开放 API 预置基线；项目按端点追加。 */
+    private List<RateLimitRule> rules = List.of(
+        new RateLimitRule("/api/v1/sessions", 10, Duration.ofMinutes(1)),
+        new RateLimitRule("/api/v1/otp/", 10, Duration.ofMinutes(1)),
+        new RateLimitRule("/api/v1/external/", 100, Duration.ofMinutes(1)));
+
+    public List<RateLimitRule> getRules() {
+        return rules;
+    }
+
+    public void setRules(List<RateLimitRule> rules) {
+        this.rules = rules;
+    }
+
+    /** 规则按路径前缀匹配取首个命中；无命中返回 null。 */
+    public RateLimitRule match(String requestUri) {
+        return rules.stream()
+            .filter(rule -> requestUri.startsWith(rule.pathPrefix()))
+            .findFirst()
+            .orElse(null);
+    }
+}
+```
+
+```java
+@Component
+@Order(Ordered.HIGHEST_PRECEDENCE)   // 早于安全过滤链——防爆破发生在认证时刻之前
+public class RateLimitFilter extends OncePerRequestFilter {
+
+    private static final int FAILURE_LOCK_THRESHOLD = 5;   // 连续失败锁定阈值，基线可上调
+    private static final Duration FAILURE_LOCK_WINDOW = Duration.ofMinutes(15);
+
+    private final RateLimitProperties properties;
+    /** 键 → [窗口起点 millis, 计数]；限流是滥用防御不是审计，重启清零是形态不是缺陷。 */
+    private final ConcurrentHashMap<String, long[]> windows = new ConcurrentHashMap<>();
+
+    public RateLimitFilter(RateLimitProperties properties) {
+        this.properties = properties;
+    }
+
+    /** 登录失败锁定并入本机制：按主体计数的另一阈值形态，认证成功清零——不分立第二套 lockout。 */
+    public boolean isLocked(String principal) {
+        long[] slot = windows.get("f:" + principal);
+        if (slot == null) {
+            return false;
+        }
+        if (System.currentTimeMillis() - slot[0] >= FAILURE_LOCK_WINDOW.toMillis()) {
+            windows.remove("f:" + principal);   // 锁定窗口过期自动解除
+            return false;
+        }
+        return slot[1] > FAILURE_LOCK_THRESHOLD;
+    }
+
+    public void recordFailure(String principal) {
+        long now = System.currentTimeMillis();
+        long[] slot = windows.computeIfAbsent("f:" + principal, k -> new long[]{now, 0});
+        if (now - slot[0] >= FAILURE_LOCK_WINDOW.toMillis()) {   // 窗口过期重置
+            slot[0] = now;
+            slot[1] = 0;
+        }
+        slot[1]++;
+    }
+
+    public void recordSuccess(String principal) {
+        windows.remove("f:" + principal);
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+        FilterChain chain) throws ServletException, IOException {
+        RateLimitRule rule = properties.match(request.getRequestURI());
+        if (rule == null) {   // 未配置规则的端点不进限流域
+            chain.doFilter(request, response);
+            return;
+        }
+        String key = "r:" + rule.pathPrefix() + ":" + currentKey(request);
+        long now = System.currentTimeMillis();
+        long[] slot = windows.computeIfAbsent(key, k -> new long[]{now, 0});
+        if (now - slot[0] >= rule.window().toMillis()) {   // 窗口过期重置（固定窗口）
+            slot[0] = now;
+            slot[1] = 0;
+        }
+        slot[1]++;
+        if (slot[1] > rule.limit()) {
+            long retryAfterSeconds = Math.max(1, (slot[0] + rule.window().toMillis() - now) / 1000);
+            response.setHeader("Retry-After", String.valueOf(retryAfterSeconds));
+            response.sendError(HttpServletResponse.SC_TOO_MANY_REQUESTS, "rate limit exceeded");
+            return;
+        }
+        chain.doFilter(request, response);
+    }
+
+    /** 可识别主体按主体计，不可识别按 IP 计；反代部署配 server.forward-headers-strategy=FRAMEWORK 使 getRemoteAddr 为真实客户端 IP。 */
+    private String currentKey(HttpServletRequest request) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
+            return "p:" + auth.getName();
+        }
+        return "ip:" + request.getRemoteAddr();
+    }
+}
+```
 
 ## file/
 
@@ -1618,16 +1744,23 @@ public class AdminSessionsController {
     private static final Logger log = LoggerFactory.getLogger(AdminSessionsController.class);
 
     private final AuthenticationManager authenticationManager;
+    private final RateLimitFilter rateLimitFilter;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     public AdminSessionsController(
-        @Qualifier("adminAuthenticationManager") AuthenticationManager authenticationManager) {
+        @Qualifier("adminAuthenticationManager") AuthenticationManager authenticationManager,
+        RateLimitFilter rateLimitFilter) {
         this.authenticationManager = authenticationManager;
+        this.rateLimitFilter = rateLimitFilter;
     }
 
     @PostMapping
     public Result<Void> login(@Valid @RequestBody LoginReq loginReq,
         HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+        if (rateLimitFilter.isLocked(loginReq.getUsername())) {
+            log.info("admin login locked: {}", loginReq.getUsername());
+            throw new ServiceException(CommonErrorCodeEnum.COMMON_LOGIN_FAILED);
+        }
         try {
             Authentication authentication = authenticationManager.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(loginReq.getUsername(),
@@ -1637,9 +1770,11 @@ public class AdminSessionsController {
             SecurityContextHolder.setContext(context);
             securityContextRepository.saveContext(context, httpRequest, httpResponse);
             log.info("admin login success: {}", loginReq.getUsername());
+            rateLimitFilter.recordSuccess(loginReq.getUsername());
             return Result.success();
         } catch (AuthenticationException e) {
             log.info("admin login failed: {}", loginReq.getUsername());
+            rateLimitFilter.recordFailure(loginReq.getUsername());
             throw new ServiceException(CommonErrorCodeEnum.COMMON_LOGIN_FAILED);
         }
     }
