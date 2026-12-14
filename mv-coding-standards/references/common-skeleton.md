@@ -1146,8 +1146,8 @@ public class UserEntity extends BaseEntity {
     @Column(nullable = false, length = 32)
     private UserStatusEnum status;
 
-    @Column(nullable = false, length = 32)
-    private String role;
+    @Column(nullable = false)
+    private boolean staff;        // 管理面准入标记（能否进管理面）——非 RBAC 角色；RBAC 升档时另建角色关联（见「RBAC 分化档」）
 
     @Version
     @Column(nullable = false)
@@ -1335,7 +1335,7 @@ public class UserService {
 
 ### 权限点与初始管理员
 
-权限点码无 Java 枚举定义——码唯一真源是版本化种子（V2 迁移，见「Flyway V2」），判定以字面串 exact-match 引用（`@PreAuthorize("hasAuthority('server:list:update')")`），权限码溯源落构建期机检（判定字面串必须存在于种子码集）。起步档固定角色装配如下；分化档全件见样板区「RBAC 分化档」：
+权限点码无 Java 枚举定义——码唯一真源是版本化种子（V2 迁移，见「Flyway V2」），判定以字面串 exact-match 引用（`@PreAuthorize("hasAuthority('server:list:update')")`），权限码溯源落构建期机检（判定字面串必须存在于种子码集）。管理面准入装配如下（staff 准入标记，非 RBAC）；RBAC 全件见样板区「RBAC 分化档」：
 
 ```java
 @Service
@@ -1356,13 +1356,13 @@ public class UserAccountUserDetailsService implements UserDetailsService {
         }
         return User.withUsername(user.getUsername())
             .password(user.getPasswordHash())
-            .authorities(user.getRole().startsWith("ROLE_") ? user.getRole() : "ROLE_" + user.getRole())
+            .roles(user.isStaff() ? "ADMIN" : "USER")   // 会话身份由准入标记授予；管理面入口防护 hasRole('ADMIN')
             .build();
     }
 }
 ```
 
-起步档固定角色（如上 `role` 字段，双端单体必须实现）；分化档默认不实现，用户需求明示权限分化才升（样板区「RBAC 分化档」为触发时形态标准答案）：`permissions` 权限树 + `roles` 表 + `role_permissions` 授予关联，装载经 `PermissionResolver` 展开角色全部权限码装配 authorities，判定以种子码字面串 exact-match。
+管理面准入（如上 `staff` 标记，双端单体必须实现，非 RBAC——准入标记不是权限集合，RBAC 只服务管理端且完全看用户要求）；RBAC 默认不实现，用户需求明示权限分化才升（样板区「RBAC 分化档」为触发时形态标准答案）：`permissions` 权限树 + `roles` 表 + `role_permissions` 授予关联，装载经 `PermissionResolver` 展开角色全部权限码装配 authorities，判定以种子码字面串 exact-match。
 
 ```java
 @Data
@@ -1404,7 +1404,7 @@ public class AdminInitializer implements ApplicationRunner {
         }
         UserEntity user = existing.orElseGet(() -> {
             UserEntity created = new UserEntity();
-            created.setRole("ROLE_ADMIN");
+            created.setStaff(true);
             return created;
         });
         user.setUsername(username);
@@ -1422,7 +1422,7 @@ public class AdminInitializer implements ApplicationRunner {
 
 ### RBAC 分化档（权限矩阵）
 
-分化档是条件件：默认不实现，用户需求明示要求权限分化时才落（升档触发判据见 java-guide「角色与权限」——双端单体必须实现的起步档见「权限点与初始管理员」），本节是需求触发时的形态标准答案。权限点树种子化后无 Java 枚举定义（码唯一真源是 V2 种子，判定以字面串 exact-match 引用）；节点类型枚举实现 Localizable：
+分化档是条件件：默认不实现，用户需求明示要求权限分化时才落（升档触发判据见 java-guide「角色与权限」——双端单体必须实现的管理面准入见「权限点与初始管理员」），本节是需求触发时的形态标准答案。权限点树种子化后无 Java 枚举定义（码唯一真源是 V2 种子，判定以字面串 exact-match 引用）；节点类型枚举实现 Localizable：
 
 ```java
 public enum PermissionNodeTypeEnum implements Localizable {
@@ -1541,7 +1541,7 @@ public class PermissionResolver {
 }
 ```
 
-分化档 `UserAccountUserDetailsService` 装配改走 Resolver（起步档固定角色字面见「权限点与初始管理员」）：
+分化档 `UserAccountUserDetailsService` 装配改走 Resolver（`user.getRole()` 为 RBAC 角色关联名，升档时随「RBAC 分化档」建角色关联；管理面准入字面见「权限点与初始管理员」）：
 
 ```java
 return User.withUsername(user.getUsername())
@@ -1655,7 +1655,7 @@ logging:
 
 ### Flyway V1（建表形态）
 
-审计列与 `BaseEntity` 对应、唯一索引 `uk_{表}_{列}`、状态与角色受 CHECK 约束：
+审计列与 `BaseEntity` 对应、唯一索引 `uk_{表}_{列}`、状态受 CHECK 约束（准入标记是布尔非枚举）：
 
 ```sql
 CREATE TABLE users (
@@ -1663,7 +1663,7 @@ CREATE TABLE users (
     username VARCHAR(64) NOT NULL,
     password_hash VARCHAR(100) NOT NULL,
     status VARCHAR(32) NOT NULL,
-    role VARCHAR(32) NOT NULL,
+    staff BOOLEAN NOT NULL DEFAULT FALSE,
     version INTEGER NOT NULL DEFAULT 0,
     created_by BIGINT,
     created_at TIMESTAMP NOT NULL DEFAULT now(),
