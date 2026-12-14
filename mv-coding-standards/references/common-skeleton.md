@@ -318,7 +318,8 @@ public class SessionsController {
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
-    public SessionsController(AuthenticationManager authenticationManager) {
+    public SessionsController(
+        @Qualifier("userAuthenticationManager") AuthenticationManager authenticationManager) {
         this.authenticationManager = authenticationManager;
     }
 
@@ -832,8 +833,27 @@ public class JacksonConfig {
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    /** 管理面链：/api/v1/admin/** 专用——独立会话 cookie（两端会话互不覆盖互不互认），整段 hasRole('ADMIN')。 */
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+    @Order(1)
+    public SecurityFilterChain adminFilterChain(HttpSecurity http,
+        RestAuthenticationEntryPoint entryPoint, RestAccessDeniedHandler accessDeniedHandler) throws Exception {
+        http.securityMatcher("/api/v1/admin/**")
+            .csrf(csrf -> csrf
+                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                .sessionCookieCustomizer(cookie -> cookie.setName("ADMINSESSIONID")))
+            .exceptionHandling(ex -> ex.authenticationEntryPoint(entryPoint).accessDeniedHandler(accessDeniedHandler))
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.POST, "/api/v1/admin/sessions").permitAll()
+                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN"));
+        return http.build();
+    }
+
+    /** 用户面链：其余路径，默认会话 cookie。 */
+    @Bean
+    public SecurityFilterChain userFilterChain(HttpSecurity http,
         RestAuthenticationEntryPoint entryPoint, RestAccessDeniedHandler accessDeniedHandler) throws Exception {
         CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
         http.csrf(csrf -> csrf
@@ -855,7 +875,18 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(UserDetailsService userDetailsService,
+    public AuthenticationManager userAuthenticationManager(
+        @Qualifier("userAccountUserDetailsService") UserDetailsService userDetailsService,
+        PasswordEncoder passwordEncoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+        provider.setUserDetailsService(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder);
+        return new ProviderManager(provider);
+    }
+
+    @Bean
+    public AuthenticationManager adminAuthenticationManager(
+        @Qualifier("adminUserDetailsService") UserDetailsService userDetailsService,
         PasswordEncoder passwordEncoder) {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
         provider.setUserDetailsService(userDetailsService);
@@ -871,16 +902,21 @@ public class SecurityConfig {
 public class JpaAuditingConfig {
 
     @Bean
-    public AuditorAware<Long> auditorProvider(UserRepository userRepository) {
+    public AuditorAware<Long> auditorProvider(UserRepository userRepository,
+        AdminUserRepository adminUserRepository) {
         return () -> {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             if (authentication == null || !authentication.isAuthenticated()
                 || authentication instanceof AnonymousAuthenticationToken) {
                 return Optional.empty();
             }
-            return Optional.of(userRepository.findByUsername(authentication.getName())
-                .map(UserEntity::getId)
-                .orElse(null));
+            // 操作人域随会话 authority 消歧：ROLE_ADMIN→admin_users.id，否则 users.id
+            boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+            String name = authentication.getName();
+            return Optional.ofNullable(admin
+                ? adminUserRepository.findByUsername(name).map(AdminUserEntity::getId).orElse(null)
+                : userRepository.findByUsername(name).map(UserEntity::getId).orElse(null));
         };
     }
 }
@@ -1146,8 +1182,6 @@ public class UserEntity extends BaseEntity {
     @Column(nullable = false, length = 32)
     private UserStatusEnum status;
 
-    @Column(nullable = false)
-    private boolean staff;        // 管理面准入标记（能否进管理面）——非 RBAC 角色；RBAC 升档时另建角色关联（见「RBAC 分化档」）
 
     @Version
     @Column(nullable = false)
@@ -1335,7 +1369,7 @@ public class UserService {
 
 ### 权限点与初始管理员
 
-权限点码无 Java 枚举定义——码唯一真源是版本化种子（V2 迁移，见「Flyway V2」），判定以字面串 exact-match 引用（`@PreAuthorize("hasAuthority('server:list:update')")`），权限码溯源落构建期机检（判定字面串必须存在于种子码集）。管理面准入装配如下（staff 准入标记，非 RBAC）；RBAC 全件见样板区「RBAC 分化档」：
+权限点码无 Java 枚举定义——码唯一真源是版本化种子（V2 迁移，见「Flyway V2」），判定以字面串 exact-match 引用（`@PreAuthorize("hasAuthority('server:list:update')")`），权限码溯源落构建期机检（判定字面串必须存在于种子码集）。管理面准入装配如下（独立管理账号表 `admin_users`，非 RBAC）；RBAC 全件见样板区「RBAC 分化档」：
 
 ```java
 @Service
@@ -1356,13 +1390,106 @@ public class UserAccountUserDetailsService implements UserDetailsService {
         }
         return User.withUsername(user.getUsername())
             .password(user.getPasswordHash())
-            .roles(user.isStaff() ? "ADMIN" : "USER")   // 会话身份由准入标记授予；管理面入口防护 hasRole('ADMIN')
+            .roles("USER")   // 用户面会话惯例保底——用户面无权限判定；管理面账号在独立认证域（AdminUserDetailsService）
             .build();
     }
 }
 ```
 
-管理面准入（如上 `staff` 标记，双端单体必须实现，非 RBAC——准入标记不是权限集合，RBAC 只服务管理端且完全看用户要求）；RBAC 默认不实现，用户需求明示权限分化才升（样板区「RBAC 分化档」为触发时形态标准答案）：`permissions` 权限树 + `roles` 表 + `role_permissions` 授予关联，装载经 `PermissionResolver` 展开角色全部权限码装配 authorities，判定以种子码字面串 exact-match。
+管理面准入（独立管理账号表 `admin_users`，双端单体必须实现，非 RBAC——准入是独立账号域不是权限集合，RBAC 只服务管理端且完全看用户要求）；RBAC 默认不实现，用户需求明示权限分化才升（样板区「RBAC 分化档」为触发时形态标准答案）：`permissions` 权限树 + `roles` 表 + `role_permissions` 授予关联，装载经 `PermissionResolver` 展开角色全部权限码装配 authorities，判定以种子码字面串 exact-match。
+
+```java
+@Getter
+@Setter
+public class AdminUserEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 64)
+    private String username;
+
+    @Column(nullable = false)
+    private String passwordHash;
+
+    @Version
+    @Column(nullable = false)
+    private Integer version;
+
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(nullable = false)
+    private Instant updatedAt;
+    // 管理账号机制表：不继承审计基类（种子初始化器写行，无会话操作人）；RBAC 升档时加 role 关联与状态列（见「RBAC 分化档」）
+}
+```
+
+```java
+public interface AdminUserRepository extends JpaRepository<AdminUserEntity, Long> {
+
+    Optional<AdminUserEntity> findByUsername(String username);
+}
+```
+
+```java
+@Service
+public class AdminUserDetailsService implements UserDetailsService {
+
+    private final AdminUserRepository adminUserRepository;
+
+    public AdminUserDetailsService(AdminUserRepository adminUserRepository) {
+        this.adminUserRepository = adminUserRepository;
+    }
+
+    @Override
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        AdminUserEntity admin = adminUserRepository.findByUsername(username)
+            .orElseThrow(() -> new UsernameNotFoundException(username));
+        return User.withUsername(admin.getUsername())
+            .password(admin.getPasswordHash())
+            .roles("ADMIN")   // 管理面会话身份——users 表账号不在本认证域，管理面登录对账号不存在与凭据错误同返回 COMMON_LOGIN_FAILED
+            .build();
+    }
+}
+```
+
+```java
+@RestController
+@RequestMapping("/api/v1/admin/sessions")
+public class AdminSessionsController {
+
+    private static final Logger log = LoggerFactory.getLogger(AdminSessionsController.class);
+
+    private final AuthenticationManager authenticationManager;
+    private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
+
+    public AdminSessionsController(
+        @Qualifier("adminAuthenticationManager") AuthenticationManager authenticationManager) {
+        this.authenticationManager = authenticationManager;
+    }
+
+    @PostMapping
+    public Result<Void> login(@Valid @RequestBody LoginReq loginReq,
+        HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+        try {
+            Authentication authentication = authenticationManager.authenticate(
+                UsernamePasswordAuthenticationToken.unauthenticated(loginReq.getUsername(),
+                    loginReq.getPassword()));
+            SecurityContext context = SecurityContextHolder.createEmptyContext();
+            context.setAuthentication(authentication);
+            SecurityContextHolder.setContext(context);
+            securityContextRepository.saveContext(context, httpRequest, httpResponse);
+            log.info("admin login success: {}", loginReq.getUsername());
+            return Result.success();
+        } catch (AuthenticationException e) {
+            log.info("admin login failed: {}", loginReq.getUsername());
+            throw new ServiceException(CommonErrorCodeEnum.COMMON_LOGIN_FAILED);
+        }
+    }
+}
+```
 
 ```java
 @Data
@@ -1380,13 +1507,13 @@ public class AdminInitializer implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(AdminInitializer.class);
 
-    private final UserRepository userRepository;
+    private final AdminUserRepository adminUserRepository;
     private final PasswordEncoder passwordEncoder;
     private final AdminProperties adminProperties;
 
-    public AdminInitializer(UserRepository userRepository, PasswordEncoder passwordEncoder,
+    public AdminInitializer(AdminUserRepository adminUserRepository, PasswordEncoder passwordEncoder,
         AdminProperties adminProperties) {
-        this.userRepository = userRepository;
+        this.adminUserRepository = adminUserRepository;
         this.passwordEncoder = passwordEncoder;
         this.adminProperties = adminProperties;
     }
@@ -1395,24 +1522,19 @@ public class AdminInitializer implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         String username = adminProperties.getUsername();
         String passwordHash = adminProperties.getPasswordHash();
-        Optional<UserEntity> existing = userRepository.findByUsername(username);
+        Optional<AdminUserEntity> existing = adminUserRepository.findByUsername(username);
         if (existing.isEmpty() && passwordHash == null) {
             throw new IllegalStateException("admin credentials not configured: set *_ADMIN_USERNAME and *_ADMIN_PASSWORD_HASH");
         }
         if (passwordHash != null && !passwordHash.startsWith("$2")) {
             throw new IllegalStateException("admin password must be a BCrypt hash, plaintext rejected");
         }
-        UserEntity user = existing.orElseGet(() -> {
-            UserEntity created = new UserEntity();
-            created.setStaff(true);
-            return created;
-        });
-        user.setUsername(username);
-        user.setStatus(UserStatusEnum.ACTIVE);
+        AdminUserEntity admin = existing.orElseGet(AdminUserEntity::new);
+        admin.setUsername(username);
         if (passwordHash != null) {
-            user.setPasswordHash(passwordHash);
+            admin.setPasswordHash(passwordHash);
         }
-        userRepository.save(user);
+        adminUserRepository.save(admin);
         log.info("admin bootstrap: {}", existing.isEmpty() ? "created" : "updated");
     }
 }
@@ -1541,12 +1663,12 @@ public class PermissionResolver {
 }
 ```
 
-分化档 `UserAccountUserDetailsService` 装配改走 Resolver（`user.getRole()` 为 RBAC 角色关联名，升档时随「RBAC 分化档」建角色关联；管理面准入字面见「权限点与初始管理员」）：
+分化档管理账号装配改走 Resolver（`adminUser.getRole()` 为 RBAC 角色关联名——角色挂管理账号表 `AdminUserEntity`，升档时随「RBAC 分化档」建角色关联；管理面准入字面见「权限点与初始管理员」）：
 
 ```java
 return User.withUsername(user.getUsername())
     .password(user.getPasswordHash())
-    .authorities(permissionResolver.authoritiesFor(user.getRole()))
+    .authorities(permissionResolver.authoritiesFor(adminUser.getRole()))
     .build();
 ```
 
@@ -1655,7 +1777,7 @@ logging:
 
 ### Flyway V1（建表形态）
 
-审计列与 `BaseEntity` 对应、唯一索引 `uk_{表}_{列}`、状态受 CHECK 约束（准入标记是布尔非枚举）：
+审计列与 `BaseEntity` 对应、唯一索引 `uk_{表}_{列}`、状态受 CHECK 约束；`users`（终端用户）与 `admin_users`（管理面账号）分表：
 
 ```sql
 CREATE TABLE users (
@@ -1663,7 +1785,6 @@ CREATE TABLE users (
     username VARCHAR(64) NOT NULL,
     password_hash VARCHAR(100) NOT NULL,
     status VARCHAR(32) NOT NULL,
-    staff BOOLEAN NOT NULL DEFAULT FALSE,
     version INTEGER NOT NULL DEFAULT 0,
     created_by BIGINT,
     created_at TIMESTAMP NOT NULL DEFAULT now(),
@@ -1672,6 +1793,15 @@ CREATE TABLE users (
     CONSTRAINT ck_users_status CHECK (status IN ('ACTIVE', 'ARCHIVED', 'DISABLED'))
 );
 CREATE UNIQUE INDEX uk_users_username ON users (username);
+CREATE TABLE admin_users (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    username VARCHAR(64) NOT NULL,
+    password_hash VARCHAR(100) NOT NULL,
+    version INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at TIMESTAMP
+);
+CREATE UNIQUE INDEX uk_admin_users_username ON admin_users (username);
 ```
 
 ### Flyway V2（RBAC 分化档：权限树与角色）
