@@ -8,6 +8,8 @@ D3 README 映射真实性：映射表逐行编号与范围行展开后，每个�
    反向不要求逐编号落 README——README 汇总句「其余判据见各模块源码头部 docstring」为合法兜底）
 D4 退役词扫描：正名后退役词全仓零残留（词表随正名批登记）
 D5 映射编号唯一：README 映射表逐行编号不得重复（范围行展开与逐行同源校验由 D3 覆盖）
+D6 弱词形扫描：规范条款域（coding+security）规则句禁笼统词形（authoring-rules「规则句式」
+   条款执法）——词表「合理/适当/尽量/必要时/及时/考虑/建议」，合法语境子串登记白名单豁免
 
 用法：python tests/doc_consistency.py [仓根]；违例即非零退出（判词只报缺陷本身）。
 """
@@ -20,6 +22,10 @@ SKIP_DIRS = {'.git', 'node_modules', 'target', '.mv', '.idea'}
 RETIRED_WORDS = [
     'mockx', '起步档', 'users.staff', 'setRole(', 'messageKey=', 'MOCKX_', 'mockx-web',
 ]
+
+# D6 弱词形（authoring-rules「规则句式」条款执法——条款域规则句禁笼统词形）
+WEAK_PHRASES = ['合理', '适当', '尽量', '必要时', '及时', '考虑', '建议']
+WEAK_WHITELIST = ['suggestion', '迁移建议']   # 合法语境子串：命中行含任一即整行豁免
 
 
 def collect_md(root):
@@ -134,6 +140,24 @@ def main():
                 for word in RETIRED_WORDS:
                     if word.lower() in low:
                         violations.append(('D4', os.path.relpath(dp, root) + '/' + fn, word, '退役词残留: %s' % word))
+
+    # D6 弱词形（规范条款域：coding + security 的 md 全部）
+    weak_roots = [os.path.join(root, 'mv-coding-standards'), os.path.join(root, 'mv-security-standards')]
+    for weak_root in weak_roots:
+        for dp, _dns, fns in os.walk(weak_root):
+            for fn in fns:
+                if not fn.endswith('.md'):
+                    continue
+                fp = os.path.join(dp, fn)
+                with open(fp, encoding='utf-8', errors='surrogateescape') as f:
+                    for lineno, line in enumerate(f, 1):
+                        if any(w in line for w in WEAK_WHITELIST):
+                            continue
+                        for word in WEAK_PHRASES:
+                            if word in line:
+                                violations.append(('D6', os.path.relpath(fp, root) + ':' + str(lineno),
+                                                   word, '弱词形残留: %s' % word))
+                                break   # 每行一报
 
     if violations:
         print('文档一致性校验：%d 处违例' % len(violations))
