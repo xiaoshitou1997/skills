@@ -76,7 +76,8 @@ R10 actuator exposure include 通配放开即拦（最小化放开——health �
     for p, rel, content in walk_files(root, ('.yml', '.yaml')):
         if os.path.basename(p) != 'application.yml':
             continue  # 配置断言域限主配置，profile 变体不判
-        if re.search(r'ddl-auto:\s*(?!none\b)', content):
+        m_ddl = re.search(r'ddl-auto:\s*(\S+)', content)
+        if m_ddl and m_ddl.group(1).strip() != 'none':
             violations.append(('R3', rel, line_of(content, content.find('ddl-auto')),
                                'spring.jpa.hibernate.ddl-auto 必须为 none'))
         if 'useCodeAsDefaultMessage: true' in content:
@@ -84,6 +85,13 @@ R10 actuator exposure include 通配放开即拦（最小化放开——health �
                                'MessageSource 不开 useCodeAsDefaultMessage'))
         if 'management:' in content and 'probes' not in content:
             violations.append(('R3', rel, 1, 'readiness/liveness 探针配置缺位（management.endpoint.health.probes.enabled=true）'))
+        if 'jpa:' in content and 'open-in-view' not in content:
+            violations.append(('R3', rel, line_of(content, content.find('jpa')),
+                               'spring.jpa.open-in-view 缺显式 false（Spring 默认 true，OSIV 开启形态）'))
+        m_oiv = re.search(r'open-in-view:\s*(\S+)', content)
+        if m_oiv and m_oiv.group(1).strip() != 'false':
+            violations.append(('R3', rel, line_of(content, content.find('open-in-view')),
+                               'spring.jpa.open-in-view 必须为 false'))
         if 'exposure' in content:
             seg = content[content.find('exposure'):]
             m_exp = re.search(r'include:\s*([^\n]+)', seg)

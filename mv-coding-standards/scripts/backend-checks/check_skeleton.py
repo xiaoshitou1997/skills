@@ -16,7 +16,7 @@ SKIP_DIRS = {'target', 'build', 'dist', 'out', '.git', '.idea', 'node_modules', 
 COMMON_MANIFEST = {
     'web': ['Result', 'PageResp', 'PageReq', 'GlobalExceptionHandler',
             'RestAuthenticationEntryPoint', 'RestAccessDeniedHandler',
-            'Sensitive', 'SensitiveSerializer', 'ValidationError',
+            'Sensitive', 'SensitiveTypeEnum', 'SensitiveSerializer', 'ValidationError',
             'DictController', 'SessionsController', 'LoginReq', 'GetSessionResp'],
     'error': ['ErrorCode', 'CommonErrorCodeEnum', 'ServiceException', 'Asserts', 'Localizable'],
     'i18n': ['LocaleKeys', 'I18nConfig', 'Option', 'GetDictResp', 'DictService'],

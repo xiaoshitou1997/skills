@@ -575,19 +575,19 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
 }
 ```
 
-脱敏注解与序列化器，掩码格式按 java-guide 脱敏条款：
+脱敏注解、类型枚举与序列化器——掩码格式按 java-guide 脱敏条款，`SensitiveTypeEnum` 是掩码契约的代码承载（值域枚举 `Enum` 尾缀判据同源，随骨架字面全集封闭）：
 
 ```java
 @JsonSerialize(using = SensitiveSerializer.class)
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.FIELD, ElementType.METHOD})
 public @interface Sensitive {
-    SensitiveType value();
+    SensitiveTypeEnum value();
 }
 ```
 
 ```java
-public enum SensitiveType {
+public enum SensitiveTypeEnum {
     PHONE, ID_CARD, NAME, EMAIL, BANK_CARD
 }
 ```
@@ -595,12 +595,12 @@ public enum SensitiveType {
 ```java
 public class SensitiveSerializer extends JsonSerializer<String> implements ContextualSerializer {
 
-    private SensitiveType type;
+    private SensitiveTypeEnum type;
 
     public SensitiveSerializer() {
     }
 
-    private SensitiveSerializer(SensitiveType type) {
+    private SensitiveSerializer(SensitiveTypeEnum type) {
         this.type = type;
     }
 
@@ -618,7 +618,7 @@ public class SensitiveSerializer extends JsonSerializer<String> implements Conte
         generator.writeString(mask(value, type));
     }
 
-    private static String mask(String value, SensitiveType type) {
+    private static String mask(String value, SensitiveTypeEnum type) {
         if (value == null || value.length() <= 4) {
             return value;
         }

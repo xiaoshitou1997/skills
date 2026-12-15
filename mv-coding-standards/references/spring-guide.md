@@ -132,6 +132,7 @@ JPA 为团队持久层基线，新项目与新模块默认采用；通用数据�
 - Repository 方法名用 Spring Data 派生动词（`findBy`/`existsBy`/`countBy`/`deleteBy`），两个以内条件用派生查询；条件更多、需投影或联表的查询改 `@Query` JPQL，`nativeQuery = true` 仅 JPQL 表达不了时使用并在交付说明记录理由；单行返回用 `Optional<T>`。
 - 查询按需取字段：列表与报表场景用投影（DTO projection）替代实体全字段查询，即 `SELECT *` 的同等约束。
 - 关联加载显式化：需要关联数据时用 fetch join 或 `@EntityGraph` 明确获取路径，默认保持懒加载，避免在事务外触发懒加载异常；此为默认行为，可按项目既有取数风格覆盖。
+- OSIV 关闭基线：`spring.jpa.open-in-view: false`——OSIV 默认开启让懒加载逃逸出事务边界、数据库连接占用贯穿整个请求渲染期；骨架固定 false，显式配置缺位等同开启形态（Spring 默认 true），有 jpa 配置段的应用必须显式声明。
 
 ## 缓存与 Redis
 
