@@ -9,13 +9,13 @@
 ```bash
 # 1) 环境变量（推荐，跨多次调用稳定）
 export FF_MIRROR=cn
-python3 "${SKILL_ROOT}/scripts/installer/runtime_cli.py" ensure --jdk 21
+python3 "${SKILL_ROOT}/scripts/installer/runtime_cli.py" ensure --jdk 25
 
 # 2) 命令行 flag（仅当前调用生效）
-python3 "${SKILL_ROOT}/scripts/installer/runtime_cli.py" --mirror cn ensure --jdk 21
+python3 "${SKILL_ROOT}/scripts/installer/runtime_cli.py" --mirror cn ensure --jdk 25
 
 # 显式关闭（即使 FF_MIRROR 已设置）
-python3 "${SKILL_ROOT}/scripts/installer/runtime_cli.py" --mirror none ensure --jdk 21
+python3 "${SKILL_ROOT}/scripts/installer/runtime_cli.py" --mirror none ensure --jdk 25
 ```
 
 ## 当前可用镜像
@@ -73,17 +73,17 @@ Phase 2 (fetch): 对 validated 列表首个 URL 发 GET + 解压。
 ## 验证 mirror 实际被使用
 
 ```bash
-python3 "${SKILL_ROOT}/scripts/installer/runtime_cli.py" --mirror cn ensure --jdk 21 2>&1 1>/dev/null | grep -E 'probing|downloading'
+python3 "${SKILL_ROOT}/scripts/installer/runtime_cli.py" --mirror cn ensure --jdk 25 2>&1 1>/dev/null | grep -E 'probing|downloading'
 ```
 
 输出示例：
 
 ```
-  probing 2 candidate URL(s) for Temurin JDK 21
-    [ok]    https://mirrors.tuna.tsinghua.edu.cn/Adoptium/21/jdk/x64/windows/OpenJDK21U-jdk_x64_windows_hotspot_21.0.11_10.zip (205073954 bytes)
+  probing 2 candidate URL(s) for Temurin JDK 25
+    [ok]    https://mirrors.tuna.tsinghua.edu.cn/Adoptium/25/jdk/x64/windows/OpenJDK25U-jdk_x64_windows_hotspot_25_36.zip (205073954 bytes)
     [ok]    <官方 assets API 返回的真实归档 URL> (...)
-  downloading Temurin JDK 21
-    https://mirrors.tuna.tsinghua.edu.cn/Adoptium/21/jdk/x64/windows/...   <-- 走了 mirror
+  downloading Temurin JDK 25
+    https://mirrors.tuna.tsinghua.edu.cn/Adoptium/25/jdk/x64/windows/...   <-- 走了 mirror
 ```
 
 ## 不引入镜像策略的回退
