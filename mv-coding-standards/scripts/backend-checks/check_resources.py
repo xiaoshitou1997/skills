@@ -268,22 +268,29 @@ def check_i18n_key_shape(root, key_sets):
 
 
 def check_i18n_tracing(root, key_sets):
-    """R8 国际化键溯源：资源文件键必须来自 LocaleKeys 常量集（LocaleKeys.baseKey 派生）。"""
+    """R8 国际化键溯源：资源文件键必须来自 LocaleKeys 常量集（LocaleKeys.baseKey 派生）
+    或 AuditActionEnum 基座派生（audit.* 键 = 基座.result.message，前缀匹配）。"""
     locale_keys = set()
+    audit_bases = set()
     for p, rel, content in walk_files(root, '.java'):
-        if 'LocaleKeys' not in os.path.basename(p):
-            continue
-        for m in re.finditer(r'baseKey\s*\(\s*"([\w.]+)"|"([\w.]+(?:\.[\w.]+))"\s*[,)]', content):
-            base = m.group(1) or m.group(2)
-            if base:
-                locale_keys.add(base)
-    if not locale_keys:
-        return  # 项目无 LocaleKeys 常量文件（骨架件缺失由 SK1 断言），溯源跳过不误伤
+        if 'LocaleKeys' in os.path.basename(p):
+            for m in re.finditer(r'baseKey\s*\(\s*"([\w.-]+)"|"([\w.-]+(?:\.[\w.-]+))"\s*[,)]', content):
+                base = m.group(1) or m.group(2)
+                if base:
+                    locale_keys.add(base)
+        if 'AuditActionEnum' in content:
+            for m in re.finditer(r'"(audit\.[\w.-]+)"', content):
+                audit_bases.add(m.group(1))
+    if not locale_keys and not audit_bases:
+        return  # 项目无 LocaleKeys/AuditActionEnum 常量（骨架件缺失由 SK1 断言），溯源跳过不误伤
     for lang, keys in key_sets.items():
         for k in sorted(keys):
-            if k not in locale_keys:
-                violations.append(('R8', 'messages_%s.properties' % lang, 1,
-                                   '键 %s 不在 LocaleKeys 常量集——键溯源枚举派生' % k))
+            if k in locale_keys:
+                continue
+            if any(k.startswith(b + '.') for b in audit_bases):
+                continue
+            violations.append(('R8', 'messages_%s.properties' % lang, 1,
+                               '键 %s 不在 LocaleKeys 常量集与 AuditActionEnum 基座派生集——键溯源枚举派生' % k))
 
 
 def check_validation_matrix(root, key_sets):

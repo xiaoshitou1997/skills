@@ -246,6 +246,11 @@ public class I18nConfig {
 # messages_zh_CN.properties
 error.user.not-found.message=用户不存在
 error.common.otp-invalid.message=验证码错误或已失效
+audit.login.success.message=登录成功
+audit.login.failed.message=登录失败
+audit.login.locked.message=登录已临时锁定
+audit.logout.success.message=已登出
+audit.access.denied.message=访问被拒绝
 dict.user-status.active.label=在职
 validation.pageUser.username.size=用户名长度不能超过 64 个字符
 validation.login.username.notBlank=用户名不能为空
@@ -255,6 +260,11 @@ validation.login.username.notBlank=用户名不能为空
 # messages_en_US.properties
 error.user.not-found.message=User not found
 error.common.otp-invalid.message=Invalid or expired verification code
+audit.login.success.message=Login succeeded
+audit.login.failed.message=Login failed
+audit.login.locked.message=Login temporarily locked
+audit.logout.success.message=Logged out
+audit.access.denied.message=Access denied
 dict.user-status.active.label=Active
 validation.pageUser.username.size=Username must be at most 64 characters
 validation.login.username.notBlank=Username must not be blank
@@ -317,13 +327,15 @@ public class SessionsController {
 
     private final AuthenticationManager authenticationManager;
     private final RateLimitFilter rateLimitFilter;
+    private final AuditService auditService;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     public SessionsController(
         @Qualifier("userAuthenticationManager") AuthenticationManager authenticationManager,
-        RateLimitFilter rateLimitFilter) {
+        RateLimitFilter rateLimitFilter, AuditService auditService) {
         this.authenticationManager = authenticationManager;
         this.rateLimitFilter = rateLimitFilter;
+        this.auditService = auditService;
     }
 
     @GetMapping("/csrf")
@@ -337,6 +349,9 @@ public class SessionsController {
         HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         if (rateLimitFilter.isLocked(loginReq.getUsername())) {   // 失败锁定拒与登录失败同态（防账号枚举）
             log.info("login locked: {}", loginReq.getUsername());
+            auditService.record(new AuditEvent("USER", loginReq.getUsername(), null,
+                AuditActionEnum.LOGIN, null, null, "LOCKED", httpRequest.getRemoteAddr(),
+                List.of(loginReq.getUsername())));
             throw new ServiceException(CommonErrorCodeEnum.COMMON_LOGIN_FAILED);
         }
         try {
@@ -349,10 +364,16 @@ public class SessionsController {
             securityContextRepository.saveContext(context, httpRequest, httpResponse);
             log.info("login success: {}", loginReq.getUsername());
             rateLimitFilter.recordSuccess(loginReq.getUsername());
+            auditService.record(new AuditEvent("USER", loginReq.getUsername(), null,
+                AuditActionEnum.LOGIN, null, null, "SUCCESS", httpRequest.getRemoteAddr(),
+                List.of(loginReq.getUsername())));
             return Result.success();
         } catch (AuthenticationException e) {
             log.info("login failed: {}", loginReq.getUsername());
             rateLimitFilter.recordFailure(loginReq.getUsername());
+            auditService.record(new AuditEvent("USER", loginReq.getUsername(), null,
+                AuditActionEnum.LOGIN, null, null, "FAILED", httpRequest.getRemoteAddr(),
+                List.of(loginReq.getUsername())));
             throw new ServiceException(CommonErrorCodeEnum.COMMON_LOGIN_FAILED);
         }
     }
@@ -366,6 +387,10 @@ public class SessionsController {
     public Result<Void> delete(HttpServletRequest request, HttpServletResponse response,
         Authentication authentication) {
         new SecurityContextLogoutHandler().logout(request, response, authentication);
+        if (authentication != null) {
+            auditService.record(new AuditEvent("USER", authentication.getName(), null,
+                AuditActionEnum.LOGOUT, null, null, "SUCCESS", request.getRemoteAddr(), List.of()));
+        }
         return Result.success();
     }
 }
@@ -560,15 +585,25 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
 
     private final MessageSourceAccessor messageSourceAccessor;
     private final ObjectMapper objectMapper;
+    private final AuditService auditService;
 
-    public RestAccessDeniedHandler(MessageSourceAccessor messageSourceAccessor, ObjectMapper objectMapper) {
+    public RestAccessDeniedHandler(MessageSourceAccessor messageSourceAccessor, ObjectMapper objectMapper,
+        AuditService auditService) {
         this.messageSourceAccessor = messageSourceAccessor;
         this.objectMapper = objectMapper;
+        this.auditService = auditService;
     }
 
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response,
         AccessDeniedException accessDeniedException) throws IOException {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String actorName = authentication == null ? "anonymous" : authentication.getName();
+        String actorDomain = authentication != null && authentication.getAuthorities().stream()
+            .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority())) ? "ADMIN" : "USER";   // 双域消歧与 AuditorAware 同判据
+        auditService.record(new AuditEvent(actorDomain, actorName, null, AuditActionEnum.ACCESS_DENIED,
+            "endpoint", request.getRequestURI(), "DENIED", request.getRemoteAddr(),
+            List.of(request.getRequestURI())));
         RestAuthenticationEntryPoint.render(response, CommonErrorCodeEnum.COMMON_FORBIDDEN,
             messageSourceAccessor, objectMapper);
     }
@@ -1049,6 +1084,131 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return "p:" + auth.getName();
         }
         return "ip:" + request.getRemoteAddr();
+    }
+}
+```
+
+## audit/
+
+包 `shop.common.audit`，审计唯一机制件：`audit_log` 表 append-only（Repository 无更新删除方法——防篡改单体形态=应用层 append-only，独立存储/WORM 是分化条件件）；审计写独立事务、写失败不阻断业务；detail 键由 `AuditActionEnum` 基座+result 机械派生，出库按请求 locale 渲染（判据见 java-guide「审计」）：
+
+```sql
+CREATE TABLE audit_log (
+    id            BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    occurred_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    actor_domain  VARCHAR(16)  NOT NULL,
+    actor_name    VARCHAR(64)  NOT NULL,
+    actor_id      BIGINT,
+    action        VARCHAR(64)  NOT NULL,
+    target_type   VARCHAR(64),
+    target_id     VARCHAR(64),
+    detail_key    VARCHAR(128),
+    detail_args   JSONB,
+    result        VARCHAR(16)  NOT NULL,
+    ip_address    VARCHAR(64)
+);
+CREATE INDEX idx_audit_log_occurred ON audit_log (occurred_at);
+CREATE INDEX idx_audit_log_actor ON audit_log (actor_domain, actor_id);
+```
+
+```java
+/** 审计动作词：骨架三常量起步，项目业务动作加常量扩展；detail 键基座随构造承载——零散落键。 */
+public enum AuditActionEnum {
+
+    LOGIN("audit.login"), LOGOUT("audit.logout"), ACCESS_DENIED("audit.access");
+
+    private final String detailKeyBase;
+
+    AuditActionEnum(String detailKeyBase) {
+        this.detailKeyBase = detailKeyBase;
+    }
+
+    /** detail 键派生：基座 + "." + result 小写 + ".message"（messageKey 挂枚举派生判据）。 */
+    public String detailKey(String result) {
+        return detailKeyBase + "." + result.toLowerCase() + ".message";
+    }
+}
+```
+
+```java
+/** 审计事件参数对象：调用方构造一次性事实描述（散装形参封装判据同源）。 */
+public record AuditEvent(String actorDomain, String actorName, Long actorId, AuditActionEnum action,
+    String targetType, String targetId, String result, String ipAddress, List<Object> detailArgs) {
+}
+```
+
+```java
+@Entity
+@Table(name = "audit_log")
+@Getter
+@Setter
+public class AuditLogEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private Instant occurredAt;
+    private String actorDomain;
+    private String actorName;
+    private Long actorId;
+    private String action;
+    private String targetType;
+    private String targetId;
+    private String detailKey;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    private List<Object> detailArgs;
+
+    private String result;
+    private String ipAddress;
+}
+```
+
+```java
+public interface AuditLogRepository extends JpaRepository<AuditLogEntity, Long> {
+
+    List<AuditLogEntity> findByOccurredAtAfter(Instant since, Pageable pageable);
+
+    List<AuditLogEntity> findByActorDomainAndActorIdOrderByOccurredAtDesc(String actorDomain, Long actorId,
+        Pageable pageable);
+    // append-only：无更新与删除方法——防篡改的机制承载
+}
+```
+
+```java
+@Service
+public class AuditService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuditService.class);
+
+    private final AuditLogRepository repository;
+
+    public AuditService(AuditLogRepository repository) {
+        this.repository = repository;
+    }
+
+    /** 审计唯一写入口：append-only 独立事务（REQUIRES_NEW——业务回滚不吞审计事实）；
+     * 写失败不阻断业务动作（ERROR 即告警语义），不静默吞。 */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void record(AuditEvent event) {
+        try {
+            AuditLogEntity row = new AuditLogEntity();
+            row.setOccurredAt(Instant.now());
+            row.setActorDomain(event.actorDomain());
+            row.setActorName(event.actorName());
+            row.setActorId(event.actorId());
+            row.setAction(event.action().name());
+            row.setTargetType(event.targetType());
+            row.setTargetId(event.targetId());
+            row.setDetailKey(event.action().detailKey(event.result()));
+            row.setDetailArgs(event.detailArgs());
+            row.setResult(event.result());
+            row.setIpAddress(event.ipAddress());
+            repository.save(row);
+        } catch (Exception e) {
+            log.error("audit write failed: action={} actor={}", event.action(), event.actorName(), e);
+        }
     }
 }
 ```
@@ -1745,13 +1905,15 @@ public class AdminSessionsController {
 
     private final AuthenticationManager authenticationManager;
     private final RateLimitFilter rateLimitFilter;
+    private final AuditService auditService;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     public AdminSessionsController(
         @Qualifier("adminAuthenticationManager") AuthenticationManager authenticationManager,
-        RateLimitFilter rateLimitFilter) {
+        RateLimitFilter rateLimitFilter, AuditService auditService) {
         this.authenticationManager = authenticationManager;
         this.rateLimitFilter = rateLimitFilter;
+        this.auditService = auditService;
     }
 
     @PostMapping
@@ -1759,6 +1921,9 @@ public class AdminSessionsController {
         HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         if (rateLimitFilter.isLocked(loginReq.getUsername())) {
             log.info("admin login locked: {}", loginReq.getUsername());
+            auditService.record(new AuditEvent("ADMIN", loginReq.getUsername(), null,
+                AuditActionEnum.LOGIN, null, null, "LOCKED", httpRequest.getRemoteAddr(),
+                List.of(loginReq.getUsername())));
             throw new ServiceException(CommonErrorCodeEnum.COMMON_LOGIN_FAILED);
         }
         try {
@@ -1771,10 +1936,16 @@ public class AdminSessionsController {
             securityContextRepository.saveContext(context, httpRequest, httpResponse);
             log.info("admin login success: {}", loginReq.getUsername());
             rateLimitFilter.recordSuccess(loginReq.getUsername());
+            auditService.record(new AuditEvent("ADMIN", loginReq.getUsername(), null,
+                AuditActionEnum.LOGIN, null, null, "SUCCESS", httpRequest.getRemoteAddr(),
+                List.of(loginReq.getUsername())));
             return Result.success();
         } catch (AuthenticationException e) {
             log.info("admin login failed: {}", loginReq.getUsername());
             rateLimitFilter.recordFailure(loginReq.getUsername());
+            auditService.record(new AuditEvent("ADMIN", loginReq.getUsername(), null,
+                AuditActionEnum.LOGIN, null, null, "FAILED", httpRequest.getRemoteAddr(),
+                List.of(loginReq.getUsername())));
             throw new ServiceException(CommonErrorCodeEnum.COMMON_LOGIN_FAILED);
         }
     }

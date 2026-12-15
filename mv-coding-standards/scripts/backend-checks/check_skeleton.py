@@ -21,6 +21,7 @@ COMMON_MANIFEST = {
     'error': ['ErrorCode', 'CommonErrorCodeEnum', 'ServiceException', 'Asserts', 'Localizable'],
     'i18n': ['LocaleKeys', 'I18nConfig', 'Option', 'GetDictResp', 'DictService'],
     'config': ['JacksonConfig', 'SecurityConfig', 'JpaAuditingConfig'],
+    'audit': ['AuditService', 'AuditEvent', 'AuditActionEnum', 'AuditLogEntity', 'AuditLogRepository'],
 }
 
 violations = []

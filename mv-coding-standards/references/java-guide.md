@@ -200,6 +200,13 @@ shop-common/
 - 键双形态参数化：请求可识别主体（已认证用户/开放 API 客户端凭据）按主体计数，不可识别（未认证请求）按 IP 计数；反代部署配 `server.forward-headers-strategy=FRAMEWORK` 使 `getRemoteAddr` 承载真实客户端 IP。
 - 超限与失败锁定两层响应：窗口超限（Filter 层，与账号无关）返回 429 `COMMON_TOO_MANY_REQUESTS`（100010）+ `Retry-After` 头（窗口剩余秒）；登录失败锁定在登录端点入口检查（主体名在请求体内，Filter 层不可得）——连续失败达阈值锁定固定窗口，锁定拒与登录失败同返回 `COMMON_LOGIN_FAILED`（防账号枚举同态，不泄露账号存在性），认证成功清零，不分立第二套 lockout 机制——security-review 失败锁定/限流检查项即本机制。
 
+## 审计
+
+- 审计走 `-common` 固定机制件（`AuditService`，骨架字面见 common-skeleton「audit/」）：审计写入口唯一（`record(AuditEvent)`，第二份审计写实现即设计错误）；`audit_log` 表 append-only——机制只提供 append 与查询、Repository 无更新删除方法（防篡改单体形态=应用层 append-only，独立存储/WORM 承载是分化条件件）；审计写走独立事务（`REQUIRES_NEW`——业务回滚不吞审计事实），写失败不阻断业务动作（ERROR 日志即告警语义），不静默吞。
+- 审计范围（security-review「失败与审计」检查项同源）：登录成功/失败/锁定（会话端点出口）、登出、授权失败（`RestAccessDeniedHandler` 出口）由骨架固定件接线承载；敏感操作与管理操作（资金、状态流转、配置变更、管理端写操作一类）由业务在动作完成点显式调 `AuditService.record`——哪些操作算敏感是评审域，判据是操作出错后需要追溯「谁在何时做了什么」。
+- 审计行形态固定：`occurred_at`/`actor_domain`（USER/ADMIN/SYSTEM——行内自含，审计是历史事实不依赖会话现状，双域消歧判据与 AuditorAware 同源）/`actor_name`（尝试或操作主体名）/`actor_id`（已认证主体 id，登录失败等无身份场景可空）/`action`（`AuditActionEnum` 常量名，骨架 LOGIN/LOGOUT/ACCESS_DENIED 起步、项目业务动作加常量扩展）/`target_type`/`target_id`/`detail_key`+`detail_args`（系统生成事实描述走 messageKey+args 持久化形态——国际化持久化条款同源，出库按请求 locale 渲染；detail_key 由 `AuditActionEnum` 基座与 result 机械派生（基座.result.message），零散落键）/`result`（SUCCESS/FAILED/DENIED/LOCKED）/`ip_address`。
+- 留存与清理：留存基线 365 天（项目按合规上调不下调）；到期清理走定时任务（`job/` 闭集，`XxxAuditCleanupJob`），机制件不内嵌清理调度。审计查询经 Repository 只读方法，审计数据不进业务列表与导出通道。
+
 ## 文件上传与文件记录
 
 - 上传走 `-common` 文件机制件：`file_record` 表（`original_name` 原名、`storage_name` 存储名、`content_type`、`size_bytes`、`storage_channel` 落盘通道）+ 存储门面 `FileStorage`（`store`/`open`/`stream`/`delete`，骨架字面见 common-skeleton「file/」）——业务只持 file id 引用，不感知物理存储；第二份文件落盘实现即设计错误。`storage_name` 由机制生成（UUID 或内容哈希，不用原名落盘——路径穿越与覆盖风险隔离）；上传端点校验**文件头 magic bytes + 按用途声明的 content-type 白名单**（判据是攻击者改不了的文件内容签名，扩展名与 multipart content-type 头均可伪造、仅作展示），病毒扫描按业务敏感性分化；`size_bytes` 与入口上限校验，上限走系统设置（平台设置条款——上传大小上限双层形态）。
