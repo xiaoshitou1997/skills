@@ -614,6 +614,7 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
 
 ```java
 @JsonSerialize(using = SensitiveSerializer.class)
+@JacksonAnnotationsInside
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.FIELD, ElementType.METHOD})
 public @interface Sensitive {
@@ -654,7 +655,13 @@ public class SensitiveSerializer extends JsonSerializer<String> implements Conte
     }
 
     private static String mask(String value, SensitiveTypeEnum type) {
-        if (value == null || value.length() <= 4) {
+        if (value == null) {
+            return value;
+        }
+        if (type == SensitiveTypeEnum.NAME) {
+            return value.length() < 2 ? value : value.charAt(0) + "****";
+        }
+        if (value.length() <= 4) {
             return value;
         }
         return switch (type) {
