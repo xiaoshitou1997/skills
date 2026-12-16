@@ -164,9 +164,8 @@ def check_contract_channels(root):
                 if cname != 'ServiceException':
                     violations.append(('G23', rel, line_of(content, m.start()),
                                        '业务包内继承 RuntimeException 的类只有 ServiceException'))
-        # G24 EntityManager 止步 repository
-        if domain != 'repository' and re.search(r'\bEntityManager\b', content) \
-                and not re.match(r'^\w+Service\.java$', basename):
+        # G24 EntityManager 止步 repository（java-guide「数据库与事务」——Service 与 Controller 不出现）
+        if domain != 'repository' and re.search(r'\bEntityManager\b', content):
             violations.append(('G24', rel, 1,
                                'EntityManager 止步 repository（现 %s）' % (domain or '包外')))
         # G25 @Scheduled 所在类名 XxxJob

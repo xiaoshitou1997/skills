@@ -2,7 +2,7 @@
 
 本文件是**机制固定件的集合**，不是抄写模板：包络、异常、认证出口、会话与字典端点、断言与守卫一类机制代码以固定实现入件，项目直接依赖，**不复制机制源码**——项目里出现第二份相同机制即设计错误。判定法：新代码先过「机制还是业务」二分，机制进固定件、业务留项目；载体与分层样板（文件尾专区）是 AI 生成业务载体与分层代码的形态标准答案，照样板形态填业务字段、不另创形态；固定件的项目差异只以装配或声明表达（如 AuthenticationManager 装配、`DictRegistry.register` 枚举声明），不以复制源码方式特化。骨架字面以现行条款为唯一形态来源，立法与骨架同批生效，经机检夹具执行验证，不保留与条款分叉的第二形态。
 
-本文件同时是固定件的**字面定义**——不是判据描述，是逐字可拷贝的代码（供 `-common` 模块按件落位）。行为判据（何时用、如何扩展）见 [java-guide.md](java-guide.md) 与 [spring-guide.md](spring-guide.md) 对应条款。骨架统一形态：载体按可变性分治——需 setter 的可变载体（请求、消息、变体、配置属性）用 `@Data` 类，不可变载体（响应、包络）用 `record`，枚举字段访问器经 `@Getter`，需继承的基类与异常用 `class`。代码零注释，语义由命名承担；示例包根为 `shop`，import 按需补齐。固定件类清单封闭：项目不增删固定件类、不改固定件公共签名与语义（`util/` 纯工具随项目增）；骨架演进即规范修订，改字面与改条款同批生效，项目随同批升级（判据见 java-guide「包与模块分层」）。
+本文件同时是固定件的**字面定义**——不是判据描述，是逐字可拷贝的代码（供 `-common` 模块按件落位）。行为判据（何时用、如何扩展）见 [java-guide.md](java-guide.md) 与 [spring-guide.md](spring-guide.md) 对应条款。骨架统一形态：载体按可变性分治——需 setter 的可变载体（请求、消息、变体、配置属性）用 `@Data` 类，不可变载体（响应、包络）用 `record`，枚举字段访问器经 `@Getter`，需继承的基类与异常用 `class`。代码零注释，语义由命名承担；示例包根为 `shop`，import 按需补齐。本文档内代码出现的注释是文档说明文字，不属于骨架字面——项目落码时剥除全部注释再交付（G20 机检对落码代码零注释全拦）。固定件类清单封闭：项目不增删固定件类、不改固定件公共签名与语义（`util/` 纯工具随项目增）；骨架演进即规范修订，改字面与改条款同批生效，项目随同批升级（判据见 java-guide「包与模块分层」）。
 
 ## error/
 
@@ -313,7 +313,7 @@ public class DictController {
 
     @GetMapping("/{name}")
     public Result<GetDictResp> dict(@PathVariable String name) {
-        return Result.success(dictService.render(name, LocaleContextHolder.getLocale()));
+        return Result.success(dictService.render(name));
     }
 }
 ```
@@ -751,6 +751,7 @@ CREATE INDEX idx_otp_codes_target_purpose ON otp_codes (target, purpose);
 ```
 
 ```java
+@Table(name = "otp_codes")
 public class OtpEntity {
 
     @Id
@@ -2254,9 +2255,9 @@ CREATE TABLE users (
     status VARCHAR(32) NOT NULL,
     version INTEGER NOT NULL DEFAULT 0,
     created_by BIGINT,
-    created_at TIMESTAMP NOT NULL DEFAULT now(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_by BIGINT,
-    updated_at TIMESTAMP,
+    updated_at TIMESTAMPTZ,
     CONSTRAINT ck_users_status CHECK (status IN ('ACTIVE', 'ARCHIVED', 'DISABLED'))
 );
 CREATE UNIQUE INDEX uk_users_username ON users (username);
@@ -2265,8 +2266,8 @@ CREATE TABLE admin_users (
     username VARCHAR(64) NOT NULL,
     password_hash VARCHAR(100) NOT NULL,
     version INTEGER NOT NULL DEFAULT 0,
-    created_at TIMESTAMP NOT NULL DEFAULT now(),
-    updated_at TIMESTAMP
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ
 );
 CREATE UNIQUE INDEX uk_admin_users_username ON admin_users (username);
 ```
@@ -2298,9 +2299,9 @@ CREATE TABLE permissions (
     label_key VARCHAR(128),
     icon_key VARCHAR(64),
     created_by BIGINT,
-    created_at TIMESTAMP NOT NULL DEFAULT now(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_by BIGINT,
-    updated_at TIMESTAMP,
+    updated_at TIMESTAMPTZ,
     CONSTRAINT ck_permissions_code_format CHECK (code ~ '^[A-Za-z0-9_]+(:[A-Za-z0-9_]+){0,3}$'),
     CONSTRAINT ck_permissions_node_type CHECK (node_type IN ('DIRECTORY', 'PAGE', 'ACTION'))
 );
@@ -2349,9 +2350,9 @@ CREATE TABLE api_keys (
     last_used_at TIMESTAMP,
     expires_at TIMESTAMP,
     created_by BIGINT,
-    created_at TIMESTAMP NOT NULL DEFAULT now(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_by BIGINT,
-    updated_at TIMESTAMP,
+    updated_at TIMESTAMPTZ,
     CONSTRAINT ck_api_keys_status CHECK (status IN ('ACTIVE', 'REVOKED')),
     CONSTRAINT ck_api_keys_key_hash_format CHECK (key_hash ~ '^[0-9a-f]{64}$')
 );

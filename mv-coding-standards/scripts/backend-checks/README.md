@@ -4,7 +4,7 @@
 
 **定位**：项目初始化随骨架整体复制进项目、CI 构建期首步执行（违例即非零退出，不靠评审兜底）；存量项目对齐改造期直接对仓内目录执行（`python3 run_checks.py <项目根>`）；条款词形唯一（`Req`/`Resp`/`ReqItem`/`RespItem`），全拼即 E1/E2 违例；与项目内 ArchUnit 规则单测（构建期编译级判据，样板见 `common-skeleton.md` 测试样板节）双轨——文本级近似覆盖形态与词形，编译级覆盖类型与依赖图。
 
-**模块**（统一入口 `run_checks.py` 依次执行、任一非零即整体非零）：
+**模块**（统一入口 `run_checks.py` 依次执行后端六模块、任一非零即整体非零；`check_frontend.py` 前端项目独立执行、不在 run_checks 序列）：
 
 | 模块 | 判据组 |
 |---|---|
@@ -19,7 +19,7 @@
 ## 用法
 
 ```bash
-python3 run_checks.py <项目根>          # 统一入口，五模块依次执行
+python3 run_checks.py <项目根>          # 统一入口，后端六模块依次执行
 python3 check_contracts.py <项目根>     # 单模块执行
 ```
 
@@ -30,7 +30,7 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | 判据 | 检查内容 | 条款锚（java-guide.md） |
 |---|---|---|
 | A1 | 类名与文件名一致 | Java 语言规则 |
-| A2 | 条目类三态检查：分页条目 `Page${Entity}Item` 合法（无方向中缀）；写动作条目 `${Action}${Entity\}ReqItem/ResponseItem` 前缀须动作词起头；交叉形态（`Page${Entity\}RespItem`，带方向中缀）与裸 `XxxItem` 违例 | 「构建期机检」载体动作词白名单与方向一致性；载体命名条款（条目双公式） |
+| A2 | 条目类三态检查：分页条目 `Page${Entity}Item` 合法（无方向中缀）；写动作条目 `${Action}${Entity}ReqItem/RespItem` 前缀须动作词起头；交叉形态（`Page${Entity}RespItem`，带方向中缀）与裸 `XxxItem` 违例 | 「构建期机检」载体动作词白名单与方向一致性；载体命名条款（条目双公式） |
 | A3 | 方向一致性：`\*ReqItem` 仅 `\*Req` 容器声明、`\*RespItem` 仅 `\*Resp` 容器声明 | 「构建期机检」方向一致性；载体命名条款 |
 | A4 | 嵌套从属结构中性命名：载体字段不得引用同包另一方向后缀载体（`\*Req`/`\*Resp` 双向） | 载体命名条款「公式域两层封顶」（深层业务物即名） |
 | A5 | 单字段直通包装：响应载体唯一业务字段恰为同包载体即拦 | 「构建期机检」单字段直通包装；载体命名条款（直通包装禁令） |
@@ -55,14 +55,15 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | G22 | 业务失败一律经 `Asserts`，禁直接 `new ServiceException` | 「构建期机检」依赖与注入组 |
 | G28 | 线格式件被 `integration` 包外引用（包外只见 `{系统词}Client` 门面） | 「构建期机检」线格式件不出包 |
 | R4 | `@PreAuthorize` 判定字面串必须存在于权限树种子码集；种子冒号链一致（父 code=子 code 去尾段——树是码的投影） | 资源扫描单测（权限码溯源） |
-| R7 | i18n 键四段格式与末段词表（属性词族封闭+校验约束词两源机械可导） | 资源扫描单测（键末段属性词表） |
+| R7 | i18n 键四段格式与末段词表（属性词族封闭：message/label/desc/hint + 校验约束词两源机械可导） | 资源扫描单测（键末段属性词表）；java-guide「枚举与类型安全」属性词表闭集 |
 | D1 | 禁引库（fastjson/gson/hutool/liquibase/spring-cloud 全族/spring-ai-alibaba/ollama/dashscope/jedis；spring-cloud-aws 例外） | 「构建期机检」依赖闸；spring-guide「LLM 集成」「缓存与 Redis」 |
 | R9 | 环境占位符与凭据字面（`${ENV}` 占位符定义环境变量即拦——宽松绑定唯一通道；`admin.*` 凭据键不进配置文件；凭据叶键真实凭据形态值即版本化泄漏） | spring-guide「配置绑定与多环境」占位符禁令；java-guide「认证与会话」env 注入；credentials 分级表 |
 | R11 | 校验消息矩阵完备：message 插值键引用必须每语言资源齐备且合四段格式 | java-guide「API 与错误」校验消息矩阵完备句 |
 | R13 | 校验容量一致性（载体 @Size ≤ 实体 @Column length ≤ 迁移 VARCHAR） | java-guide「API 与错误」容量一致性句 |
 | R12 | 精确数值列类型（迁移 SQL DOUBLE/FLOAT/REAL/MONEY 列类型即拦） | java-guide「数据库与事务」精确小数条款 |
 | SK1 | `-common` 固定件类清单按骨架字面全集封闭（缺失与多出即违例） | 资源扫描单测（骨架符合度） |
-| FE1-FE8 | 前端八判据（TS any/危险 HTML/硬编码文案/直连数据获取/双语齐备/浏览器存储凭据/环境变量引用/概览域写操作禁令） | frontend-guide「构建期机检」（概览写操作判据=行动价值准入） |
+| FE1-FE7 | 前端七判据（TS any/危险 HTML/硬编码文案/直连数据获取/双语齐备/浏览器存储凭据/环境变量引用） | frontend-guide「构建期机检」 |
+| FE8 | 概览/仪表盘域服务层写动词 import 禁令（行动价值准入判据；locale/theme 偏好词根豁免锚同 G34 特化豁免款） | vite-spa-guide「后台基线（shadcn-admin 二开）」概览页判据；ux-interaction-guide「布局与信息层级」概览只读条款 |
 | F10 | 一资源一控制器（同类级 @RequestMapping 路径多类即拦；单复数近名对即拦） | 「构建期机检」分层与命名组（同一功能一个接口条款） |
 | F11 | Service 公有出参白名单（controller 与 -common 之外主代码 public 方法：载体/固定结构/标量与 Optional/Void 四族，实体禁出） | java-guide「Service 公有签名」条款 |
 | F12 | 实体字段禁原生浮点类型（double/float/Double/Float） | java-guide「数据库与事务」精确小数条款 |

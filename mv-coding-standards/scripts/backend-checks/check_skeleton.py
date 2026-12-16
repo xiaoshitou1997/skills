@@ -19,7 +19,7 @@ COMMON_MANIFEST = {
             'Sensitive', 'SensitiveTypeEnum', 'SensitiveSerializer', 'ValidationError',
             'DictController', 'SessionsController', 'LoginReq', 'GetSessionResp'],
     'error': ['ErrorCode', 'CommonErrorCodeEnum', 'ServiceException', 'Asserts', 'Localizable'],
-    'i18n': ['LocaleKeys', 'I18nConfig', 'Option', 'GetDictResp', 'DictService'],
+    'i18n': ['LocaleKeys', 'I18nConfig', 'Option', 'GetDictResp', 'DictService', 'Dict'],
     'config': ['JacksonConfig', 'SecurityConfig', 'JpaAuditingConfig'],
     'audit': ['AuditService', 'AuditEvent', 'AuditActionEnum', 'AuditLogEntity', 'AuditLogRepository'],
 }
@@ -67,7 +67,7 @@ def check_common_manifest(root):
                                    % (pkg, cls)))
     if not violations and not find_common_dirs(root):
         violations.append(('SK1', '-', 1,
-                           '未发现 -common 模块（含 web|error|i18n|config 固定包）——横切骨架件按 init-checklist 初始化'))
+                           '未发现 -common 模块（含 web|error|i18n|config|audit 固定包）——横切骨架件按 init-checklist 初始化'))
 
 
 def check_crosscut_artifacts(root):

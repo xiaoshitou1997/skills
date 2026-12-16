@@ -91,19 +91,20 @@ def check_carrier_position(root):
 
 
 def check_entities(root):
-    """F3 实体落位与命名：@Entity 类落 entity/ 包、类名 Entity 尾缀、@Table 显式声明表名；
+    """F3 实体落位与命名：业务实体落 entity/ 包；-common 固定包机制实体（otp/audit 等随机制包落位）
+    豁免 entity/ 包位判据，其余命名与 @Table 判据全实体同判；
     F12 实体字段禁原生浮点类型（double/float/Double/Float——金额与比率一律 BigDecimal，精确小数条款执法）。"""
     for p, rel, content in java_tree(root):
-        if '\nimport jakarta.persistence.Entity;' not in content and '\nimport javax.persistence.Entity;' not in content \
-                and not re.search(r'^import\s+(?:jakarta|javax)\.persistence\.Entity;', content, re.M):
+        if not re.search(r'^import\s+(?:jakarta|javax)\.persistence\.Entity;', content, re.M):
             continue
         parts = rel.replace(os.sep, '/').split('/')
         in_entity = 'entity' in parts
+        in_common_fixed = any(part == 'common' or part.endswith('-common') for part in parts)
         m = re.search(r'(?:class|interface)\s+(\w+)', content)
         name = m.group(1) if m else os.path.basename(p)[:-5]
-        if not in_entity:
+        if not in_entity and not in_common_fixed:
             violations.append(('F3', rel, line_of(content, content.find('persistence.Entity')),
-                               '@Entity 实体 %s 落在 entity/ 包外' % name))
+                               '@Entity 实体 %s 落在 entity/ 包外（-common 固定包机制实体随机制包落位豁免）' % name))
             continue
         if not name.endswith('Entity'):
             violations.append(('F3', rel, 1, '实体类名 %s 缺 Entity 尾缀' % name))
@@ -190,8 +191,7 @@ def check_role_suffixes(root):
             if os.path.basename(dp) != domain or '/src/test/' in dp.replace(os.sep, '/'):
                 continue  # 测试夹具豁免（主代码范围条款）
             for fn in fns:
-                if fn.endswith('.java') and not fn[:-5].endswith(suffix) \
-                        and not re.match(r'^\w+Controller$', fn[:-5]) if suffix != 'Service' else False:
+                if fn.endswith('.java') and not fn[:-5].endswith(suffix):
                     violations.append(('F9', os.path.relpath(os.path.join(dp, fn), root), 1,
                                        '类名 %s 与所在 %s 包角色不符（须 %s 尾缀）' % (fn[:-5], domain, suffix)))
 

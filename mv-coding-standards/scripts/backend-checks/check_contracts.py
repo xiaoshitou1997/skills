@@ -2,9 +2,9 @@
 # -*- coding: utf-8 -*-
 """载体契约迁移期机检——skills 立法判据的通用文本扫描实现。
 
-定位：存量项目按 mv-coding-standards 立法对齐改造期间的扫描工具，文本级判据、
-不依赖编译；改造完成即退役本工具，机检收敛回项目内构建期机检（ArchUnit 规则
-单测等，见 java-guide「构建期机检」）。判据与条款同源并同批维护，细则与条款
+定位：文本级判据、不依赖编译。骨架项目随 CI 构建期首步经 run_checks.py 常驻执行；
+存量项目对齐改造期直接对项目根执行。编译级判据由项目内 ArchUnit 规则单测承载
+（见 java-guide「构建期机检」）。判据与条款同源并同批维护，细则与条款
 映射见同目录 README.md；工具判据与条款判据不一致按双真源漂移处理。
 
 用法：
@@ -104,7 +104,7 @@ def check_carriers(root, domain, violations):
                                '裸条目类 %s（实体名+Item，无 Page 前缀无方向中缀）禁止'
                                '——分页条目 Page${Entity}Item、写动作条目 ${Action}${Entity}ReqItem/RespItem' % name))
 
-        # A6 per-实体 Page 容器退役（统一容器 Paged）
+        # A6 per-实体 Page 容器退役（统一容器 PageResp）
         if re.match(r'^Page\w+Resp$', name):
             violations.append(('A6', rel, 1, '%s：per-实体 Page 容器已退役，出网统一 PageResp<E>' % name))
 

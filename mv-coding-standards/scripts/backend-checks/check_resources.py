@@ -230,14 +230,15 @@ def check_i18n_parity(root):
         only_zh = key_sets['zh_CN'] - key_sets['en_US']
         only_en = key_sets['en_US'] - key_sets['zh_CN']
         for k in sorted(only_zh):
-            violations.append(('R5', rel, 1, '键 %s 缺 en_US 双语' % k))
+            violations.append(('R5', 'messages_en_US.properties', 1, '键 %s 缺 en_US 双语' % k))
         for k in sorted(only_en):
-            violations.append(('R5', rel, 1, '键 %s 缺 zh_CN 双语' % k))
+            violations.append(('R5', 'messages_zh_CN.properties', 1, '键 %s 缺 zh_CN 双语' % k))
 
 
 I18N_TRAILING = {
-    # 属性词族（封闭）
-    'message', 'label', 'title', 'description', 'name', 'text', 'reason', 'hint',
+    # 属性词族封闭（java-guide「枚举与类型安全」全域统一属性词表：message/label/desc/hint；
+    # 展示名 label、错误与系统文案 message；name/title 同义属性不设立。新词先修订条款再入表）
+    'message', 'label', 'desc', 'hint',
 }
 
 

@@ -26,7 +26,8 @@ SECRET_KEY = re.compile(r'(?i)(password|passwd|token|secret|api[_-]?key|access[_
 APP_TAG_FORMULA = re.compile(r'-[0-9a-f]{12}-\d{14}$')
 # 官方中间件豁免名单=build-contract「镜像身份契约」闭集，新中间件先修订该条再入机检
 OFFICIAL_MIDDLEWARE = re.compile(
-    r'^(postgres|mysql|mariadb|redis|nginx|minio|zot|harbor|portainer|sftpgo|registry)[:@]', re.I)
+    r'^(postgres|mysql|mariadb|redis|nginx|minio|zot|harbor|portainer|sftpgo|registry|'
+    r'k3s|traefik|eclipse-temurin|amazoncorretto)[:@]', re.I)
 
 violations = []
 
@@ -166,12 +167,12 @@ def check_workload(doc, rel):
                 violations.append(('K4', rel, '%s/%s' % (name, cname),
                                    '容器 %s 环境变量 %s 疑似明文凭证——走 secretKeyRef 引用' % (cname, ek)))
 
-        # K5 应用镜像 Tag 公式（官方中间件豁免）
+        # K5 应用镜像 Tag 公式（官方中间件豁免；无标签镜像同样违例——镜像固定具体版本）
         image = str(c.get('image', ''))
-        if image and ':' in image and not APP_TAG_FORMULA.search(image) \
-                and not OFFICIAL_MIDDLEWARE.match(image.split('/')[-1]):
+        if image and not OFFICIAL_MIDDLEWARE.match(image.split('/')[-1]) \
+                and (':' not in image or not APP_TAG_FORMULA.search(image)):
             violations.append(('K5', rel, '%s/%s' % (name, cname),
-                               '容器 %s 镜像 %s 不合应用 Tag 公式（官方中间件豁免）' % (cname, image)))
+                               '容器 %s 镜像 %s 不合应用 Tag 公式或无标签（官方中间件豁免）' % (cname, image)))
 
 
 def find_manifests(path):

@@ -6,3 +6,22 @@ services:
       - ".env.${APP_ENV:-dev}"
     ports:
       - "${HOST_PORT:-8080}:${CONTAINER_PORT:-8080}"
+    # 探针工具与端点须实测核实后定稿（healthcheck-probes 判定树：专用健康端点；不双回落）。
+    # 下例为 Spring Boot readiness 基线形态——非 Java 栈按应用实际健康端点与镜像内可用工具改写，无法核实即按豁免处理。
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:${CONTAINER_PORT:-8080}/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    deploy:
+      resources:
+        # 限额按 resources-logging 服务类型取值表与实际负载调整；Java 应用基线 1g-4g，偏离行内注释写明原因
+        limits:
+          cpus: "1.0"
+          memory: 1g
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

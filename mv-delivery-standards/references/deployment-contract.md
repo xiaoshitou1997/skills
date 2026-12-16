@@ -15,7 +15,7 @@
 - **版本与回滚历史**：恢复自动回滚前须实现完整的原子提交记录，记录实际执行顺序，并仅从已完整提交的同环境记录确定回滚目标；部分记录必须拒用。旧历史的顺序与完整性无法从文件名或 `releases.tsv` 的单行记录证明，须人工核验，不能自动选作回滚依据。这些条件尚未实现，当前回滚关闭。版本清单不能单独证明实际运行状态；恢复前还须核验镜像身份、配置和依赖状态。
 - **部署流程不构建镜像**，只加载并运行不可变镜像；`docker compose` 一律 `--no-build --pull never`。
 - **双探针**：可运行服务暴露 readiness 与 liveness 两个健康端点（Spring Boot 服务经 Actuator 健康组实现，条款见 mv-coding-standards 的 spring-guide「健康探测」）。liveness 只反映进程内状态、不聚合外部依赖；readiness 反映可接流状态并聚合关键依赖，是部署验证与晋级门禁的探活依据。`FF_HEALTH_URL` 指向 readiness 端点；未配置时 dev 不产生可晋级收据、prod 直接拒绝部署。
-- 编排映射：收据与 prod 门禁要求 `FF_HEALTH_URL` 指向的 readiness 端点通过，且全部已发现容器运行、已配置的 HEALTHCHECK 为 healthy；未配置 HEALTHCHECK 的容器不因此被拒绝。HEALTHCHECK 属 liveness 观测，单独通过记 `liveness-only` 档、不产生可晋级收据。单个 URL 成功不证明各服务 readiness；仅声明单服务单副本且运行单容器时可记 strong；目标机须有 `python3` 解析配置，缺失或解析失败时不能记 strong，多服务或多容器 dev 记 `readiness-partial`、不产生可晋级收据，prod 验证失败。Compose 基线只有容器级 HEALTHCHECK（liveness 语义，仅标记状态、不自动重启）；镜像内 HEALTHCHECK 由模块 `Dockerfile.delivery` 声明（指向 liveness 端点，`start_period` 覆盖启动期）。swarm/k8s 接入后按 `livenessProbe`/`readinessProbe` 原生分列（失败重启/摘流），替换上述映射。
+- 编排映射：判档规则（strong/`readiness-partial`/`liveness-only`/`running-only`）以 [配置参考](configuration.md) 的 FF_HEALTH_URL 条目为单一事实源，本契约不重复维护。映射本体：Compose 基线只有容器级 HEALTHCHECK（liveness 语义，仅标记状态、不自动重启）；镜像内 HEALTHCHECK 由模块 `Dockerfile.delivery` 声明（指向 liveness 端点，`start_period` 覆盖启动期）。swarm/k8s 接入后按 `livenessProbe`/`readinessProbe` 原生分列（失败重启/摘流），替换该映射。
 
 ## 环境变量
 

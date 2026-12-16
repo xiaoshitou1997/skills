@@ -34,10 +34,14 @@ violations = []
 
 
 def check_service(name, svc, rel):
-    # CO1 healthcheck 必配（探针验证服务履职，端口绑定 ≠ 履职）
+    restart = svc.get('restart')
+    # 一次性初始化任务显式形态：restart: "no"（SKILL「Compose 编排」规则 7——显式声明机器可判，省略形态不豁免）
+    is_init_task = restart == 'no'
+    # CO1 healthcheck 必配（探针验证服务履职，端口绑定 ≠ 履职；一次性初始化任务豁免）
     hc = svc.get('healthcheck')
     if not isinstance(hc, dict) or 'test' not in hc:
-        violations.append(('CO1', rel, name, 'service %s 缺 healthcheck——探针验证服务履职与就绪' % name))
+        if not is_init_task:
+            violations.append(('CO1', rel, name, 'service %s 缺 healthcheck——探针验证服务履职与就绪（一次性初始化任务须显式 restart: "no" 豁免）' % name))
     else:
         interval = str(hc.get('interval', ''))
         timeout = str(hc.get('timeout', ''))
@@ -67,9 +71,9 @@ def check_service(name, svc, rel):
             or 'max-size' not in opts or 'max-file' not in opts:
         violations.append(('CO4', rel, name, 'service %s 缺 logging 轮转（driver json-file + max-size + max-file）' % name))
 
-    # CO5 restart 策略
-    if svc.get('restart') != 'unless-stopped':
-        violations.append(('CO5', rel, name, "service %s restart 应为 unless-stopped（现 %s）" % (name, svc.get('restart'))))
+    # CO5 restart 策略（常驻服务 unless-stopped；一次性初始化任务显式 restart: "no"）
+    if restart != 'unless-stopped' and restart != 'no':
+        violations.append(('CO5', rel, name, "service %s restart 应为 unless-stopped（一次性初始化任务显式 \"no\"；现 %s）" % (name, restart)))
 
     # CO6 凭证不内嵌明文
     env = svc.get('environment')
@@ -82,12 +86,12 @@ def check_service(name, svc, rel):
         if SECRET_KEY.search(str(k)) and not (str(v).startswith('${') or str(v) == '' or '/run/secrets/' in str(v)):
             violations.append(('CO6', rel, name, 'service %s 环境变量 %s 疑似明文凭证——凭证走 env/secrets 引用不内嵌' % (name, k)))
 
-    # CO7 应用镜像 Tag 公式（中间件官方镜像豁免）
+    # CO7 应用镜像 Tag 公式（官方中间件豁免；无标签镜像同样违例——镜像固定具体版本）
     image = str(svc.get('image', ''))
-    if image and ':' in image and not APP_TAG_FORMULA.search(image) \
-            and not OFFICIAL_MIDDLEWARE.match(image.split('/')[-1]):
+    if image and not OFFICIAL_MIDDLEWARE.match(image.split('/')[-1]) \
+            and (':' not in image or not APP_TAG_FORMULA.search(image)):
         violations.append(('CO7', rel, name,
-                           'service %s 镜像 %s 不合应用 Tag 公式（<版本>-<sha12>-<时间戳>；官方中间件豁免）' % (name, image)))
+                           'service %s 镜像 %s 不合应用 Tag 公式或无标签（<版本>-<sha12>-<时间戳>；官方中间件豁免）' % (name, image)))
 
 
 def find_compose_files(path):
