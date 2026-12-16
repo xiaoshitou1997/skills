@@ -10,7 +10,10 @@
 
 ```java
 public interface Localizable {
-    String getLocaleKey();
+
+    default String getLocaleKey() {
+        return LocaleKeys.baseKey("dict", (Enum<?>) this);
+    }
 }
 ```
 
@@ -1291,8 +1294,7 @@ public class SecurityConfig {
             .csrf(csrf -> csrf
                 .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                 .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-                .sessionCookieCustomizer(cookie -> cookie.setName("ADMINSESSIONID")))
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
             .exceptionHandling(ex -> ex.authenticationEntryPoint(entryPoint).accessDeniedHandler(accessDeniedHandler))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/api/v1/admin/sessions").permitAll()
@@ -1327,8 +1329,7 @@ public class SecurityConfig {
     public AuthenticationManager userAuthenticationManager(
         @Qualifier("userAccountUserDetailsService") UserDetailsService userDetailsService,
         PasswordEncoder passwordEncoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(userDetailsService);
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
         return new ProviderManager(provider);
     }
@@ -1337,8 +1338,7 @@ public class SecurityConfig {
     public AuthenticationManager adminAuthenticationManager(
         @Qualifier("adminUserDetailsService") UserDetailsService userDetailsService,
         PasswordEncoder passwordEncoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(userDetailsService);
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
         return new ProviderManager(provider);
     }
@@ -1818,7 +1818,7 @@ public class UserService {
 
 ### 权限点与初始管理员
 
-权限点码无 Java 枚举定义——码唯一真源是版本化种子（V2 迁移，见「Flyway V2」），判定以字面串 exact-match 引用（`@PreAuthorize("hasAuthority('server:list:update')")`），权限码溯源落构建期机检（判定字面串必须存在于种子码集）。管理面准入装配如下（独立管理账号表 `admin_users`，非 RBAC）；RBAC 全件见样板区「RBAC 分化档」：
+权限点码无 Java 枚举定义——码唯一真源是版本化种子（V2 迁移，见「Flyway V2」），判定以字面串 exact-match 引用（`@PreAuthorize("hasAuthority('server:list:update')")`），权限码溯源落构建期机检（判定字面串必须存在于种子码集）。管理面准入装配如下（独立管理账号表 `admin_users`，非 RBAC）；管理面独立会话 cookie 定名（Security 6 的 sessionCookieCustomizer）在 Security 7 已移除且无 DSL 替代，落地通道待官方迁移文档查证后补全，双链双 cookie 隔离判据不变；RBAC 全件见样板区「RBAC 分化档」：
 
 ```java
 @Service
