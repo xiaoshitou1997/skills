@@ -10,7 +10,7 @@ query 按用户真实表述风格编写，自含上下文，不依赖具体仓�
 """
 
 CASES = [
-    # --- mv-design-standards：需求、架构、选型、设计文档图件与新项目骨架 ---
+    # --- mv-design-standards：需求、架构、选型与设计文档 ---
     {'skill': 'mv-design-standards', 'kind': 'positive',
      'query': '客户要做场馆预约系统，先梳理角色、预约冲突和取消规则，不写 PRD，也先别选技术栈'},
     {'skill': 'mv-design-standards', 'kind': 'positive',
@@ -47,15 +47,15 @@ CASES = [
      'query': '项目里要引入一个新的 Redis 客户端库，按约定该怎么评估'},
     {'skill': 'mv-design-standards', 'kind': 'positive',
      'query': '盘点一下这个项目现在用了哪些框架，版本都锁定在哪里'},
-    {'skill': 'mv-design-standards', 'kind': 'positive',
+    {'skill': 'mv-design-standards', 'kind': 'negative', 'instead': 'mv-diagram-authoring',
      'query': '帮我画一张生产环境物理组网图：两台核心交换机、四台接入交换机、出口防火墙走双运营商'},
-    {'skill': 'mv-design-standards', 'kind': 'positive',
+    {'skill': 'mv-design-standards', 'kind': 'negative', 'instead': 'mv-diagram-authoring',
      'query': '画一张用户登录的时序图，要高清 PNG，后面我自己用'},
-    {'skill': 'mv-design-standards', 'kind': 'positive',
+    {'skill': 'mv-design-standards', 'kind': 'negative', 'instead': 'mv-diagram-authoring',
      'query': '把 Word 文档第 3 节那张部署架构图替换成新版本，位置和比例别变'},
-    {'skill': 'mv-design-standards', 'kind': 'positive',
+    {'skill': 'mv-design-standards', 'kind': 'negative', 'instead': 'mv-project-init',
      'query': '新项目开仓库，Spring Boot 后端加 shadcn-admin 管理端，骨架和本地环境一起搭起来'},
-    {'skill': 'mv-design-standards', 'kind': 'positive',
+    {'skill': 'mv-design-standards', 'kind': 'negative', 'instead': 'mv-project-init',
      'query': '给现有项目新增一个 Taro 小程序端，把工程初始化好'},
     {'skill': 'mv-design-standards', 'kind': 'negative', 'instead': 'mv-coding-standards',
      'query': '需求和验收已确认，只检查这个 Spring Boot Service 的事务边界写法，不做业务分析'},
@@ -71,6 +71,24 @@ CASES = [
      'query': '帮这次的改动写一条规范的提交信息'},
     {'skill': 'mv-design-standards', 'kind': 'negative',
      'query': '给一张独立照片调亮度，不要放进文档'},
+
+    # --- mv-diagram-authoring：工程制图、渲染与文档配图 ---
+    {'skill': 'mv-diagram-authoring', 'kind': 'positive',
+     'query': '帮我画一张生产环境物理组网图：两台核心交换机、四台接入交换机、出口防火墙走双运营商'},
+    {'skill': 'mv-diagram-authoring', 'kind': 'positive',
+     'query': '画一张用户登录的时序图，要高清 PNG，后面我自己用'},
+    {'skill': 'mv-diagram-authoring', 'kind': 'positive',
+     'query': '把 Word 文档第 3 节那张部署架构图替换成新版本，位置和比例别变'},
+    {'skill': 'mv-diagram-authoring', 'kind': 'negative', 'instead': 'mv-design-standards',
+     'query': '订单、库存、会员三个域的系统该怎么拆服务，先定架构再画图'},
+
+    # --- mv-project-init：新项目骨架初始化 ---
+    {'skill': 'mv-project-init', 'kind': 'positive',
+     'query': '新项目开仓库，Spring Boot 后端加 shadcn-admin 管理端，骨架和本地环境一起搭起来'},
+    {'skill': 'mv-project-init', 'kind': 'positive',
+     'query': '给现有项目新增一个 Taro 小程序端，把工程初始化好'},
+    {'skill': 'mv-project-init', 'kind': 'negative', 'instead': 'mv-design-standards',
+     'query': '新项目后端该选单体还是微服务，先给个结论'},
 
     # --- mv-coding-standards：后端/前端/测试编码与测试写法 ---
     {'skill': 'mv-coding-standards', 'kind': 'positive',

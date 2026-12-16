@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXEMPT = [
     'tests/test_*.py',                              # unittest/pytest 按文件名发现
     '.github/*',                                    # GitHub Actions 按路径加载
-    'fig-demo/*',                                   # 演示图集：收录本体即交付物
+    'mv-diagram-authoring/fig-demo/*',               # 演示图集：收录本体即交付物
     'mv-toolchain-manager/scripts/installer/*.py',  # 安装器包模块：包内 import
     'LICENSE',
     '.gitignore',

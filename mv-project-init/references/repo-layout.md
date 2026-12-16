@@ -1,6 +1,6 @@
 # 仓库布局与基础设施拓扑
 
-mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill「新项目初始化」判据使用。既有项目以实际布局为准。
+mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill 仓库布局判据使用。既有项目以实际布局为准。
 
 ## 单仓多模块布局
 
@@ -13,7 +13,7 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 ├── <project>-service/       可运行入口：controller/ 平铺，端点按域资源组织
 ├── <project>-entity/        可选：第二个可运行消费者出现才拆，默认并入 service 分包
 ├── <project>-web/           用户端网页（含按需 Portal）与运营管理后台共用的前端工程
-├── <project>-user-mp/       用户端 Taro H5/小程序（按需，一工程双编译目标）
+├── <project>-user-mp/       用户端 H5/小程序（按需，运行时形态按项目登记；Taro 一工程双编译目标）
 ├── docs/                    工程文档：PRD、HLD、LLD、ADR、API 文档等
 ├── deploy/                  项目级交付定义：compose.delivery.yml、交付 env
 ├── .env.example             环境变量样例（占位值）
@@ -38,7 +38,7 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill�
 ├── <project>-<域>-api/          被其他服务消费的域才建
 ├── <project>-user-web/          用户端网页（公开网站与按需 Portal）
 ├── <project>-admin-web/         运营管理后台界面
-├── <project>-user-mp/           用户 H5/小程序（按需）
+├── <project>-user-mp/           用户 H5/小程序（按需，形态按项目登记）
 ├── docs/                        工程文档（PRD、HLD、LLD、ADR、API 文档等）
 └── deploy/                      项目级交付定义（compose.delivery.yml、交付 env）
 ```

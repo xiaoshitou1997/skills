@@ -11,6 +11,8 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(sys.argv[1]).expanduser().resolve() if __name__ == '__main__' and len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
 SKILLS = {
     'mv-design-standards',
+    'mv-diagram-authoring',
+    'mv-project-init',
     'mv-coding-standards',
     'mv-delivery-standards',
     'mv-git-publisher',
@@ -24,6 +26,8 @@ SKILLS = {
 # mv-delivery-standards 覆盖 build+delivery 两段,按交付伞词登记为 delivery。
 STAGES = {
     'mv-design-standards': 'design',
+    'mv-diagram-authoring': 'design',
+    'mv-project-init': 'design',
     'mv-coding-standards': 'impl',
     'mv-delivery-standards': 'delivery',
     'mv-ops-standards': 'operate',
