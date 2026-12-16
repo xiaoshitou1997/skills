@@ -1,6 +1,6 @@
 ---
 name: mv-project-init
-description: 新项目从零初始化可运行骨架时使用：仓库布局与模块划分、Spring Boot 后端骨架、shadcn-admin 运营管理后台工程、用户端网页工程、用户端 H5/小程序工程、数据库首迁与种子数据、环境配置与 .env 样例、CI 样例、本地验证收尾；既有项目新增端或新增模块的落位。用户说初始化项目、开新仓库、搭骨架、新增一个端即触发。系统形态判定与技术栈选型归 mv-design-standards（按其判定与基线落位，不重复判定）；骨架代码写法归 mv-coding-standards；镜像构建与交付编排归 mv-delivery-standards。
+description: 新项目从零初始化可运行骨架时使用：仓库布局与模块划分、Spring Boot 后端骨架、运营管理后台工程（企业资产后台或 shadcn-admin 二开，按基线判定落位）、用户端网页工程、用户端 H5/小程序/uni-app 工程、数据库首迁与种子数据、环境配置与 .env 样例、CI 样例、本地验证收尾；既有项目新增端或新增模块的落位。用户说初始化项目、开新仓库、搭骨架、新增一个端（含 uni-app 端）即触发。系统形态判定与技术栈选型归 mv-design-standards（按其判定与基线落位，不重复判定）；骨架代码写法归 mv-coding-standards；设计体系与形态 Profile 归 mv-ui-system；镜像构建与交付编排归 mv-delivery-standards。
 ---
 
 # 新项目初始化
@@ -26,9 +26,9 @@ description: 新项目从零初始化可运行骨架时使用：仓库布局与�
 
 1. 建仓库：执行 `git init`，默认分支 `main`，开发分支 `dev`。初始化不自动授权提交；用户未明确要求提交且项目未确认提交授权时继续搭建骨架，保留工作区与暂存区。用户明确要求首次提交或项目已确认首次提交授权时，首个提交为空提交并在 `main` 先行推送，命令与固定提交消息按 mv-git-publisher「新仓库首次提交与推送」执行；推送后创建并切换 `dev` 分支，README、骨架代码等内容提交在 `dev` 进入。
 2. 后端骨架：Spring Boot 4 + JPA + PostgreSQL + Flyway 首迁（V1 建表与种子数据）、统一包络、readiness/liveness 双探针、错误码枚举与双语资源骨架、`.dockerignore` 与 `Dockerfile.delivery`（按 mv-delivery-standards 构建契约字面模板：eclipse-temurin:25-jre、非 root 10001、端口 8080）；模块划分按「仓库布局判据」。
-3. 运营管理后台界面：共用 Web 时在同一工程内初始化管理路由与布局；独立时初始化管理端工程。以 shadcn-admin（github.com/satnaing/shadcn-admin）直接二开起步，按项目实际功能适配裁剪（与当前项目无关的演示页面、菜单项、按钮、演示数据全部删除，侧栏导航裁剪到只剩当前项目菜单），细则按 mv-coding-standards 的 Vite SPA 条款执行；对接后端包络与 RBAC 权限点（多用户系统；单管理员工具端无权限点）。
+3. 运营管理后台界面：共用 Web 时在同一工程内初始化管理路由与布局；独立时初始化管理端工程。起步基线按 mv-coding-standards vite-spa-guide「后台基线」判定落位：企业前端资产可用时从企业资产起步（消费判据见 frontend-guide「企业前端资产消费」）；资产未可用期间以 shadcn-admin（github.com/satnaing/shadcn-admin）直接二开起步，按项目实际功能适配裁剪（与当前项目无关的演示页面、菜单项、按钮、演示数据全部删除，侧栏导航裁剪到只剩当前项目菜单），细则按 mv-coding-standards 的 Vite SPA 条款执行；对接后端包络与 RBAC 权限点（多用户系统；单管理员工具端无权限点）。
 4. 用户端网页（按需）：确认公开网站与用户后台（Portal）的范围；共用 Web 时在同一工程内初始化相应路由、布局和权限，独立时初始化用户端网页工程。用户端网页不设模板基线，技术选型按产品形态与用户确认；网站和 Portal 可共用工程或按独立发布、技术需求分开。
-5. 用户端 H5/小程序（按需）：运行时形态按 mv-design-standards「架构与选型」前端运行时形态登记落位（React H5、uni-app、Taro，以项目技术基线已登记的形态为准），不设默认；已选 Taro 的工程条款见 mv-coding-standards 的 Taro 条款，uni-app 的写法规范待从实仓抽提立法，抽提前按项目实仓现状落位并在交付说明记录；App 使用 H5 时按项目确定原生壳与平台能力并逐项验证。
+5. 用户端 H5/小程序（按需）：运行时形态按 mv-design-standards「架构与选型」前端运行时形态登记落位——移动端按运行形态三问选型（需要 App 壳或内嵌 H5 → uni-app，需要小程序 → Taro，纯移动浏览器页 → React H5），以项目技术基线已登记的形态为准，不设默认；已选 Taro 的工程条款见 mv-coding-standards 的 Taro 条款，已选 uni-app 的一致性条款见 mv-coding-standards uni-app-guide（工程细节待实仓抽提，抽提前按项目实仓现状落位并在交付说明记录）；App 使用 H5 时按项目确定原生壳与平台能力并逐项验证。
 6. 环境配置：基础设施依赖不跨项目共享，PostgreSQL、Redis、RabbitMQ、RustFS、SFTPGo 按项目需要纳入项目部署栈（一项目一 stack/ns，编排、healthcheck、凭据注入按 mv-delivery-standards 的 compose 条款）；本地开发连接信息走项目 `.env`。`.env.example` 只记录配置键与占位值并纳入版本控制，真实 env 文件保持未跟踪。`.gitignore` 忽略 `.env*` 并以 `!.env.example` 放行样例。
 7. 首次迁移与种子数据：需要数据库的项目建立 V1；已确认的 RBAC 权限点、菜单及字典按实际范围加入种子数据（幂等 upsert），与代码同版本发布。种子脚本不含任何账号凭据：初始管理员由启动期初始化器按环境变量注入并幂等 upsert（单管理员工具端与多用户后端同一套种子机制，见 mv-security-standards「认证」）。不预置订单、会员、支付等未确认业务表，也不为无管理端的项目创建演示菜单。
 8. CI 样例：PR 触发「编译 + lint + 单测」工作流样例（GitHub Actions），作为项目最小门禁起点按项目演进调整；口径与样例正文见 [repo-layout](references/repo-layout.md) 的 CI 样例条款。
@@ -48,7 +48,7 @@ description: 新项目从零初始化可运行骨架时使用：仓库布局与�
 
 初始化产物与交付说明在其小节内写明；验证结果如实记录，未执行的检查明确写「未执行」，不写成「通过」。
 
-跨 skill 边界：系统形态判定、技术栈选型与基线维护归 mv-design-standards，本 skill 按其结论落位；骨架代码与测试写法归 mv-coding-standards；镜像构建、compose 编排与交付管线归 mv-delivery-standards；认证与凭据安全判据归 mv-security-standards；提交与推送按 mv-git-publisher 且需授权；本机工具链准备归 mv-toolchain-manager。
+跨 skill 边界：系统形态判定、技术栈选型与基线维护归 mv-design-standards，本 skill 按其结论落位；骨架代码与测试写法归 mv-coding-standards；设计体系落位、令牌覆盖脚手架与形态 Profile 归 mv-ui-system；镜像构建、compose 编排与交付管线归 mv-delivery-standards；认证与凭据安全判据归 mv-security-standards；提交与推送按 mv-git-publisher 且需授权；本机工具链准备归 mv-toolchain-manager。
 
 ## 参考
 

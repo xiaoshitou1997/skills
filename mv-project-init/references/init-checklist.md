@@ -14,7 +14,7 @@
 
 ## 运营管理后台
 
-1. 以 shadcn-admin（github.com/satnaing/shadcn-admin）直接二开为基准起步：Vite + React SPA + TypeScript strict + shadcn-ui（TailwindCSS + RadixUI）+ TanStack Router（栈细节以 shadcn-admin 为权威）。
+1. 起步基线按 mv-coding-standards vite-spa-guide「后台基线」判定落位：企业前端资产可用时从企业资产起步；资产未可用期间以 shadcn-admin（github.com/satnaing/shadcn-admin）直接二开为基准起步：Vite + React SPA + TypeScript strict + shadcn-ui（TailwindCSS + RadixUI）+ TanStack Router（栈细节以 shadcn-admin 为权威）。
 2. 衍生裁剪：与当前项目无关的元素删干净——模板演示数据、示例页面（tasks/users/charts 一类模板自带页面）、无关菜单项与按钮全部移除，侧栏导航数据裁剪到只剩当前项目菜单，删除不用的示例路由并清理路由树；认证布局壳保留、模板自带第三方认证示例随裁剪移除，认证层替换为项目认证。
 3. 接入骨架：服务层封装（统一 base URL、包络解析、超时与取消）、双语文案骨架、错误码映射、RBAC 权限标识消费（多用户系统）。
 4. 验收：dev server 启动；已确认认证范围时验证对接后端的真实登录，已确认真实列表及权限范围时验证列表包络与权限点。未确认的认证或列表不构造业务功能；记录对应验收未执行及原因，不声称通过。
@@ -28,7 +28,7 @@
 
 ## 用户端 H5/小程序
 
-1. 运行时形态按 mv-design-standards「架构与选型」前端运行时形态登记落位（React H5、uni-app、Taro，以项目技术基线已登记的形态为准），不设默认；本节以已立条款的 Taro 形态展开：`taro init`（React 语法 + TypeScript），编译目标 weapp + h5。
+1. 运行时形态按 mv-design-standards「架构与选型」前端运行时形态登记落位——移动端按运行形态三问选型（需要 App 壳或内嵌 H5 → uni-app，需要小程序 → Taro，纯移动浏览器页 → React H5），以项目技术基线已登记的形态为准，不设默认；本节以已立条款的 Taro 形态展开：`taro init`（React 语法 + TypeScript），编译目标 weapp + h5。
 2. 工程条款按 mv-coding-standards 的 Taro 条款：路由与 tabbar、样式 rpx 基准、平台差异 API 走适配层。
 3. 请求层复用判断：与用户端网页接口一致时共享服务层封装（抽共享包或初始化时复制并声明同步责任），不一致时独立封装并保持包络一致。
 4. 验收：`npm run dev:h5` 启动；`dev:weapp` 构建产物可在微信开发者工具打开。
