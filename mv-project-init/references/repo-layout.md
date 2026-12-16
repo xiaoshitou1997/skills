@@ -20,14 +20,14 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill �
 └── .github/workflows/       CI 样例
 ```
 
-- 目录名即模块名逐字相同（Maven artifactId、npm name 均取目录名），后缀闭集与切片词规则见 mv-coding-standards 模块命名条款。
+- 目录名即模块名逐字相同（Maven artifactId、npm name 均取目录名），后缀闭集与切片词规则见 mv-backend-engineering 模块命名条款。
 - 前端工程不进后端聚合 pom；后端模块不引用前端目录。
 - 多仓拆分判据见正文「仓库布局判据」；跨项目集成的暴露方拆 api 模块并发包共享，消费方仅引用该模块，不复制 DTO 源码；微服务间调用不在单体规范范围。
 - 每个仓库必建 `docs/` 与 `deploy/`：`docs/` 只放工程文档（PRD、HLD、LLD、ADR、API 文档等），代码、配置与交付物不入内；`deploy/` 只放项目级交付定义——`compose.delivery.yml` 与交付用 `.env.<env>`（本地准备、未跟踪），编排细则归 mv-delivery-standards。镜像定义不进 `deploy/`：各交付模块内 `Dockerfile.delivery` 按构建契约字面模板逐字照抄。
 
 ### C 端双端产品形态
 
-后端按体量取两种形态之一：**单入口**（默认，`<project>-service` 一个可运行服务，controller/ 平铺、管理面准入与 RBAC 权限点区分端，判据见 mv-coding-standards「布局形态」单入口）或**按域微服务**（每服务独占自己的数据库与实体，跨服务数据访问只经 `-api` 契约）。不存在共享数据访问模块的多入口形态——服务分离即各自管库，共享数据层的多部署单元是分布式单体反模式。前端多工程照旧：`<project>-user-web/`（公开网站与按需 Portal，选型按产品与用户确认）、`<project>-admin-web/`（shadcn-admin 二开基线）、`<project>-user-mp/`（按需），各工程独立构建部署，分别配置认证、授权、探针和发布回滚。仅有小程序时不创建用户端网页。
+后端按体量取两种形态之一：**单入口**（默认，`<project>-service` 一个可运行服务，controller/ 平铺、管理面准入与 RBAC 权限点区分端，判据见 mv-backend-engineering「布局形态」单入口）或**按域微服务**（每服务独占自己的数据库与实体，跨服务数据访问只经 `-api` 契约）。不存在共享数据访问模块的多入口形态——服务分离即各自管库，共享数据层的多部署单元是分布式单体反模式。前端多工程照旧：`<project>-user-web/`（公开网站与按需 Portal，选型按产品与用户确认）、`<project>-admin-web/`（shadcn-admin 二开基线）、`<project>-user-mp/`（按需），各工程独立构建部署，分别配置认证、授权、探针和发布回滚。仅有小程序时不创建用户端网页。
 
 ```text
 <project>/
@@ -64,4 +64,4 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill �
 - 最小门禁：PR 触发「后端编译 + 单测」「各端 lint + typecheck + 单测」两条 job，样例用 GitHub Actions，只为已存在的后端或前端模块建立对应 job；跑不通的流水线不入主干。
 - 交付类检查（镜像构建、部署）不在 CI 样例内，归 mv-delivery-standards 的交付流程。
 
-本文只定仓库布局与本地拓扑；后端模块命名细则归 mv-coding-standards，交付编排与部署归 mv-delivery-standards。
+本文只定仓库布局与本地拓扑；后端模块命名细则归 mv-backend-engineering，交付编排与部署归 mv-delivery-standards。

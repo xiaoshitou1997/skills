@@ -1,6 +1,6 @@
 ---
 name: mv-software-evolution
-description: 既有项目的基线与依赖升级、API 兼容迁移、重构计划、技术债治理、遗留系统接入评估与系统退役时使用：升级影响面与兼容边界评估、分阶段迁移与回退方案、expand–contract 兼容迁移、重构行为等价要求、技术债盘点与优先级、退役数据保留与依赖清理。用户说升级基线、依赖升级、技术债盘点、重构迁移、遗留系统接入、系统下线即触发。重构的代码执行归 mv-coding-standards；新技术选型与架构决策归 mv-design-standards。
+description: 既有项目的基线与依赖升级、API 兼容迁移、重构计划、技术债治理、遗留系统接入评估与系统退役时使用：升级影响面与兼容边界评估、分阶段迁移与回退方案、expand–contract 兼容迁移、重构行为等价要求、技术债盘点与优先级、退役数据保留与依赖清理。用户说升级基线、依赖升级、技术债盘点、重构迁移、遗留系统接入、系统下线即触发。重构的代码执行归 mv-backend-engineering；新技术选型与架构决策归 mv-design-standards。
 ---
 
 # 软件演进
@@ -18,7 +18,7 @@ description: 既有项目的基线与依赖升级、API 兼容迁移、重构计
 
 跨 skill 边界：
 
-- **mv-coding-standards**：重构代码执行、行为等价测试编写、升级后回归测试归其编码与测试域；升级方案、兼容路径与回退设计归本域。
+- **mv-backend-engineering**：重构代码执行归其后端编码域；行为等价测试编写与升级后回归测试归 mv-testing-engineering；升级方案、兼容路径与回退设计归本域。
 - **mv-design-standards**：新技术选型、架构决策、依赖准入与版本基线归其选型域；本域执行已批准基线的升级与迁移。
 - **mv-security-standards**：依赖漏洞评级、修复处置与豁免审批归其安全域；本域承接升级执行与验证。
 - **mv-delivery-standards**：升级版本的构建、部署与回滚执行归其交付域。

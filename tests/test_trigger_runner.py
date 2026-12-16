@@ -29,8 +29,8 @@ class TriggerRunnerTests(unittest.TestCase):
         case = {'skill': 'mv-ops-standards', 'kind': 'positive', 'required': ['mv-design-standards']}
         self.assertEqual(runner.verdict(case, ['mv-design-standards', 'mv-ops-standards'])[0], 'PASS')
         self.assertEqual(runner.verdict(case, ['mv-ops-standards'])[0], 'FAIL')
-        self.assertEqual(runner.verdict({'skill': 'mv-coding-standards', 'kind': 'positive'},
-                                        ['mv-toolchain-manager', 'mv-coding-standards'])[0], 'PASS')
+        self.assertEqual(runner.verdict({'skill': 'mv-backend-engineering', 'kind': 'positive'},
+                                        ['mv-toolchain-manager', 'mv-backend-engineering'])[0], 'PASS')
 
     def test_environment_drops_host_modes_and_preserves_environment_auth(self):
         with patch.dict(os.environ, {'CLAUDECODE': '1', 'CLAUDE_CODE_PLUGIN_DIRS': '/old',

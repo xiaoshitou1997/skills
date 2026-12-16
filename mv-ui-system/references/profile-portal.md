@@ -12,7 +12,7 @@
 | 触点接线 | 公开站分享卡 / SEO（Open Graph、Twitter Card、页面标题体系） |
 
 - 双区判据：公开站区（未登录可达的内容与营销页）与用户后台区（登录后个人中心、业务工作台）分路由域组织；公开路由与受保护路由的守卫分层判据沿用 vite-spa-guide 路由条款（`_authenticated` 一类布局路由），Profile 只声明双区边界。
-- 用户中心属于 Portal 区，与运营管理后台（Admin）零交集：用户后台不出现权限点管理界面；权限显隐判据见 mv-coding-standards frontend-guide「权限显隐」。
+- 用户中心属于 Portal 区，与运营管理后台（Admin）零交集：用户后台不出现权限点管理界面；权限显隐判据见 mv-frontend-engineering frontend-guide「权限显隐」。
 - SEO 与分享卡仅公开站区承担；用户后台区为登录态界面，不参与搜索引擎收录，页面标题体系按公开/后台两区分别接线（触点接线清单真源 frontend-guide「品牌触点接线」）。
 - 白名单外差异即违例（SKILL.md 权限边界）：不因公开站属性私增色彩语义角色或第二套组件契约；营销素材（插画、活动图）不伪装成令牌键（component-contract「裸值禁令」同判）。
 

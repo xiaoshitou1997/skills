@@ -1,0 +1,3 @@
+interface:
+  display_name: "集成契约"
+  short_description: "集成契约（包络与错误码公式、幂等键与重放语义、RESTful 端点形态、消息体契约、防腐层与超时重试）；服务端实现归 mv-backend-engineering。"

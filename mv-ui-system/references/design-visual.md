@@ -1,6 +1,6 @@
 # 设计视觉原则（design visual）
 
-适用范围：三形态共用的视觉原则层——色彩语义、字体、图标族约定、动效与主题的原则判据；与 [design-tokens.md](design-tokens.md) 的键值表互为原则与取值两层。优先级：用户终审定版的视觉原则 → 本文 → 各形态 Profile。边界：交互原则与体验细则（反馈、容错、可访问性写法）真源在 mv-coding-standards ux-interaction-guide，本文不复制；具体键值与覆盖机制见 design-tokens。
+适用范围：三形态共用的视觉原则层——色彩语义、字体、图标族约定、动效与主题的原则判据；与 [design-tokens.md](design-tokens.md) 的键值表互为原则与取值两层。优先级：用户终审定版的视觉原则 → 本文 → 各形态 Profile。边界：交互原则与体验细则（反馈、容错、可访问性写法）真源在 mv-frontend-engineering ux-interaction-guide，本文不复制；具体键值与覆盖机制见 design-tokens。
 
 ## 色彩语义原则
 
@@ -30,6 +30,6 @@
 
 - 亮/暗双主题是同一语义层的两个值集，不是两套设计：组件契约按语义键适配两主题，不做主题专属组件变体。
 - 主题判据与切换机制以 design-tokens「主题机制」为准；暗主题深度靠面板色差与描边表达，阴影只在亮主题承载深度。
-- 品牌触点（登录页、404/403/500、分享卡）随双主题同批适配；接线清单真源在 mv-coding-standards frontend-guide「品牌触点接线」，本文件只立「两主题齐备」判据。
+- 品牌触点（登录页、404/403/500、分享卡）随双主题同批适配；接线清单真源在 mv-frontend-engineering frontend-guide「品牌触点接线」，本文件只立「两主题齐备」判据。
 
 本文只立视觉原则层判据；键值表与覆盖机制见 [design-tokens.md](design-tokens.md)，形态差异白名单见 profile-admin / profile-portal / profile-h5 三件。

@@ -147,7 +147,7 @@ node -e "const fs=require('fs'),path=require('path'),crypto=require('crypto');le
 
 ## 构建期机检
 
-机械判据条款落 lint 机检，违例即构建失败，不靠评审兜底；规则清单随条款同批维护。后端机检清单见 [java-guide.md](java-guide.md)「构建期机检」。
+机械判据条款落 lint 机检，违例即构建失败，不靠评审兜底；规则清单随条款同批维护。后端机检清单见 mv-backend-engineering java-guide「构建期机检」。
 
 - `no-explicit-any` 与双重断言拦截（TypeScript 类型契约条款）。
 - `dangerouslySetInnerHTML` 及框架等价物拦截，富文本渲染前经 DOMPurify 消毒（安全基线条款）。
@@ -160,6 +160,6 @@ node -e "const fs=require('fs'),path=require('path'),crypto=require('crypto');le
 ## 测试基线
 
 - 业务逻辑（映射、校验、状态流转）与行为改动必须有对应单测；测试断言行为结果而非实现细节（不锁内部函数调用次数一类）；修复缺陷时先补一条能复现该缺陷的测试再修复，测试随产品代码同一变更提交。
-- 测试分层、覆盖率口径与测试代码写法统一按本 skill SKILL.md「测试」分节（前端条款见 [frontend-testing.md](frontend-testing.md)）执行；使用项目现有测试框架与脚本，不为规范而更换框架，未实际运行不声称通过。
+- 测试分层、覆盖率口径与测试代码写法统一按 mv-testing-engineering SKILL「测试」章（前端条款见 mv-testing-engineering frontend-testing）执行；使用项目现有测试框架与脚本，不为规范而更换框架，未实际运行不声称通过。
 
 本文只覆盖前端编码与审查的通用工程条款；技术栈选型、本机调试、构建交付与文档产出分别归对应 skill，视觉风格以项目设计系统为准。

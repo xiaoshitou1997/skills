@@ -1,0 +1,3 @@
+interface:
+  display_name: "前端工程规范"
+  short_description: "前端与跨端工程规范（React/Vite SPA/shadcn-admin 后台基线、Taro、uni-app、组件分层、类型契约、品牌触点、交互体验基线）；设计体系归 mv-ui-system，测试归 mv-testing-engineering。"

@@ -1,6 +1,6 @@
 ---
 name: mv-delivery-standards
-description: 宿主出包并上传服务器构建镜像时使用（打镜像、出镜像包、构建期镜像扫描、给 Spring Boot 与非 Java 模块交付镜像、排查镜像构建失败），核对镜像身份与包校验（Tag 公式、SHA-256 核对、包清单）时使用；处理部署、晋级、回滚契约与健康验证口径、部署失败排查、确认发布状态时使用；编写或审查 Docker Compose 编排（应用加自带数据库的完整栈）、定 healthcheck 探针、定资源限额与日志轮转、凭证分级生成与注入、规划 k3s/k8s 部署映射时使用。容器操作一律在服务器侧经 SSH 访问，宿主不安装 Docker；当前 dev/prod 部署、回滚、状态查询及目标 plan 入口 fail-closed 关闭，参数校验后拒绝、不访问远端，不得宣称部署可用。编码与测试写法归 mv-coding-standards；交付后稳态运维与事故响应归 mv-ops-standards。
+description: 宿主出包并上传服务器构建镜像时使用（打镜像、出镜像包、构建期镜像扫描、给 Spring Boot 与非 Java 模块交付镜像、排查镜像构建失败），核对镜像身份与包校验（Tag 公式、SHA-256 核对、包清单）时使用；处理部署、晋级、回滚契约与健康验证口径、部署失败排查、确认发布状态时使用；编写或审查 Docker Compose 编排（应用加自带数据库的完整栈）、定 healthcheck 探针、定资源限额与日志轮转、凭证分级生成与注入、规划 k3s/k8s 部署映射时使用。容器操作一律在服务器侧经 SSH 访问，宿主不安装 Docker；当前 dev/prod 部署、回滚、状态查询及目标 plan 入口 fail-closed 关闭，参数校验后拒绝、不访问远端，不得宣称部署可用。编码写法归 mv-backend-engineering，测试写法归 mv-testing-engineering；交付后稳态运维与事故响应归 mv-ops-standards。
 ---
 
 # 容器交付规范
@@ -132,7 +132,7 @@ Compose 编排：
 
 - 镜像构建输出：Git SHA 与构建输入状态、宿主构建命令与产物路径、包名与 SHA-256、镜像 Tag 与 Image ID、未验证的风险；镜像构建证据写明所用包名与校验和，部署收据按 Image ID 关联镜像与包版本，沿 Tag 与 Image ID 可回溯到包。
 - 编排输出：见「编排输出」小节。
-- 边界：编码与测试写法（含应用侧 readiness/liveness 双探针端点实现、应用内日志规范）归 mv-coding-standards；交付后稳态运维（日志聚合、备份演练、巡检、老化重扫）与事故响应归 mv-ops-standards；跨栈凭据生命周期、数据保护与安全评审归 mv-security-standards；宿主工具链准备归 mv-toolchain-manager。运行期故障排查时探针语义与健康日志核验按 Compose 编排规范执行，容器操作本身属容器交付职责。
+- 边界：编码写法（含应用侧 readiness/liveness 双探针端点实现、应用内日志规范）归 mv-backend-engineering，测试写法归 mv-testing-engineering；交付后稳态运维（日志聚合、备份演练、巡检、老化重扫）与事故响应归 mv-ops-standards；跨栈凭据生命周期、数据保护与安全评审归 mv-security-standards；宿主工具链准备归 mv-toolchain-manager。运行期故障排查时探针语义与健康日志核验按 Compose 编排规范执行，容器操作本身属容器交付职责。
 
 ## 参考
 

@@ -1,0 +1,3 @@
+interface:
+  display_name: "后端工程规范"
+  short_description: "后端 Java 工程规范（Spring Boot + JDK 25 基线、分层命名、载体与错误码、事务与数据访问、RBAC、公共骨架与机检脚本集）；前端归 mv-frontend-engineering，测试归 mv-testing-engineering。"

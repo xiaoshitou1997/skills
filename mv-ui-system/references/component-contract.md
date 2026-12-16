@@ -1,6 +1,6 @@
 # 组件视觉契约（component contract）
 
-适用范围：基础组件与复合组件的视觉契约立法——契约 schema、状态集闭集、视觉参数引用判据与新组件准入。契约框架无关：同一契约由各形态实现载体分别实现（React 形态实现载体为设计体系发布包 `@xiaoshitou1997/ui`，属资产仓 foundation 域产物；uni-app、Taro 形态按平台组件体系实现并消费令牌派生产物）。边界：组件行为写法与测试写法归 mv-coding-standards；令牌键名见 [design-tokens.md](design-tokens.md)。
+适用范围：基础组件与复合组件的视觉契约立法——契约 schema、状态集闭集、视觉参数引用判据与新组件准入。契约框架无关：同一契约由各形态实现载体分别实现（React 形态实现载体为设计体系发布包 `@xiaoshitou1997/ui`，属资产仓 foundation 域产物；uni-app、Taro 形态按平台组件体系实现并消费令牌派生产物）。边界：组件行为写法与测试写法归 mv-frontend-engineering；令牌键名见 [design-tokens.md](design-tokens.md)。
 
 ## 契约 schema
 
@@ -33,4 +33,4 @@
 - 复合组件（筛选区、导入导出区、三态页一类）：业务侧自由组装，但必须消费基础组件与令牌，不自建第二套基础件。
 - 新基础组件准入路径：先立契约（本文 schema）→ 发布包实现 → 参照应用出图 → 评审签发；三步未走完不进项目依赖。契约新增与变更同批更新 ui-review 清单引用。
 
-本文只立组件视觉契约判据；发布包实现、契约一致性测试与参照应用归资产仓 foundation 域；组件业务行为写法与测试断言归 mv-coding-standards。
+本文只立组件视觉契约判据；发布包实现、契约一致性测试与参照应用归资产仓 foundation 域；组件业务行为写法归 mv-frontend-engineering，测试断言归 mv-testing-engineering。

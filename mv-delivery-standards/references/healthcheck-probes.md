@@ -45,4 +45,4 @@ healthcheck 的意义是「服务在履职并就绪」，端口被绑定 ≠ 履
 
 拿不准取上限。
 
-本文只判定探针配置；应用侧健康端点（readiness/liveness 双探针）的实现规范归 mv-coding-standards，部署健康验证与收据属本 skill 容器交付职责（入口当前关闭）。
+本文只判定探针配置；应用侧健康端点（readiness/liveness 双探针）的实现规范归 mv-backend-engineering，部署健康验证与收据属本 skill 容器交付职责（入口当前关闭）。

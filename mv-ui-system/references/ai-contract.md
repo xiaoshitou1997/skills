@@ -1,6 +1,6 @@
 # AI 页面契约（ai contract）
 
-适用范围：Agent 生成或修改前端页面时的体系约束与交付交底——复用优先、禁止清单、交底形态。执行通道：禁止清单机检（令牌键校验、裸值扫描、绕过基础组件检出）随 P5 门禁批落地，落地前由 ui-review 评审逐项核对。边界：页面业务代码写法归 mv-coding-standards frontend-guide；令牌键名见 [design-tokens.md](design-tokens.md)，组件契约见 [component-contract.md](component-contract.md)。
+适用范围：Agent 生成或修改前端页面时的体系约束与交付交底——复用优先、禁止清单、交底形态。执行通道：禁止清单机检（令牌键校验、裸值扫描、绕过基础组件检出）随 P5 门禁批落地，落地前由 ui-review 评审逐项核对。边界：页面业务代码写法归 mv-frontend-engineering frontend-guide；令牌键名见 [design-tokens.md](design-tokens.md)，组件契约见 [component-contract.md](component-contract.md)。
 
 ## 复用优先
 
@@ -21,4 +21,4 @@
 - 交底是交付说明的组成部分，不单独出「合规报告」；无偏离时偏离项清单写「无」。
 - 交底清单与 ui-review 评审记录对接：评审发现与交底不一致（漏报偏离）按交底失真处置，先补全再评审。
 
-本文只立 AI 生成页面的约束与交底判据；机检落地前由评审承载，机检接线归 P5 门禁批；交互判据真源在 mv-coding-standards ux-interaction-guide。
+本文只立 AI 生成页面的约束与交底判据；机检落地前由评审承载，机检接线归 P5 门禁批；交互判据真源在 mv-frontend-engineering ux-interaction-guide。

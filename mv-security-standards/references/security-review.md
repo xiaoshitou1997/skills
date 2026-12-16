@@ -41,7 +41,7 @@
 - [ ] 文件上传限制类型/大小/存储位置；下载防路径穿越。
 - [ ] SSRF、XXE、反序列化、命令注入、开放重定向已评估。
 - [ ] 依赖与镜像漏洞扫描已执行；高危有处置或补偿控制。
-- [ ] 安全响应头、CSP、CORS 按前端部署形态配置（前端细则归 mv-coding-standards）。
+- [ ] 安全响应头、CSP、CORS 按前端部署形态配置（前端细则归 mv-frontend-engineering）。
 
 ### 失败与审计
 
@@ -63,4 +63,4 @@
 
 测试环境使用脱敏数据；生产测试需明确授权并限制影响。未执行的安全测试不写成「通过」。
 
-本文只管评审与测试组织；具体实现条款归 mv-coding-standards，交付授权归 mv-delivery-standards。
+本文只管评审与测试组织；具体实现条款归 mv-backend-engineering（后端）与 mv-frontend-engineering（前端），交付授权归 mv-delivery-standards。

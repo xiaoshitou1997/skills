@@ -9,7 +9,7 @@ compose 规则到 k3s/k8s 的原则映射与差异点。**本文件是最佳实�
 | 栈（compose 项目） | namespace：`{项目}-{环境}` | 环境即栈 → 环境即 namespace；资源按 namespace 分组，网络和访问权限须另行配置并验证 |
 | `docker-compose.yaml` | Deployment/StatefulSet + Service 清单（Kustomize/Helm 组织） | 一个项目一个 overlay/values 文件组，目录 = 项目名 |
 | service 名直连（同 compose） | 同 namespace 内 Service DNS（`{service}.{ns}.svc`） | 跨 namespace 调用须显式全名 + NetworkPolicy 控制面，等价 external 网络判定 |
-| healthcheck | `readinessProbe` + `livenessProbe` | 探针判定树与假绿清单同样适用（见 [healthcheck-probes.md](healthcheck-probes.md)）；专用健康端点优先、TCP 探测禁作履职证明；Spring Boot 应用对接 `/actuator/health/readiness` 与 `/liveness`（实现归 mv-coding-standards） |
+| healthcheck | `readinessProbe` + `livenessProbe` | 探针判定树与假绿清单同样适用（见 [healthcheck-probes.md](healthcheck-probes.md)）；专用健康端点优先、TCP 探测禁作履职证明；Spring Boot 应用对接 `/actuator/health/readiness` 与 `/liveness`（实现归 mv-backend-engineering） |
 | `restart: unless-stopped` | Deployment 自愈（默认语义）；`restartPolicy: Never` 仅一次性任务 | 初始化容器改用 initContainers + 成功退出判定 |
 | `depends_on: service_healthy` | initContainers 探针等待或应用重试逻辑 | k8s 无编排级依赖等待，启动顺序靠就绪探针 + 应用侧重试 |
 | `deploy.resources.limits` | `resources.limits` + `requests` | 限额表同源（见 [resources-logging.md](resources-logging.md)）；requests 按实测稳态值设，不用上限值 |

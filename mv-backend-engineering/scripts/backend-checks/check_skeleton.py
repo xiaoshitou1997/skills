@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""骨架符合度机检——骨架内置机检脚本集（mv-coding-standards）。
+"""骨架符合度机检——骨架内置机检脚本集（mv-backend-engineering）。
 
 判据与 java-guide「构建期机检」骨架符合度条款同源：`-common` 固定件类清单按骨架字面全集封闭
 （固定件缺失即违例、固定包内多出类即违例——骨架演进即规范修订，项目随同批升级）。

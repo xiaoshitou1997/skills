@@ -11,7 +11,7 @@
 | 密度/视口 | `xl`（≥1280）桌面档，typography Web 档 |
 | 触点接线 | 管理台品牌（登录页、404/403/500、维护页） |
 
-- 布局壳（侧栏、auth 布局）与导航数据即菜单真源的判据沿用 vite-spa-guide 与 frontend-guide 既有条款；菜单树与权限点模型判据真源在 mv-coding-standards java-guide「角色与权限」，Profile 只消费不另立。
+- 布局壳（侧栏、auth 布局）与导航数据即菜单真源的判据沿用 vite-spa-guide 与 frontend-guide 既有条款；菜单树与权限点模型判据真源在 mv-backend-engineering java-guide「角色与权限」，Profile 只消费不另立。
 - 白名单外差异即违例：不私增色彩语义角色、不私设断点、不建第二套密度档、不偏离交互原则（SKILL.md「体系总览」权限边界）。
 
 ## 基线与消费

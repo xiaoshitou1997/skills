@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""前端机检——骨架内置机检脚本集（mv-coding-standards）。
+"""前端机检——骨架内置机检脚本集（mv-backend-engineering）。
 
 判据与 frontend-guide「构建期机检」条款同源（ESLint 机检的迁移期文本近似，与项目内 ESLint 双轨）：
 FE1 TS 显式 any 与双重断言 / FE2 dangerouslySetInnerHTML / FE3 组件硬编码文案 / FE4 组件直连 fetch·axios / FE5 文案资源双语 key 齐备 / FE6 长效凭据不进浏览器存储 / FE7 环境变量引用（VITE_ 凭据前缀与非 VITE_ 非内建引用）/ FE8 概览域写操作禁令（dashboard 域服务层写动词 import；locale/theme 偏好豁免锚）。

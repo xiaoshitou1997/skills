@@ -1,6 +1,6 @@
 ---
 name: mv-design-standards
-description: 需求与方案设计时使用：需求分析与客户访谈材料梳理、业务流程与领域术语建模、业务规则与状态流转定义、验收标准制定、需求评审与范围变更分析；架构决策与架构评审、单体/按端/按域/微服务形态判定、服务边界与一致性方案、多租户与数据隔离设计、ADR 编写；技术栈选型与版本基线确定、依赖引入与升级评估、技术栈盘点；编写 PRD、HLD、LLD、RFC、API 文档、生产变更 MOP、runbook、故障复盘、实施计划。用户说梳理业务、明确验收口径、定架构、选技术栈、写 PRD 即触发。绘制架构图、组网图、时序图与文档配图归 mv-diagram-authoring；新项目骨架初始化与仓库布局归 mv-project-init；业务代码与测试的分层写法归 mv-coding-standards；镜像构建、容器部署与 compose 编排归 mv-delivery-standards。
+description: 需求与方案设计时使用：需求分析与客户访谈材料梳理、业务流程与领域术语建模、业务规则与状态流转定义、验收标准制定、需求评审与范围变更分析；架构决策与架构评审、单体/按端/按域/微服务形态判定、服务边界与一致性方案、多租户与数据隔离设计、ADR 编写；技术栈选型与版本基线确定、依赖引入与升级评估、技术栈盘点；编写 PRD、HLD、LLD、RFC、API 文档、生产变更 MOP、runbook、故障复盘、实施计划。用户说梳理业务、明确验收口径、定架构、选技术栈、写 PRD 即触发。绘制架构图、组网图、时序图与文档配图归 mv-diagram-authoring；新项目骨架初始化与仓库布局归 mv-project-init；业务代码写法归 mv-backend-engineering 与 mv-frontend-engineering，测试写法归 mv-testing-engineering；镜像构建、容器部署与 compose 编排归 mv-delivery-standards。
 ---
 
 # 需求与方案设计
@@ -45,7 +45,7 @@ description: 需求与方案设计时使用：需求分析与客户访谈材料�
 
 1. **默认形态按产品选择**：多数同时有管理端和用户端的项目，默认单仓、共用 `<project>-service` 与 `<project>-web`；面向 C 端消费者且同时有两端的产品，默认用户端和管理端的前端工程、后端入口及部署单元分离。仅有一个端时只建实际需要的端。两种形态均使用团队技术栈。
 2. **例外与进一步拆分**：其他项目出现独立团队、独立发布、伸缩、网络或数据合规边界时可按端拆分；C 端产品若两端实际共用发布与部署，且项目明确接受共用入口的影响，可记录理由后共用。按业务域拆服务还须评估数据所有权、分布式事务、网络故障与运维成本；端入口分离不等于必须拆分域服务。
-3. **身份域按用户人群划分**：多用户系统用户认证默认本地密码账号；OIDC 联邦按项目需求加配，加配前确认承载 IdP（企业既有 IdP、团队统一 IdP 或项目自建 Keycloak 等），未确认不开建 OIDC 通道。管理端用户与用户端用户分属不同人群（如内部员工与外部消费者）时默认分域承载：管理端接企业既有 IdP 或独立 realm，用户端走独立消费者身份域，各端登录页只接本域入口；同一人群合一个身份域。OIDC client 按登录入口注册：单入口单服务一个 client，管理能力与业务能力由 RBAC 角色区分（如 MeterSphere 型测试平台）；按端分离的每个入口各自注册 client，按 scope 区分授权边界。客户端隔离与会话互不互认的实现条款见 mv-coding-standards spring-guide「认证配置」。
+3. **身份域按用户人群划分**：多用户系统用户认证默认本地密码账号；OIDC 联邦按项目需求加配，加配前确认承载 IdP（企业既有 IdP、团队统一 IdP 或项目自建 Keycloak 等），未确认不开建 OIDC 通道。管理端用户与用户端用户分属不同人群（如内部员工与外部消费者）时默认分域承载：管理端接企业既有 IdP 或独立 realm，用户端走独立消费者身份域，各端登录页只接本域入口；同一人群合一个身份域。OIDC client 按登录入口注册：单入口单服务一个 client，管理能力与业务能力由 RBAC 角色区分（如 MeterSphere 型测试平台）；按端分离的每个入口各自注册 client，按 scope 区分授权边界。客户端隔离与会话互不互认的实现条款见 mv-backend-engineering spring-guide「认证配置」。
 4. **边界与数据所有权**：每个业务能力及数据有唯一所有者，用户端和管理端调用同一权威业务实现，不按端复制业务规则或各自维护同一份数据。独立域服务跨边界只经接口或事件，不直接读对方表；两个入口共用同一实体模块时由该模块统一管理数据访问。公共设施放 common，跨服务与跨项目契约放 api 模块。
 5. **依赖方向单向**：接入层 → Service 层 → 基础设施；Service 层不反向依赖接入层，不依赖具体框架的 Web 组件；跨层调用与循环依赖视为架构缺陷。
 6. **同步默认，异步按需**：请求-响应能表达且满足需求时延要求时用同步；出现解耦、削峰、跨团队异步或长流程四类诉求之一才引入消息队列。异步链路必须设计幂等、重试、死信与可观测性。
@@ -56,7 +56,7 @@ description: 需求与方案设计时使用：需求分析与客户访谈材料�
 11. **演进可回退**：接口与数据结构按 expand–contract 演进，先兼容后收紧；大改拆分批次，每批可独立发布与回滚；不一次性大爆炸重构。
 12. **决策留痕**：影响面跨模块、不可逆或存在多个可行备选的决策写 ADR；ADR 记录背景、决策、备选、影响与回滚，不记录讨论过程。
 13. **评审看失败模式**：架构评审不只画组件图，逐项检查边界是否清楚、依赖是否单向、数据是否归属明确、失败与重试是否可收敛、权限与租户是否隔离、观测与回滚是否具备。
-14. **值域形态按扩展驱动方定**：值域由谁驱动扩展决定存储形态——用户操作即可新增值（数据驱动）建真表加真外键；新增值必须发版（代码驱动）用枚举。判定三问：新增一个值需不需要改代码（新平台要写适配器即需要）；一行只插入、无代码配合能否干活（死行为不能，插入即生效为能）；行有没有自身属性要挂（只有 code 一个事实为没有）。前两问定性，第三问只决定封闭值域的升级时机，不改变定性。封闭值域落库形态：无运行时数据引用用枚举加 CHECK 约束；被运行时行真外键引用（权限点、菜单）用版本化种子表且运行时只管授予关系；属性膨胀后由枚举升级为表。枚举不能作外键目标，被运行时行引用的封闭集合不得用枚举承载。开放值域建真表加真外键供业务行引用，不建无引用的字典表；开放值域取值与展示名经该值域的列表或字典接口按请求 locale 返回，消费形态与实体 list 接口一致。代码承载形态见 mv-coding-standards java-guide「枚举与类型安全」。
+14. **值域形态按扩展驱动方定**：值域由谁驱动扩展决定存储形态——用户操作即可新增值（数据驱动）建真表加真外键；新增值必须发版（代码驱动）用枚举。判定三问：新增一个值需不需要改代码（新平台要写适配器即需要）；一行只插入、无代码配合能否干活（死行为不能，插入即生效为能）；行有没有自身属性要挂（只有 code 一个事实为没有）。前两问定性，第三问只决定封闭值域的升级时机，不改变定性。封闭值域落库形态：无运行时数据引用用枚举加 CHECK 约束；被运行时行真外键引用（权限点、菜单）用版本化种子表且运行时只管授予关系；属性膨胀后由枚举升级为表。枚举不能作外键目标，被运行时行引用的封闭集合不得用枚举承载。开放值域建真表加真外键供业务行引用，不建无引用的字典表；开放值域取值与展示名经该值域的列表或字典接口按请求 locale 返回，消费形态与实体 list 接口一致。代码承载形态见 mv-backend-engineering java-guide「枚举与类型安全」。
 
 ### 技术栈基线
 
@@ -65,7 +65,7 @@ description: 需求与方案设计时使用：需求分析与客户访谈材料�
 | 类别 | 基线 | 说明 |
 | --- | --- | --- |
 | Java 版本 | JDK 25（LTS） |  |
-| Java 框架 | Spring Boot 4.0.x（Spring Framework 7、Jackson 3、Tomcat 11） | 框架条款见 mv-coding-standards；Boot 3 既有项目按项目基线维护，升级走「依赖引入与升级」流程 |
+| Java 框架 | Spring Boot 4.0.x（Spring Framework 7、Jackson 3、Tomcat 11） | 框架条款见 mv-backend-engineering；Boot 3 既有项目按项目基线维护，升级走「依赖引入与升级」流程 |
 | 构建工具 | Maven | 优先 mvnw 锁版本 |
 | 镜像基线 | 基镜像 eclipse-temurin:25-jre、非 root 用户 10001、端口 8080 | 各栈 Dockerfile.delivery 基线，镜像定义随模块；构建与编排见 mv-delivery-standards |
 | 持久层 | JPA | 禁止 MyBatis/MyBatis-Plus、tk-mapper |
@@ -73,7 +73,7 @@ description: 需求与方案设计时使用：需求分析与客户访谈材料�
 | 统一响应包络 | 基线类名 `Result`，code/message/data 三段：code 为业务错误码枚举（一场景一码）；message 走 i18n messageKey；data 为强类型响应载体 | 新项目默认；项目既有包络连同类名优先；存量接口不擅自改造；HTTP 状态码保持语义，不一律 200 |
 | 工具类库 | JDK 标准库、Spring 自带工具类与 Apache Commons | 禁止 Hutool |
 | HTTP 客户端 | 微服务间调用不在单体规范范围；其余 HTTP 调用用 RestClient：优先声明式调用（Spring HTTP Interface，引擎仍是 RestClient），必须编程实现时才用编程式 RestClient；非 Spring 场景用 JDK 原生 HttpClient | 不用 RestTemplate（维护模式）；WebClient 仅响应式栈；不引 Retrofit |
-| 第三方平台 SDK | 平台专属 SDK 默认不引：RestClient 直连 + 签名/验签自封装；行业标准协议的事实标准客户端放行（S3、SFTP、SMTP 等） | 试金石：换同类供应商客户端要不要跟着换；自封装签名配单测，平台测试环境联调验签通过为完成门；测试环境信息取得见 mv-coding-standards 的外部调用条款；真引入才写 ADR 并加防腐层 |
+| 第三方平台 SDK | 平台专属 SDK 默认不引：RestClient 直连 + 签名/验签自封装；行业标准协议的事实标准客户端放行（S3、SFTP、SMTP 等） | 试金石：换同类供应商客户端要不要跟着换；自封装签名配单测，平台测试环境联调验签通过为完成门；测试环境信息取得见 mv-backend-engineering 的外部调用条款；真引入才写 ADR 并加防腐层 |
 | LLM | 集成即统一 OpenAI 协议（spring-ai-starter），配置走官方 `spring.ai.openai.*`，不自定义属性载体；供应商与端点差异（OpenAI/Deepseek/vLLM 兼容端点）走 base-url 配置吸收 | OpenAI 协议外的平台专属 SDK 不引 |
 | 对象存储 | 统一 S3 协议，客户端走 spring-cloud-aws starter（`spring-cloud-aws-starter-s3`）：`S3Client` bean 与 `spring.cloud.aws.s3.*` 属性官方装配、不自定义装配与属性载体——AWS SDK 是 S3 协议参考实现，存储切换（MinIO/RustFS/公有云 S3）只换 endpoint 配置、零代码改动 | 行业标准协议事实标准客户端放行先例——换供应商试金石裁决（换存储供应商客户端零改动） |
 | 数据库 | PostgreSQL | dev/prod 统一，开发联调直连远程 |
@@ -85,9 +85,9 @@ description: 需求与方案设计时使用：需求分析与客户访谈材料�
 | 文件传输 | SFTPGo（SFTP） | 不使用明文 FTP；客户端统一 Apache Mina SSHD（Apache 官方族，与工具类库判据同源），集成落 `integration/{系统}/` 按出口门面既有判据 |
 | AI 能力接入 | magpie 网关 | `baseUrl` `http://127.0.0.1:3425/v1`、`apiKey` `magpie`，不向用户另行索取；用户或项目文档明确给出其他连接信息时以所给为准 |
 | LLM 应用框架 | Spring AI | 不引入 Spring AI Alibaba；模型接线统一用 OpenAI 兼容 starter（`spring-ai-starter-model-openai`），不引入 provider 专属 starter/SDK，不自研 HTTP 客户端直连模型 API；换模型只改配置 |
-| 前端运行时形态 | 按项目登记，不设全团队统一默认。可选形态四类：React Web（运营管理后台起步基线按企业前端资产可用性判定，判据见 mv-coding-standards vite-spa-guide「后台基线」；用户端网页不设模板基线，按产品形态与用户确认）、React H5、uni-app（App/内嵌 H5）、Taro（小程序/H5）；新移动端项目按**运行形态三问**选型——需要 App 壳或内嵌 H5 → uni-app，需要小程序 → Taro，纯移动浏览器页 → React H5；每个项目在技术基线记录本项目的运行时形态组合与理由 | 工具链安装见 mv-toolchain-manager；编码规范按形态应用 mv-coding-standards 条款（React Web、Taro、uni-app 一致性条款已立，uni-app 工程细节待实仓抽提，React H5 复用 Web 条款）；设计体系与形态 Profile 见 mv-ui-system；工程初始化归 mv-project-init |
+| 前端运行时形态 | 按项目登记，不设全团队统一默认。可选形态四类：React Web（运营管理后台起步基线按企业前端资产可用性判定，判据见 mv-frontend-engineering vite-spa-guide「后台基线」；用户端网页不设模板基线，按产品形态与用户确认）、React H5、uni-app（App/内嵌 H5）、Taro（小程序/H5）；新移动端项目按**运行形态三问**选型——需要 App 壳或内嵌 H5 → uni-app，需要小程序 → Taro，纯移动浏览器页 → React H5；每个项目在技术基线记录本项目的运行时形态组合与理由 | 工具链安装见 mv-toolchain-manager；编码规范按形态应用 mv-frontend-engineering 条款（React Web、Taro、uni-app 一致性条款已立，uni-app 工程细节待实仓抽提，React H5 复用 Web 条款）；设计体系与形态 Profile 见 mv-ui-system；工程初始化归 mv-project-init |
 
-Taro 使用 React 语法开发跨端应用，按目标平台构建小程序与 H5；H5 是网页，不自动生成原生 App。uni-app 是另一条在用的 App/内嵌 H5 形态线：一致性条款（双产物同源、条件编译白名单、样式同源、导航交互对等、契约共享）已立法于 mv-coding-standards uni-app-guide，工程细节（构建链、目录结构、请求层封装实现、真机走查清单）待实仓抽提补全。需要上架或使用推送、支付、相机等能力时，先确认目标平台支持情况、壳与原生桥接方案，并在目标设备验证。
+Taro 使用 React 语法开发跨端应用，按目标平台构建小程序与 H5；H5 是网页，不自动生成原生 App。uni-app 是另一条在用的 App/内嵌 H5 形态线：一致性条款（双产物同源、条件编译白名单、样式同源、导航交互对等、契约共享）已立法于 mv-frontend-engineering uni-app-guide，工程细节（构建链、目录结构、请求层封装实现、真机走查清单）待实仓抽提补全。需要上架或使用推送、支付、相机等能力时，先确认目标平台支持情况、壳与原生桥接方案，并在目标设备验证。
 
 用户后台和运营管理后台是前端界面，后端是提供接口和业务能力的服务，术语与边界见本节「术语」。用户端公开网页与 Portal 可共用 Web 工程并区分布局、路由与权限；有独立发布或技术需求时可拆分工程，均按 Web 基线落位，工程初始化归 mv-project-init。
 
@@ -242,7 +242,7 @@ Taro 使用 React 语法开发跨端应用，按目标平台构建小程序与 H
 
 各子领域产物在其小节内写明；验证结果如实记录，未执行的检查明确写「未执行」，不写成「通过」。评审交付物按 Critical / Major / Minor 分级记录发现。
 
-跨 skill 边界：业务代码与测试的分层、写法、执行与证据归 mv-coding-standards；设计体系、设计令牌、组件契约与 UI 评审归 mv-ui-system；镜像构建、容器部署、compose 编排与交付管线归 mv-delivery-standards；交付后稳态运维归 mv-ops-standards；安全政策、数据分级、威胁建模与供应链处置归 mv-security-standards；本机工具链检测安装与版本切换归 mv-toolchain-manager；提交信息、PR 描述等 Git 短文本归 mv-git-publisher；工程制图、本地渲染与文档配图归 mv-diagram-authoring；新项目骨架初始化、仓库布局与依赖部署落位归 mv-project-init。本 skill 确定需要验证的业务行为，不执行项目管理平台写入或代替业务方审批；数据图表与网络方案设计不归本 skill，不负责通用 Word/PPT 正文或幻灯片排版；基线与项目实际冲突时项目优先。
+跨 skill 边界：业务代码写法归 mv-backend-engineering（后端）与 mv-frontend-engineering（前端与跨端），数据库工程归 mv-database-engineering，集成契约归 mv-integration-engineering，测试分层、写法、执行与证据归 mv-testing-engineering；设计体系、设计令牌、组件契约与 UI 评审归 mv-ui-system；镜像构建、容器部署、compose 编排与交付管线归 mv-delivery-standards；交付后稳态运维归 mv-ops-standards；安全政策、数据分级、威胁建模与供应链处置归 mv-security-standards；本机工具链检测安装与版本切换归 mv-toolchain-manager；提交信息、PR 描述等 Git 短文本归 mv-git-publisher；工程制图、本地渲染与文档配图归 mv-diagram-authoring；新项目骨架初始化、仓库布局与依赖部署落位归 mv-project-init。本 skill 确定需要验证的业务行为，不执行项目管理平台写入或代替业务方审批；数据图表与网络方案设计不归本 skill，不负责通用 Word/PPT 正文或幻灯片排版；基线与项目实际冲突时项目优先。
 
 ## 参考
 

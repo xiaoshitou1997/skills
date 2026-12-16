@@ -1,6 +1,6 @@
 # 布局与响应式（layout responsive）
 
-适用范围：三形态的断点闭集、密度档与最小宽度判据——响应式判据真源在本文件，mv-coding-standards（ux-interaction-guide 多分辨率条款与页面写法）按形态消费。优先级：项目技术基线申报的形态档 → 本文闭集。边界：布局范式（侧栏工作台/双区/底部导航）归各 Profile；交互反馈与页面层级写法归 ux-interaction-guide。
+适用范围：三形态的断点闭集、密度档与最小宽度判据——响应式判据真源在本文件，mv-frontend-engineering（ux-interaction-guide 多分辨率条款与页面写法）按形态消费。优先级：项目技术基线申报的形态档 → 本文闭集。边界：布局范式（侧栏工作台/双区/底部导航）归各 Profile；交互反馈与页面层级写法归 ux-interaction-guide。
 
 ## 断点闭集
 
@@ -24,7 +24,7 @@
 ## 最小宽度与降级
 
 - Admin 形态最小支持宽度 `lg` 档下限（1024px）：低于该宽度出现横向滚动属已知形态边界，交付说明标注，不为窄窗另建布局。
-- Portal 与 H5 无最小宽度申报；H5 视口基准 750rpx 设计稿宽度（uni-app 形态按 rpx/750 基准，条件见 mv-coding-standards uni-app-guide）。
+- Portal 与 H5 无最小宽度申报；H5 视口基准 750rpx 设计稿宽度（uni-app 形态按 rpx/750 基准，条件见 mv-frontend-engineering uni-app-guide）。
 - 降级路径在组件契约内声明（如表格在窄档降级为卡片列表属复合组件契约内容），不在页面内临时判断。
 
-本文只立断点、密度与最小宽度判据；布局范式与触点接线归各 Profile，交互写法与可访问性判据归 mv-coding-standards ux-interaction-guide。
+本文只立断点、密度与最小宽度判据；布局范式与触点接线归各 Profile，交互写法与可访问性判据归 mv-frontend-engineering ux-interaction-guide。
