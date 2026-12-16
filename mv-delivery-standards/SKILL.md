@@ -69,7 +69,7 @@ mvn -B package              # 或 ./gradlew bootJar / npm run build
 ### 可用诊断
 
 - `bash "${SKILL_ROOT}/scripts/deploy-preflight.sh" dev APP` 或 `prod APP` 检查配置并经 SSH 检查目标机；此独立预检会访问远端，不表示交付入口可用。
-- `python3 "${SKILL_ROOT}/scripts/doctor.py" --project .` 执行只读本机诊断（`ssh` 项：交付宿主只需 Git 与 SSH 客户端，容器环境在目标机校验），不构成发布门禁。
+- `python3 "${SKILL_ROOT}/scripts/doctor.py" --profile delivery --project .` 执行只读本机诊断（`ssh` 项：交付宿主只需 Git 与 SSH 客户端，容器环境在目标机校验），不构成发布门禁。
 - 需要交付时报告阻塞及未执行的部署、健康验证和业务验证，不声称已有新的部署记录或收据。
 
 ### 发布门禁与自检
@@ -93,7 +93,7 @@ mvn -B package              # 或 ./gradlew bootJar / npm run build
 7. 启动顺序用 `depends_on` + `condition: service_healthy`；被依赖方无探针时退 `service_started`；一次性初始化容器不配探针、restart 省略，依赖方用 `service_completed_successfully` fail-closed；每服务 `restart: unless-stopped`（初始化容器除外）。
 8. YAML 写法：`command` 内联列表、`environment` map、`volumes`/`ports` 列表；service 键按 image→privileged→command→environment→volumes→ports→networks→extra_hosts→init→shm_size→stop_grace_period→secrets→healthcheck→depends_on→logging→restart→deploy 排列，顶层键 volumes→networks→secrets→services；删除注释掉的配置行，偏离注释与分块标题保留。
 9. 数据卷默认命名卷（`{用途}-data`/`{用途}-home`，判定见 [references/compose-rules.md](references/compose-rules.md)）；仅预置仓库配置与挂载宿主机资源两类例外用 bind，bind 源路径用 `./` 或绝对路径，禁 `~`。
-10. 凭据分级生成与注入：按 [references/credentials.md](references/credentials.md) 的分级表选强度与命令生成，统一 `.env` 插值注入；凭据不进 Git（真实值不入版本控制，生产/CI 环境用 secrets manager），分类型生成命令与轮换周期见 [references/credentials.md](references/credentials.md)。
+10. 凭据分级生成与注入：按 [references/credentials-generation.md](references/credentials-generation.md) 的分级表选强度与命令生成，统一 `.env` 插值注入；凭据不进 Git（真实值不入版本控制，生产/CI 环境用 secrets manager），分类型生成命令与轮换周期见 [references/credentials-generation.md](references/credentials-generation.md)。
 11. Spring Boot 项目经环境变量宽松绑定注入（`spring.datasource.url` → `SPRING_DATASOURCE_URL`），不走 PARAMS 转发或启动包装；禁止自定义 entrypoint 包装脚本改配置，配置走组件官方渠道，发现自建包装脚本即回归官方方式并删除脚本。
 12. 所有服务配 `deploy.resources.limits`（防止单服务耗尽宿主机）与 logging 限额（`max-size`/`max-file`）；参数按服务类型取值表执行，见 [references/resources-logging.md](references/resources-logging.md)。
 13. 检测到透明加密软件时，按当前宿主已验证的透明通道读写 `.env`、SQL 等文件，不预设所有命令行或编辑器具有相同行为；传输与部署仍经 SSH，在目标服务器验证文件可读、配置可解析，不以宿主读取正常代替目标侧验证。
@@ -145,7 +145,7 @@ Compose 编排：
 - [references/deployment-contract.md](references/deployment-contract.md)：交付契约：项目输入、部署身份、双探针、交付流程、迁移与部署后验证、身份交接与回滚证据。
 - [references/deploy-security-model.md](references/deploy-security-model.md)：部署侧安全模型（授权、秘密信息、生产验证、失败恢复）。
 - [references/compose-rules.md](references/compose-rules.md)：命名、网络、端口、镜像、YAML 键序、数据卷形态与卷名后缀判定。
-- [references/credentials.md](references/credentials.md)：凭据分级生成表、.env 注入机制、轮换周期与透明加密环境注意。
+- [references/credentials-generation.md](references/credentials-generation.md)：凭据分级生成表、.env 注入机制、轮换周期与透明加密环境注意。
 - [references/healthcheck-probes.md](references/healthcheck-probes.md)：探针判定树、假绿清单、start_period 初始值表与实测回填。
 - [references/k8s-mapping.md](references/k8s-mapping.md)：compose 规则到 k3s/k8s 的映射与差异点。
 - [references/resources-logging.md](references/resources-logging.md)：资源限额表与日志轮转参数。

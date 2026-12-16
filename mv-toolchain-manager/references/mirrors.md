@@ -58,7 +58,7 @@ Phase 2 (fetch): 对 validated 列表首个 URL 发 GET + 解压。
                  传输错误重试 ≠ 404 重试：URL 已经被证明可下载，只是本次传输失败。
 ```
 
-`SKILL.md` 的硬约束"网络失败时如实报错，给出 URL 与 HTTP 状态"在 probe 阶段就落实了——所有拒绝原因都带 HTTP code 或网络错误描述，输出在 stderr 的 `[skip]` 行里。
+probe-then-GET（SKILL.md「便携安装器 fallback」硬约束 2：先 HEAD 校验候选 URL，仅对 200 响应发起下载）的如实报错要求在 probe 阶段就落实——所有拒绝原因都带 HTTP code 或网络错误描述，输出在 stderr 的 `[skip]` 行里。
 
 ## JDK 镜像的特别处理
 
@@ -94,3 +94,5 @@ mirror URL probe 失败（404、网络不可达、证书错误）**不会**重�
 |------|------|
 | mirror 404 / 网络不可达 | probe 阶段秒级判定，跳过该 mirror |
 | mirror 中途断流 | 切换到下一个已 validated 的 URL |
+
+本文只管镜像源启用、候选顺序与两阶段下载行为；版本基线决策归项目与 mv-design-standards，安装器实现以 `scripts/installer/` 为准，来源与校验细节见 [portable-sources](portable-sources.md)。

@@ -1,3 +1,3 @@
 interface:
-  display_name: "Git Publisher"
+  display_name: "Git 发布"
   short_description: "原子提交推送、创建与检查 PR；纯起草评审 Git 短文本时只输出文稿。"

@@ -19,6 +19,7 @@ PREFLIGHT = (ROOT / 'mv-delivery-standards/scripts/deploy-preflight.sh').as_posi
 DEPLOY = (ROOT / 'mv-delivery-standards/scripts/deploy.sh').as_posix()
 RUNNER = (ROOT / 'mv-delivery-standards/scripts/target-runner.sh').as_posix()
 QUALITY = (ROOT / 'mv-delivery-standards/scripts/quality-check.sh').as_posix()
+DELIVERY_DOCTOR = (ROOT / 'mv-delivery-standards/scripts/doctor.py').as_posix()
 
 
 def exec_run(*cmd, cwd=None, env=None, input=None):
@@ -94,11 +95,15 @@ class EnhancementsTests(unittest.TestCase):
 
     def test_doctor_is_read_only(self):
         with tempfile.TemporaryDirectory() as d:
-            p=exec_run(sys.executable, DOCTOR, '--project', d, '--json')
+            p=exec_run(sys.executable, DOCTOR, '--profile', 'toolchain', '--project', d, '--json')
             self.assertEqual(p.returncode, 0, p.stderr)
             data=json.loads(p.stdout)
             self.assertIn('git', data['checks'])
+            self.assertEqual(data['profile'], 'toolchain')
             self.assertEqual(list(Path(d).iterdir()), [])
+            q=exec_run(sys.executable, DELIVERY_DOCTOR, '--profile', 'delivery', '--project', d, '--json')
+            self.assertEqual(q.returncode, 0, q.stderr)
+            self.assertEqual(json.loads(q.stdout)['profile'], 'delivery')
 
     def test_preflight_requires_target_and_remote_compose(self):
         with tempfile.TemporaryDirectory() as d:

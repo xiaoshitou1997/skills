@@ -35,11 +35,11 @@ mv-ops-standards 关键规则的落地做法：日志轮转、指标暴露、备
 
 prod 固定周期巡检逐项核对并记录：
 
-- [ ] readiness/liveness 健康（`FF_HEALTH_URL` 端点 UP）
+- [ ] readiness/liveness 健康（`FF_HEALTH_URL` 端点 UP；变量语义与判档真源见 mv-delivery-standards configuration 的 FF_HEALTH_URL 条目）
 - [ ] 容器状态与近期重启次数（`docker compose ps`，非预期重启按告警判据升级）
 - [ ] 磁盘水位（数据卷与备份目录 <80%）
 - [ ] 昨日备份文件存在且大小正常、异地副本同步成功
-- [ ] error 日志速率与昨日基线对比无突增
+- [ ] error 日志速率与昨日基线对比无突增（巡检用昨日基线；告警实时基线见本 skill SKILL.md「关键规则」告警判据）
 - [ ] 证书与镜像老化：基础镜像有可用更新或新增 HIGH/CRITICAL 漏洞时登记升级窗口
 
 ## 运维记录与交接

@@ -13,7 +13,7 @@ compose 规则到 k3s/k8s 的原则映射与差异点。**本文件是最佳实�
 | `restart: unless-stopped` | Deployment 自愈（默认语义）；`restartPolicy: Never` 仅一次性任务 | 初始化容器改用 initContainers + 成功退出判定 |
 | `depends_on: service_healthy` | initContainers 探针等待或应用重试逻辑 | k8s 无编排级依赖等待，启动顺序靠就绪探针 + 应用侧重试 |
 | `deploy.resources.limits` | `resources.limits` + `requests` | 限额表同源（见 [resources-logging.md](resources-logging.md)）；requests 按实测稳态值设，不用上限值 |
-| `.env` 插值 | Secret（敏感）/ ConfigMap（非敏感配置） | 生成规则与轮换周期同 [credentials.md](credentials.md)；k3s 支持 seeded Secret，生产仍走 secrets manager 下发 |
+| `.env` 插值 | Secret（敏感）/ ConfigMap（非敏感配置） | 生成规则与轮换周期同 [credentials-generation.md](credentials-generation.md)；k3s 支持 seeded Secret，生产仍走 secrets manager 下发 |
 | logging max-size/max-file | 节点级轮转采集（容器 stdout 由集群日志栈采集） | 应用仍只写 stdout；不在容器内自建轮转文件 |
 | 命名卷 `-data` | PVC（StorageClass 动态供给） | `-data`/`-home` 后缀语义延续到 PVC 命名；备份以数据类 PVC 为准 |
 | host 端口判定 | Service type：ClusterIP 默认；对外暴露走 Ingress（TLS 终结）或 LoadBalancer | 栈内数据库/中间件一律 ClusterIP 不暴露；Ingress 终结 TLS 等价「反代终结 TLS」判定分支 |

@@ -20,7 +20,7 @@ description: 识别、安装、选择或切换本地 JDK、Node.js、Python、Ma
 
 ## 隔离原则
 
-- 不进行系统范围 sudo 安装，不修改注册表、`.bashrc`、`.zshrc` 或 PowerShell profile，除非用户明确授权。
+- 不进行系统范围 sudo 安装，不修改注册表、`.bashrc`、`.zshrc` 或 PowerShell profile；非安装器的操作仅在用户明确授权时例外，安装器行为一律按下方「便携安装器 fallback」硬约束执行（无条件禁止，无授权例外）。
 - 优先项目/用户态工具链，严格使用项目要求的 major/minor，不随意升级。
 - 自带便携安装器位于 `scripts/installer/`（`runtime_cli.py`），仅在第 3-4 步均无可用方案、且用户同意后使用。
 - `mv-delivery-standards` 的二进制包在宿主构建，宿主 JDK/Maven/Gradle/Node 工具链是出包前置条件。skill 自身脚本所需 Python 同样由本 skill 按需准备（`ensure --python`），不要求用户手工下载。
@@ -68,4 +68,4 @@ PowerShell 使用 `activate --print ps1` 生成片段，审查后在当前会话
 
 ## 与项目自检配合
 
-需要一次性诊断 Git、gh 和基础运行工具是否可用时使用 `python3 "${SKILL_ROOT}/scripts/doctor.py" --project .`。此工具为只读诊断，不替代工具链安装，也不能当作测试通过。
+需要一次性诊断 Git、gh 和基础运行工具是否可用时使用 `python3 "${SKILL_ROOT}/scripts/doctor.py" --profile toolchain --project .`。此工具为只读诊断，不替代工具链安装，也不能当作测试通过。

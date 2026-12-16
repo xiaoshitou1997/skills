@@ -41,6 +41,8 @@ DUPLICATE_GROUPS = [
      'mv-delivery-standards/scripts/quality-check.sh'],
     ['mv-git-publisher/scripts/security-scan.sh',
      'mv-delivery-standards/scripts/security-scan.sh'],
+    ['mv-toolchain-manager/scripts/doctor.py',
+     'mv-delivery-standards/scripts/doctor.py'],
 ]
 
 

@@ -41,4 +41,4 @@ logging:
 - 单服务日志上限 = `max-size` × `max-file` = 30m。
 - 排障需要更多历史时临时调大该服务的 `max-file`，不全局放宽。
 
-本文只管编排侧限额与轮转；应用内日志规范（SLF4J、落盘轮转）归 mv-coding-standards，运行期巡检含日志速率核查归 mv-ops-standards。
+本文只管编排侧限额与轮转；应用内日志写法（SLF4J 参数化、内容边界）归 mv-coding-standards，落盘轮转策略与运行期巡检含日志速率核查归 mv-ops-standards。
