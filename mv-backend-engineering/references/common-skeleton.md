@@ -863,7 +863,7 @@ public class OtpService {
 
 ## idempotency/
 
-包 `shop.common.idempotency`，HTTP 写接口幂等键唯一机制件：客户端生成 `Idempotency-Key` header（意图标识），Filter 按「键+主体+请求指纹」联合校验——POST 缺键 400、重放返回原响应、执行中与指纹冲突 409、TTL 过期清理；multipart 上传豁免（大 body 不进缓存域，判据见 java-guide「API 与错误」幂等键条款）。Flyway 样例：
+包 `shop.common.idempotency`，HTTP 写接口幂等键唯一机制件：客户端生成 `Idempotency-Key` header（意图标识），Filter 按「键+主体+请求指纹」联合校验——POST 缺键 400、重放返回原响应、执行中与指纹冲突 409、TTL 过期清理；multipart 上传豁免（大 body 不进缓存域，判据见 mv-integration-engineering api-contract「写接口幂等键」）。Flyway 样例：
 
 ```sql
 CREATE TABLE idempotency_keys (

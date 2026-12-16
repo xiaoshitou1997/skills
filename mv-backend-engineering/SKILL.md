@@ -30,12 +30,12 @@ description: 编写、修改、重构或审查 Java 后端业务代码时使用�
 
 ### API 契约与错误
 
+契约判据（统一包络形态、HTTP 状态映射、错误码唯一映射与编号公式、通用错误域、RESTful 端点形态、写接口幂等键）真源在 mv-integration-engineering 的 api-contract，回答契约问题读其对应节作答。本节只承载实现侧快照：
+
 6. 请求/响应载体与 API Contract 不直接泄露持久层 Entity。
 7. 按项目既有 API 响应契约返回数据，不擅自把所有接口改为新的 `ApiResponse`。
-8. 项目无既有响应契约时按基线统一包络（类名 `Result`，`code`/`message`/`data`，见 mv-design-standards），不临时发明新包络。
-9. 每个独立业务失败场景对应唯一错误码枚举，不复用既有错误码扩展语义。
-10. 结构化业务数据用强类型 POJO 承载，不用 Map/JsonNode 替代。
-11. 项目已有错误码/文案体系优先。
+8. 结构化业务数据用强类型 POJO 承载，不用 Map/JsonNode 替代。
+9. 项目已有错误码/文案体系优先。
 
 ### 输入校验、异常与外部数据
 
