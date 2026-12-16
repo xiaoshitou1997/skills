@@ -63,7 +63,7 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | R12 | 精确数值列类型（迁移 SQL DOUBLE/FLOAT/REAL/MONEY 列类型即拦） | java-guide「数据库与事务」精确小数条款 |
 | SK1 | `-common` 固定件类清单按骨架字面全集封闭（缺失与多出即违例） | 资源扫描单测（骨架符合度） |
 | FE1-FE7 | 前端七判据（TS any/危险 HTML/硬编码文案/直连数据获取/双语齐备/浏览器存储凭据/环境变量引用） | frontend-guide「构建期机检」 |
-| FE8 | 概览/仪表盘域服务层写动词 import 禁令（行动价值准入判据；locale/theme 偏好词根豁免锚同 G34 特化豁免款） | vite-spa-guide「后台基线（shadcn-admin 二开）」概览页判据；ux-interaction-guide「布局与信息层级」概览只读条款 |
+| FE8 | 概览/仪表盘域服务层写动词 import 禁令（行动价值准入判据；locale/theme 偏好词根豁免锚同 G34 特化豁免款） | vite-spa-guide「后台基线」概览页判据；ux-interaction-guide「布局与信息层级」概览只读条款 |
 | F10 | 一资源一控制器（同类级 @RequestMapping 路径多类即拦；单复数近名对即拦） | 「构建期机检」分层与命名组（同一功能一个接口条款） |
 | F11 | Service 公有出参白名单（controller 与 -common 之外主代码 public 方法：载体/固定结构/标量与 Optional/Void 四族，实体禁出） | java-guide「Service 公有签名」条款 |
 | F12 | 实体字段禁原生浮点类型（double/float/Double/Float） | java-guide「数据库与事务」精确小数条款 |

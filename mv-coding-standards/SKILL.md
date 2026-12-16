@@ -1,18 +1,18 @@
 ---
 name: mv-coding-standards
-description: 编写、修改、重构或审查业务代码与软件测试时使用，覆盖后端、前端、测试三个子领域。后端：写或审 Java 代码，团队基线 Spring Boot + JDK 25（Spring Framework 7、JPA、PostgreSQL），覆盖分层、API、DTO/VO、错误码与国际化、枚举、异常、日志、事务、数据访问、认证与权限（RBAC）、集合并发。前端：写或审 React/TypeScript 代码，含 Vite SPA（中后台基线 shadcn-admin 二开）、Taro H5/小程序端，覆盖组件分层、TypeScript 类型契约、数据获取与服务层、状态管理、路由、错误与国际化文案、构建环境变量、前端安全、页面交互体验基线、品牌触点接线与前端品牌化（favicon 与图标、标题、分享卡、系统页、小程序导航与转发配置）、可访问性与性能底线。测试：规划、编写、审查或补齐软件测试，覆盖单测/集成/E2E 测试分层与各层范围、覆盖率口径、必测场景、性能与负载测试，及 JUnit/Testcontainers、Vitest/Testing Library、Playwright、Taro 端写法。需求、架构、系统设计与设计文档归 mv-design-standards；镜像构建与部署归 mv-delivery-standards。
+description: 编写、修改、重构或审查业务代码与软件测试时使用，覆盖后端、前端、测试三个子领域。后端：写或审 Java 代码，团队基线 Spring Boot + JDK 25（Spring Framework 7、JPA、PostgreSQL），覆盖分层、API、DTO/VO、错误码与国际化、枚举、异常、日志、事务、数据访问、认证与权限（RBAC）、集合并发。前端：写或审 React/TypeScript 代码，含 Vite SPA（中后台基线见 vite-spa-guide 后台基线判定）、Taro H5/小程序端、uni-app App/内嵌 H5 端，覆盖组件分层、TypeScript 类型契约、数据获取与服务层、企业前端资产消费、状态管理、路由、错误与国际化文案、构建环境变量、前端安全、页面交互体验基线、品牌触点接线与前端品牌化（favicon 与图标、标题、分享卡、系统页、小程序导航与转发配置）、可访问性与性能底线。测试：规划、编写、审查或补齐软件测试，覆盖单测/集成/E2E 测试分层与各层范围、覆盖率口径、必测场景、性能与负载测试，及 JUnit/Testcontainers、Vitest/Testing Library、Playwright、Taro 端写法。设计体系、设计令牌、组件契约与 UI 评审归 mv-ui-system；需求、架构、系统设计与设计文档归 mv-design-standards；镜像构建与部署归 mv-delivery-standards。
 ---
 
-# 编码规范：后端 Java、前端 React 与测试
+# 编码规范：后端 Java、前端与跨端、测试
 
-这是**规范型 Skill**，面向 mv 团队全部项目的编码实现与测试资产，在 Agent 编码、审查、测试期间引用；后端 Java、前端 React 与测试三个子领域的条款合并在本文件，细则按文末参考清单下沉 references——references 是条款真源，本文件正文各条是其速查快照：回答条款问题、编码或审查涉及某主题时，经正文「判据见『某节』」指针或文末参考清单路由读对应 reference 的对应节作答，不以快照条目替代条款全文，快照与真源不一致时以 reference 为准并同批修快照。不负责编排 Spec/Plan/Tasks，不直接启动、Commit 或部署，不负责构建出包与镜像，不负责搭建 CI 流水线，不写部署验证。
+这是**规范型 Skill**，面向 mv 团队全部项目的编码实现与测试资产，在 Agent 编码、审查、测试期间引用；后端 Java、前端（含跨端）与测试三个子领域的条款合并在本文件，细则按文末参考清单下沉 references——references 是条款真源，本文件正文各条是其速查快照：回答条款问题、编码或审查涉及某主题时，经正文「判据见『某节』」指针或文末参考清单路由读对应 reference 的对应节作答，不以快照条目替代条款全文，快照与真源不一致时以 reference 为准并同批修快照。不负责编排 Spec/Plan/Tasks，不直接启动、Commit 或部署，不负责构建出包与镜像，不负责搭建 CI 流水线，不写部署验证。
 
 优先级：用户明确需求和项目已正式采纳的规范 / ADR → 本规范 → 框架默认约定。团队 Java 后端基线为 Spring Boot（见 mv-design-standards）：后端通用条款为 Java 通用工程条款，Spring Boot 与 JPA 专属条款按基线栈应用；前端通用条款对任意前端框架适用，React/Vite（shadcn-admin 后台基线）与 Taro 专属条款仅在使用对应技术栈时应用，不向其他框架强加不兼容约束；项目偏离基线时项目规范优先并记录理由。本规范只管编码实现层条款：系统边界、集成与一致性决策归 mv-design-standards；安全政策、数据分级与威胁建模归 mv-security-standards。
 
 ## 开始前确认
 
 - 后端：确认本次业务范围、需求来源、版本及优先级，不默认原型、旧文档或现有代码永远权威。代码用于说明当前实现；与已确认需求不一致时记录差距，不反向改写需求。涉及表或接口设计先核对当前 DDL、迁移与契约基线，保留必要语义增量，避免并行修改覆盖彼此决策。业务规则、验收口径与业务术语按 mv-design-standards 读取或补齐，类与方法命名复用已确认业务术语，不另造同义词；规模、网络、部署等约束只在影响本次实现决策且尚未确认时补充确认，不阻塞无关的独立工作。
-- 前端：确认本次页面/组件范围、需求或设计稿来源、目标技术栈与脚手架（shadcn-admin 二开后台、Vite SPA、Taro H5/小程序项目或其他），不默认原型、旧文档或现有代码永远权威。代码用于说明当前实现；与已确认设计不一致时记录差距，不反向改写设计。涉及前后端联调时，先按 [references/frontend-guide.md](references/frontend-guide.md) 读取或预填本 skill 的非敏感联调信息入口，核对接口契约、环境地址与认证来源；按目标端并读 Vite 或 Taro 条款。缺项向用户补问并写回已确认信息，冲突或无法确认时记录阻塞项。
+- 前端：确认本次页面/组件范围、需求或设计稿来源、目标技术栈与脚手架（企业资产后台或 shadcn-admin 二开后台、Vite SPA、Taro H5/小程序、uni-app App/内嵌 H5 项目或其他），不默认原型、旧文档或现有代码永远权威。代码用于说明当前实现；与已确认设计不一致时记录差距，不反向改写设计。涉及前后端联调时，先按 [references/frontend-guide.md](references/frontend-guide.md) 读取或预填本 skill 的非敏感联调信息入口，核对接口契约、环境地址与认证来源；按目标端并读 Vite、Taro 或 uni-app 条款。缺项向用户补问并写回已确认信息，冲突或无法确认时记录阻塞项。
 - 测试：业务规则与验收标准取自 mv-design-standards 的当前项目确认结果，不由测试用例反向定义需求。确认变更范围与类型（新增功能、修缺陷、重构）、项目已有测试资产与既有覆盖口径、涉及端（后端、admin、user、H5/小程序）。修缺陷场景先确认可复现路径。
 
 ## SKILL_ROOT 与质量检查脚本
@@ -119,7 +119,7 @@ description: 编写、修改、重构或审查业务代码与软件测试时使�
 
 后端参考：条款真源为 [references/java-guide.md](references/java-guide.md)（框架中立主体，卷首目录即主题路由）与 [references/spring-guide.md](references/spring-guide.md)（Spring Boot 专属，含 JPA 数据访问条款），schema 迁移与大表 DDL 执行策略见 [references/schema-migrations.md](references/schema-migrations.md)。本文件「后端 Java」各条是其速查快照，正文条目里「判据见『某节』」指针是读文路由不是出处装饰——写或审后端代码、回答后端条款问题前，按本次涉及主题经指针或卷首目录读对应节作答，不以快照条目作答，不整卷通读也必须读相关节。编写或审查设计、接口文档时读取 java-guide 中的文档条款。这些文件仅为工程规则，不是独立 Reviewer/Quality Gate Skill。安全政策与安全评审清单见 mv-security-standards，系统架构与集成决策见 mv-design-standards。规范中的举例和阈值（如覆盖率门槛、主键策略）不应覆盖项目实际库版本、性能特征或已确立基线。
 
-## 前端 React（Vite SPA / shadcn-admin 后台基线 / Taro）
+## 前端（Vite SPA / 后台基线 / Taro / uni-app）
 
 1. 组件分层：页面（路由层）只做组装与数据编排；可复用 UI 组件无业务副作用；业务逻辑进 hooks/services，不在组件体内堆叠。一个文件一个组件，命名与职责一致。
 2. 类型契约：组件 props、API 响应、全局状态一律显式 TypeScript 类型；API 响应类型与后端契约字段一一对应，不随手 `any`；不把后端 Response 载体原样透传到展示层，按页面需要挑选与映射；枚举型字段按消费建模，前端区分取值（按值分支、逐值样式）时才定义与后端契约一致的字面量联合类型，纯展示与回传场景用 `string`。
@@ -129,12 +129,12 @@ description: 编写、修改、重构或审查业务代码与软件测试时使�
 6. 错误与文案：国际化是系统基本要求——文案资源最低双语 `zh-CN`（默认）与 `en-US`，项目初始化即引入双语骨架，不在组件里硬编码任何语言的句子；前端只翻译自己生成的界面文案，响应中系统生成的描述性文案与枚举展示名由后端按 locale 给出译文、前端默认原样展示；项目显式采用 `{key, args}` 即时切换语言契约时按约定渲染（生成方判据与 key 生命周期以本 skill spring-guide「国际化」为唯一全文源）；取值全集（筛选、下拉）走后端接口取得，封闭值域走枚举字典端点、开放值域走该值域列表或字典接口，不维护「取值 → 展示名」映射表；`code` 走前端文案资源映射通用描述；错误边界兜底，不白屏、不吞错。
 7. 构建与环境变量：区分编译期固化与运行时注入——`VITE_*`、`TARO_APP_*` 等前端前缀变量会被打进产物，不放环境差异配置、密钥或分环境 API 地址；跨环境配置走运行时注入或相对路径（与 mv-delivery-standards 的构建期固化条款同源）。
 8. 安全基线：不将未消毒内容注入 `dangerouslySetInnerHTML` 等等价通道；不把密钥、内网地址、调试开关打进前端包；新依赖先过 mv-design-standards 的依赖引入评估再进。跨栈安全政策、数据分级与安全评审见 mv-security-standards，本节只保留前端实现边界。
-9. 样式与设计系统：样式方案同一项目不混用多套；shadcn 项目经主题令牌定制组件与设计令牌（语义色 CSS 变量、typography、spacing），不硬编码色值绕开主题；间距、色彩走项目设计令牌，不散落魔法数值；视觉还原以设计稿为准，本规范不定义视觉风格。
+9. 样式与设计系统：样式方案同一项目不混用多套；shadcn 项目经主题令牌定制组件与设计令牌（语义色 CSS 变量、typography、spacing），不硬编码色值绕开主题；间距、色彩走项目设计令牌，不散落魔法数值；视觉还原以设计稿为准，本规范不定义视觉风格。设计体系判据（令牌语义层、组件契约、形态 Profile、UI 评审与视觉回归）真源在 mv-ui-system；企业前端资产消费判据见 frontend-guide「企业前端资产消费」，uni-app 一致性条款见 uni-app-guide。
 10. 交互与体验基线：页面布局范式稳定、信息层级清晰；交互元素状态完整、操作即时反馈；空/错/加载异常页面完备；用词全站统一；色彩用于区分状态而非装饰；键盘可达并按项目约定适配多分辨率。页面级条款见 [references/ux-interaction-guide.md](references/ux-interaction-guide.md)。
 11. 品牌触点接线：标题体系（入口默认标题加路由级模板）、图标族（`favicon.ico` 之外的 SVG 图标与 `apple-touch-icon`）、可安装场景 Manifest、公开站点分享卡（Open Graph/Twitter Card）、系统页与登录页品牌化（404/403/500、维护页与登录页替换脚手架默认内容）、首屏静态品牌占位、Taro 端导航栏/tabBar/转发分享配置，接线清单按 [references/frontend-guide.md](references/frontend-guide.md)「品牌触点接线」逐项执行，未接线项在交付说明列明原因；配色、字体等视觉风格本身以设计稿为准，本条只管触点接线。
 12. 最小变更与测试：改动现有系统保持最小必要变更，新产生的死代码、未用 import 一律删除；业务逻辑与行为改动写或更新对应测试（组件渲染/工具函数单测），使用项目现有测试框架，不为规范而更换框架；测试分层策略与覆盖口径按「测试」分节执行，组件与交互测试写法见 [references/frontend-testing.md](references/frontend-testing.md)。
 
-前端参考：条款真源为 [references/frontend-guide.md](references/frontend-guide.md)（框架中立主体）；Vite SPA（含 shadcn-admin 后台基线）读 [references/vite-spa-guide.md](references/vite-spa-guide.md)；Taro H5/小程序项目读 [references/taro-guide.md](references/taro-guide.md)；涉及页面布局、交互流程、表单容错、异常态、可访问性与性能底线读 [references/ux-interaction-guide.md](references/ux-interaction-guide.md)——目标栈确定后按本次涉及主题读对应 guide 的对应节作答，不以本文件前端分节快照作答。规范中的举例和阈值不应覆盖项目实际框架版本、性能特征或已确立基线。
+前端参考：条款真源为 [references/frontend-guide.md](references/frontend-guide.md)（框架中立主体）；Vite SPA（含后台基线判定与 shadcn-admin 过渡基线）读 [references/vite-spa-guide.md](references/vite-spa-guide.md)；Taro H5/小程序项目读 [references/taro-guide.md](references/taro-guide.md)；uni-app App/内嵌 H5 项目读 [references/uni-app-guide.md](references/uni-app-guide.md)（一致性五条款全形态适用）；涉及页面布局、交互流程、表单容错、异常态、可访问性与性能底线读 [references/ux-interaction-guide.md](references/ux-interaction-guide.md)——目标栈确定后按本次涉及主题读对应 guide 的对应节作答，不以本文件前端分节快照作答。规范中的举例和阈值不应覆盖项目实际框架版本、性能特征或已确立基线。
 
 ## 测试
 
@@ -195,7 +195,7 @@ description: 编写、修改、重构或审查业务代码与软件测试时使�
 本规范是项目规范的补充，供支持 Agent Skills 的编码助手编码、自检与审查时引用；静态规范和自动检查不能互相替代。项目已有覆盖口径与本规范冲突时项目优先，偏离记录进交付说明。
 
 - 技术栈选型与版本基线、需求、系统架构与集成决策、工程文档与图件归 mv-design-standards；出包与镜像构建、部署归 mv-delivery-standards；安全政策与安全评审归 mv-security-standards。
-- 产品代码分层、DTO、事务写法见「后端 Java」分节；组件与服务层写法见「前端 React」分节。
+- 产品代码分层、DTO、事务写法见「后端 Java」分节；组件与服务层写法见「前端」分节。
 - 测试的构建期执行通道（CI 步骤、流水线）由项目承担，本规范只定测试内容与底线；安全测试的评审清单与必测项见 mv-security-standards，架构与集成方式对测试范围的影响见 mv-design-standards。
 
 ## 参考清单
@@ -205,7 +205,8 @@ description: 编写、修改、重构或审查业务代码与软件测试时使�
 - [references/schema-migrations.md](references/schema-migrations.md) — schema 迁移与大表 DDL：执行通道、脚本纪律、在线 DDL 方言写法、expand–contract
 - [references/readability-refactoring.md](references/readability-refactoring.md) — 交付前可读性修剪：结构信号判定标准、修剪流程与反目标
 - [references/frontend-guide.md](references/frontend-guide.md) — 前端框架中立条款：目录命名、类型契约、服务层、前后端联调信息固定入口、状态管理、安全与性能基线、构建期机检、品牌触点接线
-- [references/vite-spa-guide.md](references/vite-spa-guide.md) — Vite SPA 与 shadcn-admin 后台基线条款：路由（TanStack Router）、TanStack Query、表单、shadcn-ui 主题体系、环境变量、开发代理
+- [references/vite-spa-guide.md](references/vite-spa-guide.md) — Vite SPA 条款：路由（TanStack Router）、TanStack Query、表单、shadcn-ui 主题体系、环境变量、开发代理、后台基线判定（企业资产可用性判据与 shadcn-admin 过渡基线）
+- [references/uni-app-guide.md](references/uni-app-guide.md) — uni-app App/内嵌 H5 条款：一致性五条款（双产物同源、条件编译白名单、样式同源、导航交互对等、契约共享）、四通道验收、请求层判据同源；工程细节待实仓抽提
 - [references/taro-guide.md](references/taro-guide.md) — Taro H5/小程序条款：渲染目标、请求层、各端联调、平台差异、分包
 - [references/ux-interaction-guide.md](references/ux-interaction-guide.md) — 交互与体验基线：布局层级、即时反馈、表单容错、用词一致性、异常页面、多分辨率适配、可访问性与性能底线
 - [references/backend-testing.md](references/backend-testing.md) — 后端测试写法：JUnit 5、Web 层切片、Testcontainers 集成与覆盖率执行

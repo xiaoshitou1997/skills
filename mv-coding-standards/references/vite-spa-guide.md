@@ -1,6 +1,6 @@
-# Vite SPA 条款（中后台基线为 shadcn-admin）
+# Vite SPA 条款
 
-项目实际使用 Vite + React SPA 时并读本文件；做运营管理后台基于 shadcn-admin（https://github.com/satnaing/shadcn-admin）直接二开起步，按项目实际功能适配裁剪，后台项目额外适用「后台基线（shadcn-admin 二开）」。通用条款见 [frontend-guide.md](frontend-guide.md)。与项目已确立基线冲突时以项目为准；与模板实现不一致时以 shadcn-admin 为准；上游演进合入是团队级决策，按 mv-design-standards 升级流程处理。
+项目实际使用 Vite + React SPA 时并读本文件；做运营管理后台时按「后台基线」节判定起步基线（企业前端资产可用性判据），按项目实际功能适配裁剪。通用条款见 [frontend-guide.md](frontend-guide.md)。与项目已确立基线冲突时以项目为准；过渡基线与模板实现不一致时以 shadcn-admin 为准；上游演进合入是团队级决策，按 mv-design-standards 升级流程处理。
 
 ## 渲染模式与交付
 
@@ -37,6 +37,7 @@
 
 ## UI 体系（shadcn-ui：TailwindCSS + RadixUI）
 
+- 设计体系判据（令牌语义层、组件契约、形态 Profile、UI 评审与视觉回归）真源在 mv-ui-system，本节只写工程消费通道；企业资产可用后主题语义键经 design-tokens 派生产物承接（覆盖判据见 mv-ui-system design-tokens），本节 shadcn 语义令牌为资产可用前的现行主题通道。
 - 组件用 shadcn-ui 官方组件承载：模板已有的组件优先复用，模板没有的经 shadcn CLI（`npx shadcn@latest add <component>`）添加官方版本，组件源码生成进仓库随项目演进；不引第三方二次封装 UI 包替代该通道。模板定制过的组件（RTL 适配清单一类）更新时手动合并，不用 CLI 覆盖丢失定制。
 - 主题走 shadcn 语义令牌（CSS 变量语义色、typography、spacing），深浅色模式经 `.dark` class 切换，不硬编码色值绕开令牌；新增语义色先补两套令牌再用。中后台亮/暗两套主题必须齐备：语义色两态全定义，默认跟随系统 `prefers-color-scheme`，提供手动切换三态（跟随系统/亮/暗）并持久化用户选择、加载期同步读偏好设置初始 class（防闪烁）——界面偏好属本机真源（localStorage），不进用户偏好表、不随账号漫游，服务端偏好只收业务偏好（每页条数、通知开关一类，走 `/api/me/preferences`）；图表与品牌触点（theme-color meta 等）随两套主题同批适配。
 - 布局壳（侧栏布局、auth 布局）沿用模板结构，页面在壳内组装；侧栏导航数据即菜单真源，新增页面同步注册导航项。
@@ -44,9 +45,10 @@
 - 通知反馈统一项目封装的 toast 通道（sonner），加载进度用统一进度指示；同一动作不叠加多种反馈形态。
 - 样式经 Tailwind 工具类与主题令牌承载，同一项目不混入第二套样式体系（emotion、styled-components 等不并列引入）。
 
-## 后台基线（shadcn-admin 二开）
+## 后台基线
 
-- 后台基线是 shadcn-admin（https://github.com/satnaing/shadcn-admin）：项目基于它直接二开起步或对照；上游演进合入是团队级决策，项目不各自漂移；栈版本细节以模板实际声明为权威。
+- **后台基线判定**：企业前端资产（`@xiaoshitou1997/app-shell`、`@xiaoshitou1997/ui`、design-tokens 派生产物）在包注册表存在可用版本时，运营管理后台项目从企业资产起步（app-shell 布局壳 + ui 组件 + 令牌派生产物主题），shadcn-admin 降为布局与信息架构研究参考（非规范性，登记于 mv-ui-system profile-admin 附录），资产引入与切换按 mv-design-standards「依赖引入与升级」流程并以资产行为等价验证为回归门；资产未可用期间按 shadcn-admin 二开起步，本节以下条款即为该过渡基线的工程条款，企业资产消费判据见 frontend-guide「企业前端资产消费」。
+- 过渡基线是 shadcn-admin（https://github.com/satnaing/shadcn-admin）：项目基于它直接二开起步或对照；上游演进合入是团队级决策，项目不各自漂移；栈版本细节以模板实际声明为权威。
 - 衍生即裁剪：模板是起点不是库存，与当前项目无关的页面、路由、菜单项、按钮、图表、演示数据全部删除——侧栏导航数据裁剪到只剩当前项目菜单，模板自带示例页面与路由注册同步移除，不残留注释掉的死代码，不为「以后可能用到」保留无关元素；生产构建不含任何演示残留。
 - 概览/仪表盘类页面只承载只读统计（跨业务域数字卡片、图表、趋势、TopN 聚合呈现），不承载改变系统状态的业务操作——业务操作落各自业务页面；概览只读内容按行动价值判据准入（该值变化时有使用者会因看到它而行动）——持续变化的聚合数据准入，恒定或默认即可预期的状态罗列、业务页内容复刻、与侧栏菜单重复的快捷导航块不准入，异常经聚合形态呈现。判据见 ux-interaction-guide「布局与信息层级」概览页条款（FE8 机检拦 dashboard 域服务层写动词 import；内容价值属语义层，评审按判据核对）。
 - 认证：保留模板 auth 布局与登录页壳，认证层对接本团队后端——登录走后端认证流程、路由守卫查后端会话状态、登出调用后端登出端点；模板自带的第三方认证示例（Clerk）不等于认证方案，随裁剪移除；不在前端自管令牌获取与刷新，长效凭据不放 localStorage；后端认证与会话基线见本 skill java-guide「认证与会话」。

@@ -18,7 +18,7 @@
 
 ## 令牌消费
 
-- 色彩与语义只经令牌**主题映射派生产物**消费（uni-app 形态），禁平台侧私配色值；派生产物由令牌源生成，条件编译不承载样式分叉（白名单边界判据见 mv-coding-standards uni-app-guide）。
+- 色彩与语义只经令牌**主题映射派生产物**消费（uni-app 形态），禁平台侧私配色值；派生产物由令牌源生成，条件编译不承载样式分叉（白名单边界判据见 mv-coding-standards uni-app-guide「条件编译白名单」）。
 - typography 取移动档参数、间距取 `spacing` 阶梯（4px 网格换算 rpx 按派生产物映射规则执行，映射随派生构建产出，不手算换值）。
 
 本文只立 H5 形态差异面；uni-app 工程条款、一致性五条款与抽提补全项真源在 mv-coding-standards uni-app-guide。
