@@ -20,6 +20,9 @@ SKILLS = {
     'mv-ops-standards',
     'mv-security-standards',
     'mv-toolchain-manager',
+    'mv-performance-engineering',
+    'mv-software-evolution',
+    'mv-platform-engineering',
 }
 
 # SDLC stage ownership for the division-of-labor vocabulary (authoring-rules 命名先例);
@@ -36,8 +39,39 @@ STAGES = {
     'mv-git-publisher': 'cross-cutting',
     'mv-toolchain-manager': 'cross-cutting',
     'mv-security-standards': 'cross-cutting',
+    'mv-performance-engineering': 'cross-cutting',
+    'mv-software-evolution': 'cross-cutting',
+    'mv-platform-engineering': 'cross-cutting',
 }
 STAGE_VALUES = {'design', 'impl', 'build', 'delivery', 'operate', 'cross-cutting'}
+
+# EECS V1.1 目标架构的能力域→打包 skill 映射（19 能力、21 打包；1:N 两条：
+# development-workflow→toolchain-manager+git-publisher、technical-documentation→technical-documentation+diagram-authoring）。
+# R1 登记目标态账本：目标 ID 未落地为目录前不进 SKILLS；R2-R4 拆分/更名批次落地时
+# 同步改 SKILLS/STAGES 与本表；跨文件提及未落地 ID 仍由 cross-reference 检查拦截。
+CAPABILITIES = {
+    'engineering-governance': ['mv-engineering-governance'],
+    'project-bootstrap': ['mv-project-bootstrap'],
+    'development-workflow': ['mv-toolchain-manager', 'mv-git-publisher'],
+    'requirements-engineering': ['mv-requirements-engineering'],
+    'architecture-design': ['mv-architecture-design'],
+    'technical-documentation': ['mv-technical-documentation', 'mv-diagram-authoring'],
+    'integration-engineering': ['mv-integration-engineering'],
+    'backend-engineering': ['mv-backend-engineering'],
+    'database-engineering': ['mv-database-engineering'],
+    'frontend-engineering': ['mv-frontend-engineering'],
+    'design-system': ['mv-design-system'],
+    'interaction-design': ['mv-interaction-design'],
+    'testing-engineering': ['mv-testing-engineering'],
+    'security-engineering': ['mv-security-engineering'],
+    'performance-engineering': ['mv-performance-engineering'],
+    'software-evolution': ['mv-software-evolution'],
+    'platform-engineering': ['mv-platform-engineering'],
+    'delivery-engineering': ['mv-delivery-engineering'],
+    'reliability-engineering': ['mv-reliability-engineering'],
+}
+CAPABILITY_COUNT = 19
+PACKAGED_TARGET_COUNT = 21
 
 # Scripts shipped verbatim in several skills so each installs independently;
 # every copy must stay byte-identical so a fix cannot silently miss a sibling.
@@ -201,6 +235,20 @@ def validate():
     bad_stages = sorted({v for v in STAGES.values()} - STAGE_VALUES)
     if bad_stages:
         error(f'unknown stage values: {bad_stages}')
+    if len(CAPABILITIES) != CAPABILITY_COUNT:
+        error(f'capability registry must hold exactly {CAPABILITY_COUNT} capabilities, found {len(CAPABILITIES)}')
+    targets = sorted({t for ids in CAPABILITIES.values() for t in ids})
+    if len(targets) != PACKAGED_TARGET_COUNT:
+        error(f'capability map must cover exactly {PACKAGED_TARGET_COUNT} packaged skill targets, found {len(targets)}: {targets}')
+    bad_targets = sorted(t for t in targets if not t.startswith('mv-'))
+    if bad_targets:
+        error(f'capability targets must be mv-prefixed skill ids: {bad_targets}')
+    pending = sorted(t for t in targets if t not in SKILLS)
+    if pending:
+        print('INFO: capability targets pending materialization (R2-R4 splits/renames): ' + ', '.join(pending))
+    carriers = sorted(SKILLS - set(targets))
+    if carriers:
+        print('INFO: current carriers pending split/rename (R2-R4): ' + ', '.join(carriers))
     for name in sorted(SKILLS & found):
         path = ROOT / name / 'SKILL.md'
         data = path.read_text(encoding='utf-8')
@@ -258,7 +306,7 @@ def validate():
     for message in errors:
         print('FAIL:', message)
     if not errors:
-        print(f'PASS: {len(SKILLS)} skills; metadata limits; local links; cross-skill mentions; scripts; duplicates; agent manifests; Python + shell syntax')
+        print(f'PASS: {len(SKILLS)} skills / {len(CAPABILITIES)} capabilities -> {len(targets)} packaged targets; metadata limits; local links; cross-skill mentions; capability map; scripts; duplicates; agent manifests; Python + shell syntax')
     return int(bool(errors))
 
 

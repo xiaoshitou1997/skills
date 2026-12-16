@@ -4,7 +4,7 @@ MV Skills 是面向 AI 原生研发的组织级工程判据体系：以可判定
 
 MV 以一组 Skills 提供软件研发生命周期的流程与工程标准；按任务触发，凡随项目而变的业务模型、法规与资质、客户约束和环境配置由各项目维护。
 
-面向团队需求与设计、编码与测试、构建交付、稳态运维、Git 发布、工具链管理、应用安全的可独立安装 skills。每个目录包含自己的脚本与参考资料，通过 [skills CLI](https://github.com/vercel-labs/skills) 分发。
+面向团队需求与设计、编码与测试、设计体系、构建交付、稳态运维、性能与容量、软件演进、平台环境、Git 发布、工具链管理、应用安全的可独立安装 skills。每个目录包含自己的脚本与参考资料，通过 [skills CLI](https://github.com/vercel-labs/skills) 分发。
 
 这是团队工程实践合集，不代表任何 Agent、框架或端点安全厂商的官方产品或认证。
 
@@ -22,6 +22,9 @@ MV 以一组 Skills 提供软件研发生命周期的流程与工程标准；按
 | `mv-ops-standards` | operate | 交付后稳态运维：日志轮转、Actuator/Micrometer 指标、告警判据、数据库备份与恢复演练、镜像老化重扫、例行巡检与事故响应 |
 | `mv-security-standards` | 横切 | 应用安全与数据保护基线：威胁建模、认证授权原则、数据分级与脱敏、凭据与供应链、安全评审与测试、漏洞响应 |
 | `mv-toolchain-manager` | 横切 | JDK、Node.js、Python、Maven、Gradle、npm、pnpm、yarn、uv 的项目检测与便携准备，优先 wrapper 和项目内分发 |
+| `mv-performance-engineering` | 横切 | 性能与容量工程：性能预算、负载模型与压测方案、容量评估、瓶颈定位与优化评审（登记待真场景首轮立法） |
+| `mv-software-evolution` | 横切 | 软件演进：基线与依赖升级、API 兼容迁移、重构计划、技术债治理、遗留接入评估与系统退役（登记待真场景首轮立法） |
+| `mv-platform-engineering` | 横切 | 平台工程：环境分层与资源边界、服务器初始化、容器平台、共享服务设施、基础设施即代码（登记待真场景首轮立法） |
 
 命名规范：统一采用 `mv-` + 对象 + 职责词——`mv-` 是本仓库的来源前缀（与 Maven 无关）；SDLC 阶段归属由受控词表承载（design 需求与方案设计、impl 编码实现、build 构建、delivery 交付部署、operate 交付后稳态运维、横切不限单一阶段），体现在上表阶段列与校验注册，不进名字。具体规则见 [skills 编写与立法规则](docs/authoring-rules.md)。
 
