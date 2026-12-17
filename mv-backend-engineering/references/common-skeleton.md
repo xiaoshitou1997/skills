@@ -1877,6 +1877,8 @@ public class UserAccountUserDetailsService implements UserDetailsService {
 ```java
 @Getter
 @Setter
+@Entity
+@EntityListeners(AuditingEntityListener.class)
 public class AdminUserEntity {
 
     @Id
