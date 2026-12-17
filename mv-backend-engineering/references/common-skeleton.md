@@ -1893,12 +1893,14 @@ public class AdminUserEntity {
     @Column(nullable = false)
     private Integer version;
 
+    /** 不继承审计基类（机制表，种子初始化器写行无会话操作人）——时间戳经 JPA auditing 注入（JpaAuditingConfig）；RBAC 升档时加 role 关联与状态列（见「RBAC 分化档」）。 */
+    @CreatedDate
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    @LastModifiedDate
     @Column(nullable = false)
     private Instant updatedAt;
-    // 管理账号机制表：不继承审计基类（种子初始化器写行，无会话操作人）；RBAC 升档时加 role 关联与状态列（见「RBAC 分化档」）
 }
 ```
 
