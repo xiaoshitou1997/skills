@@ -102,12 +102,13 @@ skills 的编写、立法与校验规则；新建或重构 skill 时逐项核对
 
 改动后必须全部过一遍：
 
-1. `python3 tests/validate_bundle.py`：skill 集合；frontmatter 标量子集结构、字段唯一、必填元数据、名称格式/限长及目录一致；description 非空/限长；SKILL.md 正文行数（不含 frontmatter）；所有 Markdown 的显式本地链接目标存在性（不验证锚点）；skill 正文与 README 纯文本提及的 `mv-*` 名称解析到已发布 skill（改名漂移兜底，docs/ 的抽象占位不在扫描范围）；正文脚本/模板路径与 SKILL_ROOT 声明；复制脚本一致性；`agents/openai.yaml` 存在时 `display_name` 与 `short_description` 非空引号字符串且短描述 ≤200 字符（弱校验，不比对与 description 的措辞一致，SKILL.md description 为准）；Bash/Python 语法。
-2. 新增/改名 skill → `tests/validate_bundle.py` 的 `SKILLS` 集合、`README.md` 表格、相关引用及同步脚本的 STALE 清单；改名涉及运行时子目录时同步脚本常量与文档，并给出一次性迁移命令。
-3. 行为类改动 → `tests/test_workflows.py`、`tests/test_enhancements.py`，必要时补离线用例（假 docker/假 ssh stub 风格）；`test_workflows.py` 直接运行默认并行，支持 `-k <子串>` 筛选（可多次、任一命中），日常按改动精准跑对应用例，全套留给发布前。
-4. description 或触发边界改动 → `python3 tests/run_trigger_evals.py <skill>` 在隔离环境评测该 skill 正反例；CLI 或凭据缺失时明确记为未执行，并按 `tests/trigger_cases.py` 人工核对，不能把人工核对写成真实路由通过。
-5. 「本地跑一下」条件分流（项目文档化开发拓扑为容器时归 `mv-delivery-engineering` dev 交付的例外）语义改动 → 同步修改 `mv-delivery-engineering` 表述，再按第 4 条重跑该 skill 的触发评测。
-6. 工作件收尾（调参页、演示页、一次性脚本等）→ 当轮归宿二选一：被 SKILL.md 或文档引用为正式工具，或当轮删除；候选工作树（未删除的跟踪文件与未忽略的新文件）零引用由 `python3 tests/test_no_orphan_files.py` 兜底，约定加载类别在该测试的 EXEMPT 清单登记。
+1. `python3 tests/validate_bundle.py`：skill 集合；frontmatter 标量子集结构、字段唯一、必填元数据、名称格式/限长及目录一致；description 非空/限长；SKILL.md 正文行数（不含 frontmatter）；所有 Markdown 的显式本地链接目标存在性（不验证锚点）；skill 正文与 README 纯文本提及的 `mv-*` 名称解析到已发布 skill（改名漂移兜底，docs/ 的抽象占位不在扫描范围）；正文脚本/模板路径与 SKILL_ROOT 声明；复制脚本一致性；`agents/openai.yaml` 存在时 `display_name` 与 `short_description` 非空引号字符串且短描述 ≤200 字符（弱校验，不比对与 description 的措辞一致，SKILL.md description 为准）；治理登记表六张（capabilities/gates/rules/exemptions/profiles/compatibility）schema 与交叉解析；Bash/Python 语法。
+2. 新增/改名 skill → `mv-engineering-governance/registries/capabilities.yaml` 的 skills 表（阶段归属）与 capabilities 表（能力映射）、`README.md` 表格、相关引用及同步脚本的 STALE 清单；改名涉及运行时子目录时同步脚本常量与文档，并给出一次性迁移命令。
+3. 新增/修订强制性条款或批准例外 → 同批登记 `mv-engineering-governance/registries/rules.yaml`（唯一编号、owner、真源锚点、等级、验证绑定、例外政策）或 `registries/exemptions.yaml`（例外七要素）；登记由 validate 的 GOV-REGISTRY 门机检，未登记的强制条款视为未立项。
+4. 行为类改动 → `tests/test_workflows.py`、`tests/test_enhancements.py`，必要时补离线用例（假 docker/假 ssh stub 风格）；`test_workflows.py` 直接运行默认并行，支持 `-k <子串>` 筛选（可多次、任一命中），日常按改动精准跑对应用例，全套留给发布前。
+5. description 或触发边界改动 → `python3 tests/run_trigger_evals.py <skill>` 在隔离环境评测该 skill 正反例；CLI 或凭据缺失时明确记为未执行，并按 `tests/trigger_cases.py` 人工核对，不能把人工核对写成真实路由通过。
+6. 「本地跑一下」条件分流（项目文档化开发拓扑为容器时归 `mv-delivery-engineering` dev 交付的例外）语义改动 → 同步修改 `mv-delivery-engineering` 表述，再按第 5 条重跑该 skill 的触发评测。
+7. 工作件收尾（调参页、演示页、一次性脚本等）→ 当轮归宿二选一：被 SKILL.md 或文档引用为正式工具，或当轮删除；候选工作树（未删除的跟踪文件与未忽略的新文件）零引用由 `python3 tests/test_no_orphan_files.py` 兜底，约定加载类别在该测试的 EXEMPT 清单登记。
 
 安装到本机为可选项：需要时执行 `bash scripts/sync-installed.sh`（加 `--remote` 改从 GitHub 源安装），脚本安装全部 skills 并清理改名/合并前旧版本；本地检出安装的副本是符号链接——skill 内容改动即时生效、无需重跑，新增/改名/删除 skill 或 `--remote` 复制副本须在仓库对应改动后重跑本脚本同步；是否安装、装到哪台机器由使用者决定，不属于校验流程。旧版本清理名称仅维护在脚本内 STALE 清单，不写入文档。
 

@@ -12,7 +12,7 @@ MV 以一组 Skills 提供软件研发生命周期的流程与工程标准；按
 
 | Skill | 阶段 | 范围 |
 | --- | --- | --- |
-| `mv-engineering-governance` | 横切 | 工程治理：技术栈基线与版本矩阵、依赖引入与升级评估、技术栈盘点、选型偏离审批、版本号契约 |
+| `mv-engineering-governance` | 横切 | 工程治理：技术栈基线与版本矩阵、依赖引入与升级评估、技术栈盘点、选型偏离审批、版本号契约、规则登记与例外审批 |
 | `mv-requirements-engineering` | design | 需求工程：需求分析、业务规则与状态流转建模、验收标准、需求变更评审、存量项目上下文读取 |
 | `mv-architecture-design` | design | 架构设计：形态判定、服务边界与一致性、架构评审、ADR 决策内容、集成模式选型 |
 | `mv-technical-documentation` | design | 工程文档：PRD/HLD/LLD/RFC/API/MOP 结构与章节、ADR 模板、文档质量规则与最终质量门、评审分级 |

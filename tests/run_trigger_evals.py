@@ -15,6 +15,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+# Sibling imports must work on restricted pythons too (embeddable builds skip the
+# script directory in sys.path); insert explicitly before the imports.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from trigger_cases import CASES
 from validate_bundle import SKILLS
 

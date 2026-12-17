@@ -1,0 +1,25 @@
+# 画像登记表——团队级技术画像与运行时形态的登记（validate_bundle 消费）。
+# 项目级画像组合按项目在项目基线记录（mv-engineering-governance 基线条款），不入本表；
+# 本表只登记团队级可选画像的 ID、类别、支持状态与真源锚点，画像内容不手抄。
+# 机检：ID 唯一 kebab 形态、类别与状态取值合法、source 文件与锚点可解析、parent 引用可解析。
+profiles:
+  - id: java-spring-service
+    kind: technical
+    status: adopted
+    source: mv-engineering-governance/SKILL.md#技术栈基线
+  - id: react-web
+    kind: technical
+    status: adopted
+    source: mv-frontend-engineering/SKILL.md#前端（Vite SPA / 后台基线 / Taro / uni-app）
+  - id: react-h5
+    kind: runtime-form
+    status: adopted
+    source: mv-engineering-governance/SKILL.md#技术栈基线
+  - id: uni-app
+    kind: runtime-form
+    status: adopted
+    source: mv-engineering-governance/SKILL.md#技术栈基线
+  - id: taro
+    kind: runtime-form
+    status: adopted
+    source: mv-engineering-governance/SKILL.md#技术栈基线

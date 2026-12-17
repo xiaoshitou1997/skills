@@ -1,6 +1,6 @@
 ---
 name: mv-engineering-governance
-description: 团队技术基线与工程政策治理时使用：技术栈基线与版本矩阵维护、依赖引入与升级评估、技术栈盘点、选型偏离审批（简版 ADR）、项目版本号契约。用户说选技术栈、定版本基线、评估引入新依赖、升级框架、盘点技术栈即触发。单系统架构决策与形态判定归 mv-architecture-design；业务需求分析归 mv-requirements-engineering；编码实现归 mv-backend-engineering 与 mv-frontend-engineering。
+description: 团队技术基线与工程政策治理时使用：技术栈基线与版本矩阵维护、依赖引入与升级评估、技术栈盘点、选型偏离审批（简版 ADR）、项目版本号契约、规则登记与例外审批。用户说选技术栈、定版本基线、评估引入新依赖、升级框架、盘点技术栈、给强制条款登记规则编号、申请条款例外或豁免即触发。单系统架构决策与形态判定归 mv-architecture-design；业务需求分析归 mv-requirements-engineering；编码实现归 mv-backend-engineering 与 mv-frontend-engineering。
 ---
 
 
@@ -38,7 +38,7 @@ description: 团队技术基线与工程政策治理时使用：技术栈基线�
 Taro 使用 React 语法开发跨端应用，按目标平台构建小程序与 H5；H5 是网页，不自动生成原生 App。uni-app 是另一条在用的 App/内嵌 H5 形态线：一致性条款（双产物同源、条件编译白名单、样式同源、导航交互对等、契约共享）已立法于 mv-frontend-engineering uni-app-guide，工程细节（构建链、目录结构、请求层封装实现、真机走查清单）待实仓抽提补全。需要上架或使用推送、支付、相机等能力时，先确认目标平台支持情况、壳与原生桥接方案，并在目标设备验证。
 
 
-项目版本号统一三位语义化版本（`MAJOR.MINOR.PATCH`），首个发布版本 `1.0.0`，不带 `V`/`v` 前缀：Maven `<version>`、构建产物文件名的版本段（`finalName` 为五名同串加版本号，如 `shop-user-service-1.0.0`）、镜像与包 Tag 的版本段一律此形态；镜像与包 Tag 在版本段后接唯一性段（`<git sha 前 12 位>[-dirty]-<UTC 时间戳>`，公式见 mv-delivery-engineering「镜像身份契约」）保证重出包不覆盖；Flyway 脚本版本（`V1__`）是迁移机制语法，不属项目版本号，不受本条约束。
+**项目版本号**：项目版本号统一三位语义化版本（`MAJOR.MINOR.PATCH`），首个发布版本 `1.0.0`，不带 `V`/`v` 前缀：Maven `<version>`、构建产物文件名的版本段（`finalName` 为五名同串加版本号，如 `shop-user-service-1.0.0`）、镜像与包 Tag 的版本段一律此形态；镜像与包 Tag 在版本段后接唯一性段（`<git sha 前 12 位>[-dirty]-<UTC 时间戳>`，公式见 mv-delivery-engineering「镜像身份契约」）保证重出包不覆盖；Flyway 脚本版本（`V1__`）是迁移机制语法，不属项目版本号，不受本条约束。
 
 新项目从基线默认选起，偏离基线记录理由并产出简版 ADR；选型决策要点见 [references/baseline-template.md](references/baseline-template.md)，基线未覆盖的类别按同一流程补齐。
 
@@ -48,6 +48,12 @@ Taro 使用 React 语法开发跨端应用，按目标平台构建小程序与 H
 - 升级安全补丁与 LTS 优先；破坏性升级独立分支，先评估 API、依赖与数据迁移影响并列迁移与回滚计划；升级后按项目管线验证（出包、部署、回归）。
 
 选型产出简版 ADR，盘点产出现状清单，升级产出迁移与回滚计划；基线偏离显式标注理由。
+
+## 规则登记与例外
+
+强制条款一条一编号，登记在 [registries/rules.yaml](registries/rules.yaml)：唯一编号（域-族-序号）、owner、真源锚点（path#anchor）、等级（MUST/SHOULD/MAY）、验证绑定（机检门或人工评审）、例外政策。新增或修订强制性条款同批改登记，未登记的强制条款视为未立项；登记表由 GOV-REGISTRY 门机检（编号唯一、锚点可解析、MUST 有验证、proposed 规则不得绑现行门禁）。字段语义与登记流程见 [references/registries.md](references/registries.md)。
+
+MUST 条款偏离先登记例外再实施，登记在 [registries/exemptions.yaml](registries/exemptions.yaml)：条款编号、适用范围、理由、风险与替代验证、批准人、失效期限。例外按条款的例外政策走：`no-exception` 条款不接受例外（凭据与密钥类失效即阻塞）；`owner-approval` 须本 skill 批准；`owner-approval-with-evidence` 另附替代验证证据。禁止全局豁免；失效期限到期未复审即机检违例；条件变化或到期即复审，不自动续期。
 
 ## 边界
 
@@ -63,3 +69,5 @@ Taro 使用 React 语法开发跨端应用，按目标平台构建小程序与 H
 按需读取，不全文加载：
 
 - [references/baseline-template.md](references/baseline-template.md) — 项目基线记录表、填写维护与选型决策要点。
+- [references/registries.md](references/registries.md) — 治理登记表机制：六表 schema、字段语义、例外判据与登记流程。
+- [registries/](registries/) — 登记数据：capabilities（能力×打包）、gates（门绑定）、rules（规则编号）、exemptions（例外）、profiles（画像）、compatibility（基线兼容）。

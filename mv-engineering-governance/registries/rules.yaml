@@ -1,0 +1,114 @@
+# 规则登记表——强制性条款的唯一编号登记（validate_bundle 消费，GOV-REGISTRY 门）。
+# 登记项字段语义见 mv-engineering-governance/references/registries.md；
+# 真源正文留在 owner 的 SKILL.md/references，本表只登记编号、owner、可解析锚点与验证绑定，不手抄正文。
+# 机检：编号唯一且形态合法、owner 解析到已发布 skill、source 文件与锚点可解析、
+# MUST 须有验证（机检门或人工评审）、automated 只绑 active 门、proposed 规则不得绑 active 门。
+rules:
+  - id: INT-ENV-001
+    owner: mv-integration-engineering
+    source: mv-integration-engineering/references/api-contract.md#统一包络与响应形态
+    level: MUST
+    title: 生产错误与业务响应走统一包络
+    applies_to:
+      scope: backend
+    verification:
+      automated: [BE-QUALITY]
+    exception_policy: owner-approval
+    introduced_in: 1.1.0
+    status: approved
+  - id: INT-ERR-001
+    owner: mv-integration-engineering
+    source: mv-integration-engineering/references/api-contract.md#错误码语义
+    level: MUST
+    title: 错误码语义、编号公式与通用错误域按契约条款执行
+    applies_to:
+      scope: backend
+    verification:
+      automated: [BE-QUALITY]
+    exception_policy: owner-approval
+    introduced_in: 1.1.0
+    status: approved
+  - id: INT-REST-001
+    owner: mv-integration-engineering
+    source: mv-integration-engineering/references/api-contract.md#RESTful 端点形态
+    level: MUST
+    title: 端点形态按 RESTful 契约条款执行
+    applies_to:
+      scope: backend
+    verification:
+      automated: [BE-QUALITY]
+    exception_policy: owner-approval
+    introduced_in: 1.1.0
+    status: approved
+  - id: INT-IDEM-001
+    owner: mv-integration-engineering
+    source: mv-integration-engineering/references/api-contract.md#写接口幂等键
+    level: MUST
+    title: 写接口按幂等键契约条款执行
+    applies_to:
+      scope: backend
+    verification:
+      review: [接口评审]
+    exception_policy: owner-approval
+    introduced_in: 1.1.0
+    status: approved
+  - id: GOV-JSON-001
+    owner: mv-engineering-governance
+    source: mv-engineering-governance/SKILL.md#技术栈基线
+    level: MUST
+    title: JSON 序列化统一 Jackson 且禁引 fastjson 与 gson
+    applies_to:
+      scope: backend
+    verification:
+      automated: [BE-QUALITY]
+    exception_policy: owner-approval
+    introduced_in: 1.1.0
+    status: approved
+  - id: GOV-UTL-001
+    owner: mv-engineering-governance
+    source: mv-engineering-governance/SKILL.md#技术栈基线
+    level: MUST
+    title: 工具类库限 JDK 标准库与 Spring 自带及 Apache Commons 且禁引 Hutool
+    applies_to:
+      scope: backend
+    verification:
+      automated: [BE-QUALITY]
+    exception_policy: owner-approval
+    introduced_in: 1.1.0
+    status: approved
+  - id: GOV-PER-001
+    owner: mv-engineering-governance
+    source: mv-engineering-governance/SKILL.md#技术栈基线
+    level: MUST
+    title: 持久层统一 JPA 且禁引 MyBatis 族
+    applies_to:
+      scope: backend
+    verification:
+      review: [选型偏离评审]
+    exception_policy: owner-approval
+    introduced_in: 1.1.0
+    status: approved
+  - id: GOV-VER-001
+    owner: mv-engineering-governance
+    source: mv-engineering-governance/SKILL.md#项目版本号
+    level: MUST
+    title: 项目版本号统一三位语义化版本且不带 V 前缀
+    applies_to:
+      scope: all
+    verification:
+      review: [发布评审]
+    exception_policy: owner-approval
+    introduced_in: 1.1.0
+    status: approved
+  - id: SEC-CRE-001
+    owner: mv-security-engineering
+    source: mv-security-engineering/references/credentials.md#规则
+    level: MUST
+    title: 凭据与密钥不落配置文件与仓库且经环境变量注入
+    applies_to:
+      scope: all
+    verification:
+      automated: [BE-QUALITY, DELIVERY-PROVENANCE]
+    exception_policy: no-exception
+    introduced_in: 1.1.0
+    status: approved

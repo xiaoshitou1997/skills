@@ -1,0 +1,11 @@
+# 兼容性登记表——基线代际、弃用与迁移路径的登记（validate_bundle 消费）。
+# 现行基线与被替代基线各登记一行：迁移路径只登记真源锚点指针，迁移细则不手抄；
+# 升级执行归 mv-software-evolution，升级评估流程见 migration 锚点。
+# 机检：基线 ID 唯一、状态取值合法、replaces 引用可解析、migration 锚点可解析。
+compatibility:
+  - baseline: spring-boot-4
+    status: current
+    replaces: spring-boot-3
+    migration: mv-engineering-governance/SKILL.md#依赖引入与升级
+  - baseline: spring-boot-3
+    status: maintained-legacy

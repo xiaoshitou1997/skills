@@ -1,0 +1,90 @@
+# 门禁绑定登记表——逻辑门 ID ↔ owner ↔ 执行器（validate_bundle 消费）。
+# 逻辑门 ID 沿用验证矩阵既定词形（门 ID 不是 skill ID，不带 mv- 前缀）；
+# status=active 的门必须绑仓库内真实执行器路径，planned 的门不绑执行器——
+# 机检：owner 解析到已发布 skill、active 有执行器且路径存在、planned 无执行器、ID 唯一。
+gates:
+  - id: GOV-REGISTRY
+    owner: mv-engineering-governance
+    verifies: skill 集合、登记表 schema、引用解析、规则与例外登记一致性
+    executor: [tests/validate_bundle.py]
+    status: active
+  - id: GOV-BASELINE
+    owner: mv-engineering-governance
+    verifies: 画像、锁、依赖与模板装配一致
+    status: planned
+  - id: GOV-TRIGGER
+    owner: mv-engineering-governance
+    verifies: 真实目标 Host 任务触发、负例、协作集合
+    executor: [tests/run_trigger_evals.py]
+    status: active
+  - id: DEV-CHANGE
+    owner: mv-git-publisher
+    verifies: 变更隔离、Git 目标和提交范围、证据关联
+    status: planned
+  - id: REQ-TRACE
+    owner: mv-requirements-engineering
+    verifies: 需求、状态/动作、验收 ID 与追踪
+    status: planned
+  - id: ARCH-BOUNDARY
+    owner: mv-architecture-design
+    verifies: 模块依赖边界、设计关联
+    status: planned
+  - id: DOC-ARTIFACT
+    owner: mv-technical-documentation
+    verifies: 必填结构、链接与图件
+    status: planned
+  - id: INT-CONTRACT
+    owner: mv-integration-engineering
+    verifies: API/event schema、兼容性、生产/消费端测试
+    status: planned
+  - id: BE-QUALITY
+    owner: mv-backend-engineering
+    verifies: 编译、规范、架构、公共能力消费
+    executor: [mv-backend-engineering/scripts/backend-checks/run_checks.py]
+    status: active
+  - id: DB-MIGRATION
+    owner: mv-database-engineering
+    verifies: Schema、DDL/数据迁移及数据库测试
+    status: planned
+  - id: FE-QUALITY
+    owner: mv-frontend-engineering
+    verifies: 类型、构建、依赖边界与公共包消费
+    executor: [mv-backend-engineering/scripts/backend-checks/check_frontend.py]
+    status: active
+  - id: UI-DESIGN
+    owner: mv-design-system
+    verifies: Token/组件/模式、对比度与视觉差异
+    status: planned
+  - id: UI-INTERACTION
+    owner: mv-interaction-design
+    verifies: 状态/动作、反馈、旅程、键盘与可访问性
+    status: planned
+  - id: TEST-UNIT-API-E2E
+    owner: mv-testing-engineering
+    verifies: 适用测试层级、可靠证据、实际退出码
+    status: planned
+  - id: SEC-RISK
+    owner: mv-security-engineering
+    verifies: 权限、数据、秘密、依赖与供应链风险
+    status: planned
+  - id: PERF-BUDGET
+    owner: mv-performance-engineering
+    verifies: 明确预算、可重复测试、容量与回归
+    status: planned
+  - id: EVO-COMPAT
+    owner: mv-software-evolution
+    verifies: 升级差异、兼容、业务保护与回退
+    status: planned
+  - id: PLATFORM-READY
+    owner: mv-platform-engineering
+    verifies: 环境、身份、资源、服务 readiness
+    status: planned
+  - id: DELIVERY-PROVENANCE
+    owner: mv-delivery-engineering
+    verifies: 构建、制品、部署/发布、验证 SHA
+    executor: [mv-delivery-engineering/scripts/check_compose.py, mv-delivery-engineering/scripts/check_k8s.py]
+    status: active
+  - id: RELIABILITY-READY
+    owner: mv-reliability-engineering
+    verifies: 观测、探针、告警、运行手册与恢复条件
+    status: planned

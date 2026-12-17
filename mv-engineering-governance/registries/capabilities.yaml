@@ -1,0 +1,85 @@
+# 能力与打包登记表——19 能力 × 21 打包 skill 的唯一登记（validate_bundle 消费）。
+# 新增/改名 skill 与能力映射在此登记；机检：集合与磁盘目录一致、阶段词表合法、
+# 能力数与打包目标数精确、目标 mv- 前缀且全部落地。
+skills:
+  - id: mv-engineering-governance
+    stage: cross-cutting
+  - id: mv-interaction-design
+    stage: design
+  - id: mv-requirements-engineering
+    stage: design
+  - id: mv-architecture-design
+    stage: design
+  - id: mv-technical-documentation
+    stage: design
+  - id: mv-diagram-authoring
+    stage: design
+  - id: mv-project-bootstrap
+    stage: design
+  - id: mv-backend-engineering
+    stage: impl
+  - id: mv-frontend-engineering
+    stage: impl
+  - id: mv-database-engineering
+    stage: impl
+  - id: mv-integration-engineering
+    stage: impl
+  - id: mv-testing-engineering
+    stage: impl
+  - id: mv-design-system
+    stage: impl
+  - id: mv-delivery-engineering
+    stage: delivery
+  - id: mv-reliability-engineering
+    stage: operate
+  - id: mv-git-publisher
+    stage: cross-cutting
+  - id: mv-toolchain-manager
+    stage: cross-cutting
+  - id: mv-security-engineering
+    stage: cross-cutting
+  - id: mv-performance-engineering
+    stage: cross-cutting
+  - id: mv-software-evolution
+    stage: cross-cutting
+  - id: mv-platform-engineering
+    stage: cross-cutting
+capabilities:
+  - id: engineering-governance
+    targets: [mv-engineering-governance]
+  - id: project-bootstrap
+    targets: [mv-project-bootstrap]
+  - id: development-workflow
+    targets: [mv-toolchain-manager, mv-git-publisher]
+  - id: requirements-engineering
+    targets: [mv-requirements-engineering]
+  - id: architecture-design
+    targets: [mv-architecture-design]
+  - id: technical-documentation
+    targets: [mv-technical-documentation, mv-diagram-authoring]
+  - id: integration-engineering
+    targets: [mv-integration-engineering]
+  - id: backend-engineering
+    targets: [mv-backend-engineering]
+  - id: database-engineering
+    targets: [mv-database-engineering]
+  - id: frontend-engineering
+    targets: [mv-frontend-engineering]
+  - id: design-system
+    targets: [mv-design-system]
+  - id: interaction-design
+    targets: [mv-interaction-design]
+  - id: testing-engineering
+    targets: [mv-testing-engineering]
+  - id: security-engineering
+    targets: [mv-security-engineering]
+  - id: performance-engineering
+    targets: [mv-performance-engineering]
+  - id: software-evolution
+    targets: [mv-software-evolution]
+  - id: platform-engineering
+    targets: [mv-platform-engineering]
+  - id: delivery-engineering
+    targets: [mv-delivery-engineering]
+  - id: reliability-engineering
+    targets: [mv-reliability-engineering]

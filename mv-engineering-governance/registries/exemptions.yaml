@@ -1,0 +1,5 @@
+# 例外登记表——MUST 条款偏离的唯一登记（validate_bundle 消费，GOV-REGISTRY 门）。
+# 一条例外一条登记：条款编号、适用范围、理由、风险与替代验证、批准人、失效期限；
+# 禁止全局豁免（scope 不接受 *）；exception_policy=no-exception 的条款不接受例外；
+# 失效期限到期未复审即机检违例。当前零例外——空表是合法状态，登记即审批记录。
+exemptions: []

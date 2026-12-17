@@ -67,6 +67,10 @@ CASES = [
      'query': '项目要引入消息队列中间件，先过依赖准入评估'},
     {'skill': 'mv-engineering-governance', 'kind': 'positive',
      'query': '团队基线的 JDK 版本要不要升级到下一 LTS，按什么流程定'},
+    {'skill': 'mv-engineering-governance', 'kind': 'positive',
+     'query': '这条接口返回要改成非统一包络的形态，给我走条款例外审批'},
+    {'skill': 'mv-engineering-governance', 'kind': 'positive',
+     'query': '团队新立一条强制条款，按登记机制分配规则编号和 owner'},
     {'skill': 'mv-engineering-governance', 'kind': 'negative', 'instead': 'mv-backend-engineering',
      'query': '按基线写 Spring Boot 接口，分层和事务按规范来'},
     {'skill': 'mv-engineering-governance', 'kind': 'negative', 'instead': 'mv-delivery-engineering',
@@ -75,6 +79,10 @@ CASES = [
      'query': '订单和库存两个域的边界怎么划，一致性怎么处理'},
     {'skill': 'mv-engineering-governance', 'kind': 'negative', 'instead': 'mv-project-bootstrap',
      'query': '新项目开仓库，Spring Boot 后端加 shadcn-admin 管理端，骨架和本地环境一起搭起来'},
+    {'skill': 'mv-engineering-governance', 'kind': 'negative', 'instead': 'mv-design-system',
+     'query': '按登记的 token 语义层把主题色换成品牌色'},
+    {'skill': 'mv-engineering-governance', 'kind': 'negative', 'instead': 'mv-testing-engineering',
+     'query': '给例外条款的替代验证补一条回归测试'},
 
     # --- mv-technical-documentation：工程文档写作与评审 ---
     {'skill': 'mv-technical-documentation', 'kind': 'positive',
