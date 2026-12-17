@@ -1348,7 +1348,11 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    // @Primary：HttpSecurity 自动装配按类型取全局 AuthenticationManager——双管理器（域分离设计）
+    // 无 primary 即装配歧义；过滤器链不做链内认证（登录由控制器持各自管理器显式 authenticate），
+    // 该默认值无运行期消费，user 域为默认面。
     @Bean
+    @Primary
     public AuthenticationManager userAuthenticationManager(
         @Qualifier("userAccountUserDetailsService") UserDetailsService userDetailsService,
         PasswordEncoder passwordEncoder) {
