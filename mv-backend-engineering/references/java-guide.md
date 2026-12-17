@@ -30,7 +30,7 @@
 
 | 后缀 | 语义 | 形态与拆分判据 |
 |---|---|---|
-| `-common` | 公共异常、常量、工具 | 库；必建——统一包络、错误码契约（`ErrorCode`、`ServiceException`、`CommonErrorCodeEnum`）等横切骨架与跨模块公共契约落点，全部后端模块依赖，不并入 service（实体并入 service 分包的豁免不适用于此） |
+| `-common` | 公共异常、常量、工具 | 库；机制件真源二选一：项目声明 `mv-boot-starter` 依赖（薄模板装配，机制件在依赖侧）时不必建，自有跨模块公共契约出现时才建；建则统一包络、错误码契约（`ErrorCode`、`ServiceException`、`CommonErrorCodeEnum`）等横切骨架落点（starter 已供给的固定件不重写——第二真源即漂移），全部后端模块依赖，不并入 service（实体并入 service 分包的豁免不适用于此） |
 | `-api` | 跨项目契约：服务接口 + DTO | 库；有外部集成方才拆 |
 | `-sdk` | 客户端封装（重试、鉴权、序列化） | 库；对外发布才拆 |
 | `-service` | 可运行后端入口，唯一含 main | 应用 |
@@ -45,7 +45,7 @@
 
 ### 布局形态
 
-任意后端聚合 POM 最少两个 Maven 模块：一个 `-common`（必建，判据见上表）加至少一个可运行 `-service`；其余模块按上表拆分判据增拆。
+后端聚合 POM 模块下限按机制件真源形态取：starter 装配（薄模板，声明 `mv-boot-starter` 依赖）最少一个可运行 `-service`；`-common` 自包含形态最少两个（`-common` 加至少一个可运行 `-service`，判据见上表）；其余模块按上表拆分判据增拆。
 
 单入口——多数项目默认前端按端拆工程（`shop-user-web`、`shop-admin-web`，双端共用时 `shop-web`），后端一个部署单元 `shop-service`；授权按管理面准入与 RBAC 权限点判定（准入默认、RBAC 需求明示），双端并存时管理端边界进路径（`/api/v1/admin` 面，判据见下方服务暴露面条款）：
 
@@ -287,7 +287,7 @@ shop-common/
 - 资源扫描单测：权限码溯源（判定字面串必须存在于权限树种子码集，前后端共用同一标识）与种子冒号链一致（父 code=子 code 去尾段）、错误码全集唯一性与同枚举高三位同段、精确数值列类型断言（迁移 SQL 浮点/money 列类型即拦——精确小数条款执法）、国际化键溯源与键末段属性词表（属性词族封闭，校验约束词同约束注解两源机械可导——零词表）、双语齐备、Flyway 脚本命名 `V{n}__动词_对象` 与索引/约束公式（`idx_{表}_{列}`/`uk_{表}_{列}`/`fk_{表}_{引用表}`/`ck_{表}_{语义}`）、配置断言（`spring.jpa.hibernate.ddl-auto=none`、`MessageSource` 不开 `useCodeAsDefaultMessage`、readiness/liveness 探针齐备、actuator exposure include 通配放开即拦——最小化放开（health 必开，每多开一个端点须写明消费方））、环境占位符与凭据字面断言（application/bootstrap 配置不预写 `${ENV}` 占位符定义环境变量——环境变量覆盖走宽松绑定唯一通道；`admin.*` 凭据键不进配置文件——初始管理员凭据只经 env 注入、文件侧不设默认值；凭据叶键（`password`/`passwd`/`secret`/`token`/`credential`/`api-key`/`passphrase`/`master-key`/`salt-key`/`private-key` 及连写变体——credentials 分级表典型字段族闭集，新键类型先修订本条款再入表）呈真实凭据形态（BCrypt 哈希/32 或 64 位 hex/sk- 前缀）即版本化泄漏）、校验消息矩阵断言（request 包注解 message 插值引用的键必须在每套语言资源中存在且合四段格式——引用侧闭环）、校验容量一致性断言（载体 @Size ≤ 实体 @Column length ≤ 迁移 VARCHAR——同名映射映射不到跳过）、骨架符合度（`-common` 类清单与固定件公共签名按骨架字面扫描断言）。
 - 前端机检清单见 mv-frontend-engineering frontend-guide「构建期机检」。
 
-骨架内置机检脚本集 `scripts/backend-checks/`（mv-backend-engineering 随 skill 分发，六模块：载体契约/包结构/注解与语句/资源与配置/依赖闸/骨架符合度）：文本级近似、不依赖编译，项目初始化随骨架复制进项目、CI 构建期首步执行（`run_checks.py` 统一入口），存量项目对齐改造期直接对项目根执行；脚本判据与本条款同批维护，细则见脚本目录 README；文本级近似与 ArchUnit 规则单测（构建期编译级判据）双轨。
+骨架内置机检脚本集 `scripts/backend-checks/`（mv-backend-engineering 随 skill 分发，六模块：载体契约/包结构/注解与语句/资源与配置/依赖闸/骨架符合度）：文本级近似、不依赖编译，项目初始化随骨架复制进项目、CI 构建期首步执行（`run_checks.py` 统一入口），存量项目对齐改造期直接对项目根执行；脚本判据与本条款同批维护，细则见脚本目录 README；文本级近似与 ArchUnit 规则单测（构建期编译级判据）双轨。机制件真源二选一（SK1）：声明 `mv-boot-starter` 依赖的项目 `-common` 缺席不违例（机制件在依赖侧，清单封闭判据仅对存在的 `-common` 生效），依赖与 `-common` 双无即拦。
 
 合并前 CI 检查点（编译、机检、单测、覆盖率、依赖安全扫描如 OWASP dependency-check）全绿后合并；静态分析用 SpotBugs/SonarQube、机检工具以项目既有流水线为准，不为规范而重建流水线。
 

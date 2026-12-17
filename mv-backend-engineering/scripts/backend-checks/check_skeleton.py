@@ -3,7 +3,9 @@
 """骨架符合度机检——骨架内置机检脚本集（mv-backend-engineering）。
 
 判据与 java-guide「构建期机检」骨架符合度条款同源：`-common` 固定件类清单按骨架字面全集封闭
-（固定件缺失即违例、固定包内多出类即违例——骨架演进即规范修订，项目随同批升级）。
+（固定件缺失即违例、固定包内多出类即违例——骨架演进即规范修订，项目随同批升级）；
+机制件真源二选一（薄模板形态）：声明 mv-boot-starter 依赖时 -common 缺席不违例（机制件在依赖侧），
+两者皆无即拦。
 用法：python3 check_skeleton.py <项目根>
 """
 import os
@@ -65,9 +67,21 @@ def check_common_manifest(root):
                 violations.append(('SK2', '%s/%s' % (rel_prefix, pkg), 1,
                                    '固定包 %s 多出类 %s——固定件类清单封闭，业务公共件不进 -common'
                                    % (pkg, cls)))
-    if not violations and not find_common_dirs(root):
+    if not find_common_dirs(root) and not has_starter_dependency(root):
         violations.append(('SK1', '-', 1,
-                           '未发现 -common 模块（含 web|error|i18n|config|audit 固定包）——横切骨架件按 mv-project-bootstrap 的 init-checklist 初始化'))
+                           '未发现 -common 模块且未声明 mv-boot-starter 依赖——机制件真源二选一：starter 装配（薄模板形态）或 -common 固定件（mv-project-bootstrap init-checklist）'))
+
+
+def has_starter_dependency(root):
+    """薄模板形态判据：任一 pom.xml 声明 mv-boot-starter 依赖即机制件真源在依赖侧（J3 装配契约）。"""
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if d not in SKIP_DIRS]
+        for fn in fns:
+            if fn == 'pom.xml':
+                with open(os.path.join(dp, fn), encoding='utf-8', errors='surrogateescape') as f:
+                    if 'mv-boot-starter' in f.read():
+                        return True
+    return False
 
 
 def check_crosscut_artifacts(root):

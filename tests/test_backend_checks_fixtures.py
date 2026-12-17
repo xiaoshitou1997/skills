@@ -223,6 +223,29 @@ class BackendCheckFixtureTests(unittest.TestCase):
             self.assertIn('多出类 Foo', out)
             self.assertEqual(code, 1)
 
+    def test_skeleton_thin_template_form(self):
+        """薄模板形态两态：starter 依赖在、-common 缺席 → 零违例；依赖与 -common 双缺 → SK1。"""
+        crosscut = (
+            ('src/main/resources/messages_zh_CN.properties', 'a=b\n'),
+            ('src/main/resources/messages_en_US.properties', 'a=b\n'),
+            ('db/migration/V1__init.sql', 'CREATE TABLE users (id BIGINT);\n'),
+        )
+        with tempfile.TemporaryDirectory() as d_thin:
+            bash_write(Path(d_thin, 'pom.xml'),
+                       '<project><artifactId>demo-service</artifactId>\n'
+                       '  <dependency><artifactId>mv-boot-starter</artifactId></dependency>\n</project>\n')
+            for rel, body in crosscut:
+                bash_write(Path(d_thin, rel), body)
+            code, out = run_check(BC / 'check_skeleton.py', d_thin)
+            self.assertEqual(code, 0, out)                     # 薄模板正例：机制件真源在依赖侧
+        with tempfile.TemporaryDirectory() as d_bare:
+            for rel, body in crosscut:
+                bash_write(Path(d_bare, rel), body)
+            code, out = run_check(BC / 'check_skeleton.py', d_bare)
+            self.assertIn('SK1', codes(out), out)              # 双缺席反例命中
+            self.assertIn('机制件真源二选一', out)
+            self.assertEqual(code, 1)
+
     def test_compose_co1_co5_init_and_co7_untagged(self):
         good = (
             'services:\n'
@@ -264,6 +287,34 @@ class BackendCheckFixtureTests(unittest.TestCase):
             bash_write(Path(d, 'docker-compose.yml'), good)
             code, out = run_check(DL / 'check_compose.py', d)
             self.assertEqual(code, 0, out)                     # init 容器豁免+合规服务正例零违例
+
+    def test_compose_co7_ff_image_injection_exempt(self):
+        """CO7 ${FF_IMAGE} 交付注入引用豁免（deployment-contract 单服务模板形态）正例零违例。"""
+        good = (
+            'services:\n'
+            '  app:\n'
+            '    image: "${FF_IMAGE:?FF_IMAGE is required}"\n'
+            '    restart: unless-stopped\n'
+            '    healthcheck:\n'
+            '      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:8080/actuator/health/readiness || exit 1"]\n'
+            '      interval: 10s\n'
+            '      timeout: 5s\n'
+            '      retries: 10\n'
+            '    deploy:\n'
+            '      resources:\n'
+            '        limits:\n'
+            '          cpus: "1.0"\n'
+            '          memory: 1g\n'
+            '    logging:\n'
+            '      driver: json-file\n'
+            '      options:\n'
+            '        max-size: "10m"\n'
+            '        max-file: "3"\n'
+        )
+        with tempfile.TemporaryDirectory() as d:
+            bash_write(Path(d, 'compose.yml'), good)
+            code, out = run_check(DL / 'check_compose.py', d)
+            self.assertEqual(code, 0, out)
         with tempfile.TemporaryDirectory() as d:
             bad = (
                 'services:\n'

@@ -4,6 +4,7 @@
 
 ## 后端
 
+0. 企业 Java 资产可用性判定先行：资产仓 mv-foundation 的 java-service 薄模板有可用版本时，后端骨架从模板实例化起步（复制 + 改名映射，见模板 README；模板自带 CI 工作流与机检步，机检脚本由第 3 条装位）；模板已承载的装配件——横切骨架固定件（包络/列表容器/全局异常处理/机制件/安全双链，运行时以 `mv-boot-starter` 依赖获得）、探针接线、JSONB FormatMapper、首迁机制表与访问控制表——不重写，第二真源即漂移。资产不可用期跳过本条，按 1-8 手工装配。
 1. 聚合 POM：Maven + mvnw，模块按布局判据划分，版本对齐基线（Spring Boot 4.0.x、JDK 25）。
 2. 依赖纳栈：基础设施依赖不跨项目共享，按项目范围把 PostgreSQL、Redis、RabbitMQ、RustFS 或 SFTPGo 纳入项目部署栈（一项目一 stack/ns，编排、healthcheck、凭据注入按 mv-delivery-engineering 的 compose 条款）；数据库使用 Flyway（`V1__init.sql`）。
 3. 横切骨架：统一包络类 `Result`（code/message/data）与统一列表容器 `PageResp<E>`（pageNumber/pageSize/total/items，分页全字段、非分页单页全集）、列表入参基类 `PageReq`（pageNumber/pageSize + 常量与归一 setter）、全局异常处理器（`GlobalExceptionHandler`）、错误码枚举包、双语资源文件（`messages_zh_CN`/`messages_en_US`）、SLF4J 日志配置、`@ConfigurationProperties` 配置类骨架、机检脚本集（mv-backend-engineering `scripts/backend-checks/` 整体复制进项目 CI，构建期首步 `run_checks.py`）。

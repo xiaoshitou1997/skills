@@ -61,7 +61,7 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | R11 | 校验消息矩阵完备：message 插值键引用必须每语言资源齐备且合四段格式 | java-guide「API 与错误」校验消息矩阵完备句 |
 | R13 | 校验容量一致性（载体 @Size ≤ 实体 @Column length ≤ 迁移 VARCHAR） | java-guide「API 与错误」容量一致性句 |
 | R12 | 精确数值列类型（迁移 SQL DOUBLE/FLOAT/REAL/MONEY 列类型即拦） | java-guide「数据库与事务」精确小数条款 |
-| SK1 | `-common` 固定件类清单按骨架字面全集封闭（缺失与多出即违例） | 资源扫描单测（骨架符合度） |
+| SK1 | `-common` 固定件类清单按骨架字面全集封闭（缺失与多出即违例）；机制件真源二选一——声明 `mv-boot-starter` 依赖的薄模板形态 `-common` 缺席不违例（机制件在依赖侧），依赖与 `-common` 双无即拦 | 资源扫描单测（骨架符合度） |
 | FE1-FE7 | 前端七判据（TS any/危险 HTML/硬编码文案/直连数据获取/双语齐备/浏览器存储凭据/环境变量引用） | frontend-guide「构建期机检」 |
 | FE8 | 概览/仪表盘域服务层写动词 import 禁令（行动价值准入判据；locale/theme 偏好词根豁免锚同 G34 特化豁免款） | vite-spa-guide「后台基线」概览页判据；ux-interaction-guide「布局与信息层级」概览只读条款 |
 | F10 | 一资源一控制器（同类级 @RequestMapping 路径多类即拦；单复数近名对即拦） | 「构建期机检」分层与命名组（同一功能一个接口条款） |

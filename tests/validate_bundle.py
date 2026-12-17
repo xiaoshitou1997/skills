@@ -167,8 +167,12 @@ def cross_reference_errors(root, skills):
     Boundary sentences such as 「X 归 mv-delivery-engineering」 are prose, not
     Markdown links, so the link check never sees them; checking them here
     surfaces rename drift at validate time. docs/ stays out of scope: the
-    conventions document holds abstract placeholders such as mv-Y.
+    conventions document holds abstract placeholders such as mv-Y. Foundation
+    asset artifacts (mv-boot-starter-*, mv-parent, mv-foundation) are another
+    namespace owned by the asset registry, not the skill registry — prefix
+    carve-out keeps rename drift detection on the skill namespace only.
     """
+    artifacts = ('mv-boot-starter', 'mv-parent', 'mv-foundation', 'mv-templates', 'mv-react-kit')
     errors = []
     pattern = re.compile(r'\bmv-[a-z0-9]+(?:-[a-z0-9]+)*\b')
     targets = [root / 'README.md']
@@ -183,7 +187,7 @@ def cross_reference_errors(root, skills):
             continue
         relative = path.relative_to(root)
         for token in sorted(set(pattern.findall(path.read_text(encoding='utf-8')))):
-            if token not in skills:
+            if token not in skills and not token.startswith(artifacts):
                 errors.append(f'{relative}: mention of unknown skill: {token}')
     return errors
 
