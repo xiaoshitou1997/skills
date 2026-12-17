@@ -86,12 +86,14 @@ def check_service(name, svc, rel):
         if SECRET_KEY.search(str(k)) and not (str(v).startswith('${') or str(v) == '' or '/run/secrets/' in str(v)):
             violations.append(('CO6', rel, name, 'service %s 环境变量 %s 疑似明文凭证——凭证走 env/secrets 引用不内嵌' % (name, k)))
 
-    # CO7 应用镜像 Tag 公式（官方中间件豁免；无标签镜像同样违例——镜像固定具体版本）
+    # CO7 应用镜像 Tag 公式（官方中间件豁免；${FF_IMAGE} 交付注入引用豁免——镜像身份
+    # 由交付管线按公式构建并经 Image ID 核对，compose 占位处不判公式；无标签镜像同样违例）
     image = str(svc.get('image', ''))
     if image and not OFFICIAL_MIDDLEWARE.match(image.split('/')[-1]) \
+            and not image.startswith('${FF_IMAGE') \
             and (':' not in image or not APP_TAG_FORMULA.search(image)):
         violations.append(('CO7', rel, name,
-                           'service %s 镜像 %s 不合应用 Tag 公式或无标签（<版本>-<sha12>-<时间戳>；官方中间件豁免）' % (name, image)))
+                           'service %s 镜像 %s 不合应用 Tag 公式或无标签（<版本>-<sha12>-<时间戳>；官方中间件与 ${FF_IMAGE} 交付注入豁免）' % (name, image)))
 
 
 def find_compose_files(path):
