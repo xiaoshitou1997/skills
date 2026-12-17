@@ -20,8 +20,8 @@ description: 既有项目的基线与依赖升级、API 兼容迁移、重构计
 
 - **mv-backend-engineering**：重构代码执行归其后端编码域；行为等价测试编写与升级后回归测试归 mv-testing-engineering；升级方案、兼容路径与回退设计归本域。
 - **mv-engineering-governance**：新技术选型、依赖准入与版本基线归其治理域；**mv-architecture-design**：架构决策归其架构域；本域执行已批准基线的升级与迁移。
-- **mv-security-standards**：依赖漏洞评级、修复处置与豁免审批归其安全域；本域承接升级执行与验证。
-- **mv-delivery-standards**：升级版本的构建、部署与回滚执行归其交付域。
-- **mv-project-init**：新项目初始化与既有项目新增端或模块归其装配域；存量项目整体接入新基线的迁移方案归本域。
+- **mv-security-engineering**：依赖漏洞评级、修复处置与豁免审批归其安全域；本域承接升级执行与验证。
+- **mv-delivery-engineering**：升级版本的构建、部署与回滚执行归其交付域。
+- **mv-project-bootstrap**：新项目初始化与既有项目新增端或模块归其装配域；存量项目整体接入新基线的迁移方案归本域。
 
 规则冲突优先级：用户明确需求 → 本规范 → 工具默认行为。

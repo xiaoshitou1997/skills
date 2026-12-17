@@ -3,7 +3,7 @@
 
 --profile selects the command and project-file closed sets:
   toolchain  本机工具链可用性与项目版本声明探测（mv-toolchain-manager 用）
-  delivery   交付宿主 Git/SSH 与交付文件探测（mv-delivery-standards 用）
+  delivery   交付宿主 Git/SSH 与交付文件探测（mv-delivery-engineering 用）
 Diagnostic, not a gate: always exits 0.
 """
 import argparse

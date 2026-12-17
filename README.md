@@ -17,17 +17,17 @@ MV 以一组 Skills 提供软件研发生命周期的流程与工程标准；按
 | `mv-architecture-design` | design | 架构设计：形态判定、服务边界与一致性、架构评审、ADR 决策内容、集成模式选型 |
 | `mv-technical-documentation` | design | 工程文档：PRD/HLD/LLD/RFC/API/MOP 结构与章节、ADR 模板、文档质量规则与最终质量门、评审分级 |
 | `mv-diagram-authoring` | design | 工程制图与配图：架构图、组网图、时序图等图源与本地渲染，Markdown/Word/PPT 插图换图与图文核验 |
-| `mv-project-init` | design | 新项目从零初始化骨架：仓库布局、后端与各端工程、首迁与种子、env 与 CI 样例、本地验证；既有项目新增端或模块 |
+| `mv-project-bootstrap` | design | 新项目从零初始化骨架：仓库布局、后端与各端工程、首迁与种子、env 与 CI 样例、本地验证；既有项目新增端或模块 |
 | `mv-backend-engineering` | impl | 后端 Java 工程规范：Spring Boot + JDK 25 基线、分层命名、载体与错误码、事务与数据访问、RBAC、i18n、公共骨架与构建期机检脚本集 |
 | `mv-frontend-engineering` | impl | 前端与跨端工程规范：React/Vite SPA（shadcn-admin 后台基线）、Taro、uni-app、组件分层、类型契约、服务层、品牌触点、交互体验基线 |
 | `mv-database-engineering` | impl | 数据库工程：schema 设计判据、迁移与大表在线 DDL、expand–contract、枚举落库与值域封闭 |
 | `mv-integration-engineering` | impl | 集成契约：包络与错误码公式、幂等键、RESTful 端点形态、消息体契约、第三方防腐层与超时重试 |
 | `mv-testing-engineering` | impl | 测试工程：分层口径与覆盖率、后端/前端/跨端测试写法、E2E 风险裁剪、替身与测试数据纪律、性能与负载测试执行 |
-| `mv-ui-system` | impl | 设计体系标准：设计令牌语义层与项目覆盖、组件视觉契约、Admin/Portal/H5 Profile、布局断点与兼容矩阵、UI 交付评审与视觉回归、AI 生成页面契约约束 |
-| `mv-delivery-standards` | delivery | 镜像构建与容器交付：宿主出包、服务器构建瘦镜像、交付契约与部署诊断（部署/晋级/回滚入口当前关闭）、Compose 编排规范、探针与凭据分级 |
+| `mv-design-system` | impl | 设计体系标准：设计令牌语义层与项目覆盖、组件视觉契约、Admin/Portal/H5 Profile、布局断点与兼容矩阵、UI 交付评审与视觉回归、AI 生成页面契约约束 |
+| `mv-delivery-engineering` | delivery | 镜像构建与容器交付：宿主出包、服务器构建瘦镜像、交付契约与部署诊断（部署/晋级/回滚入口当前关闭）、Compose 编排规范、探针与凭据分级 |
 | `mv-git-publisher` | 横切 | 按逻辑变更提交并推送、创建与检查 GitHub PR；纯起草/评审 commit 与 PR 短文本时只输出文稿 |
-| `mv-ops-standards` | operate | 交付后稳态运维：日志轮转、Actuator/Micrometer 指标、告警判据、数据库备份与恢复演练、镜像老化重扫、例行巡检与事故响应 |
-| `mv-security-standards` | 横切 | 应用安全与数据保护基线：威胁建模、认证授权原则、数据分级与脱敏、凭据与供应链、安全评审与测试、漏洞响应 |
+| `mv-reliability-engineering` | operate | 交付后稳态运维：日志轮转、Actuator/Micrometer 指标、告警判据、数据库备份与恢复演练、镜像老化重扫、例行巡检与事故响应 |
+| `mv-security-engineering` | 横切 | 应用安全与数据保护基线：威胁建模、认证授权原则、数据分级与脱敏、凭据与供应链、安全评审与测试、漏洞响应 |
 | `mv-toolchain-manager` | 横切 | JDK、Node.js、Python、Maven、Gradle、npm、pnpm、yarn、uv 的项目检测与便携准备，优先 wrapper 和项目内分发 |
 | `mv-performance-engineering` | 横切 | 性能与容量工程：性能预算、负载模型与压测方案、容量评估、瓶颈定位与优化评审（登记待真场景首轮立法） |
 | `mv-software-evolution` | 横切 | 软件演进：基线与依赖升级、API 兼容迁移、重构计划、技术债治理、遗留接入评估与系统退役（登记待真场景首轮立法） |
@@ -41,11 +41,11 @@ skills 按 description 触发，按任务需要协作加载，不为流程完整
 
 | 场景 | 加载顺序 |
 | --- | --- |
-| 新项目从零 | `mv-engineering-governance`（技术栈选型）/ `mv-architecture-design`（形态判定）→ `mv-project-init`（骨架）→ `mv-backend-engineering` / `mv-frontend-engineering`（按端编码）→ `mv-delivery-standards`（构建）→ `mv-ops-standards` |
-| 新功能或变更 | `mv-requirements-engineering`（业务规则变更时）/ `mv-architecture-design`（架构或选型时）→ `mv-security-standards`（新入口、数据流、第三方集成、多租户或高敏数据变更时先行）→ `mv-backend-engineering` / `mv-frontend-engineering`（编码）→ `mv-testing-engineering`（测试）→ `mv-ui-system`（新增或改版页面、定令牌或组件契约、UI 评审与视觉回归时）→ `mv-git-publisher`（仅按授权） |
-| 既有项目接管 | `mv-requirements-engineering`（项目上下文与现状评估）→ `mv-security-standards`（安全评审）→ `mv-backend-engineering` / `mv-frontend-engineering` → `mv-git-publisher` |
-| 自托管第三方栈 | `mv-delivery-standards`（Compose 编排）→ `mv-ops-standards` |
-| 生产事故 | `mv-ops-standards`（事故响应）→ `mv-delivery-standards`（回滚契约，脚本当前关闭）→ `mv-technical-documentation`（复盘文档） |
+| 新项目从零 | `mv-engineering-governance`（技术栈选型）/ `mv-architecture-design`（形态判定）→ `mv-project-bootstrap`（骨架）→ `mv-backend-engineering` / `mv-frontend-engineering`（按端编码）→ `mv-delivery-engineering`（构建）→ `mv-reliability-engineering` |
+| 新功能或变更 | `mv-requirements-engineering`（业务规则变更时）/ `mv-architecture-design`（架构或选型时）→ `mv-security-engineering`（新入口、数据流、第三方集成、多租户或高敏数据变更时先行）→ `mv-backend-engineering` / `mv-frontend-engineering`（编码）→ `mv-testing-engineering`（测试）→ `mv-design-system`（新增或改版页面、定令牌或组件契约、UI 评审与视觉回归时）→ `mv-git-publisher`（仅按授权） |
+| 既有项目接管 | `mv-requirements-engineering`（项目上下文与现状评估）→ `mv-security-engineering`（安全评审）→ `mv-backend-engineering` / `mv-frontend-engineering` → `mv-git-publisher` |
+| 自托管第三方栈 | `mv-delivery-engineering`（Compose 编排）→ `mv-reliability-engineering` |
+| 生产事故 | `mv-reliability-engineering`（事故响应）→ `mv-delivery-engineering`（回滚契约，脚本当前关闭）→ `mv-technical-documentation`（复盘文档） |
 | 文档与图件 | `mv-technical-documentation`（写作）→ `mv-diagram-authoring`（制图、插图编排） |
 
 把 skills 安装到本机为可选项：需要时执行 `bash scripts/sync-installed.sh`（加 `--remote` 改从 GitHub 源安装），脚本安装全部并清理合并前旧版本，避免重复触发；是否安装由使用者决定。
@@ -101,9 +101,9 @@ bash "$SKILL_ROOT/scripts/pr.sh" view
 
 ## 容器构建与部署
 
-当前 mv-delivery-standards 的 deploy.sh 与 target-runner.sh 的 dev/prod 部署、回滚和状态查询，以及 target-runner 的 plan 均在参数校验后拒绝；不连接目标机、不写目标文件、不产生收据。共享配置覆盖和回滚历史的安全问题修复并验证前，不得使用这些入口交付。
+当前 mv-delivery-engineering 的 deploy.sh 与 target-runner.sh 的 dev/prod 部署、回滚和状态查询，以及 target-runner 的 plan 均在参数校验后拒绝；不连接目标机、不写目标文件、不产生收据。共享配置覆盖和回滚历史的安全问题修复并验证前，不得使用这些入口交付。
 
-宿主出包并经 SSH 上传至构建点，镜像在服务器构建，由构建侧交接镜像引用与 Image ID；部署职责及限制见 mv-delivery-standards 的 references/deployment-contract.md。构建入口不受部署入口限制。
+宿主出包并经 SSH 上传至构建点，镜像在服务器构建，由构建侧交接镜像引用与 Image ID；部署职责及限制见 mv-delivery-engineering 的 references/deployment-contract.md。构建入口不受部署入口限制。
 
 `deploy-preflight.sh` 可独立检查配置和 SSH 连通性，该检查会连接目标机，不代表部署入口可用。应用回滚不恢复数据库迁移或外部副作用。
 

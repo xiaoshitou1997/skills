@@ -26,9 +26,9 @@ class TriggerRunnerTests(unittest.TestCase):
         self.assertEqual(runner.verdict({'skill': 'mv-git-publisher', 'kind': 'positive'}, ['old:mv-git-publisher'])[0], 'FAIL')
 
     def test_cooperation_and_required_set(self):
-        case = {'skill': 'mv-ops-standards', 'kind': 'positive', 'required': ['mv-requirements-engineering']}
-        self.assertEqual(runner.verdict(case, ['mv-requirements-engineering', 'mv-ops-standards'])[0], 'PASS')
-        self.assertEqual(runner.verdict(case, ['mv-ops-standards'])[0], 'FAIL')
+        case = {'skill': 'mv-reliability-engineering', 'kind': 'positive', 'required': ['mv-requirements-engineering']}
+        self.assertEqual(runner.verdict(case, ['mv-requirements-engineering', 'mv-reliability-engineering'])[0], 'PASS')
+        self.assertEqual(runner.verdict(case, ['mv-reliability-engineering'])[0], 'FAIL')
         self.assertEqual(runner.verdict({'skill': 'mv-backend-engineering', 'kind': 'positive'},
                                         ['mv-toolchain-manager', 'mv-backend-engineering'])[0], 'PASS')
 

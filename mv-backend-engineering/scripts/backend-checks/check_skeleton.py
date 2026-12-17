@@ -67,11 +67,11 @@ def check_common_manifest(root):
                                    % (pkg, cls)))
     if not violations and not find_common_dirs(root):
         violations.append(('SK1', '-', 1,
-                           '未发现 -common 模块（含 web|error|i18n|config|audit 固定包）——横切骨架件按 mv-project-init 的 init-checklist 初始化'))
+                           '未发现 -common 模块（含 web|error|i18n|config|audit 固定包）——横切骨架件按 mv-project-bootstrap 的 init-checklist 初始化'))
 
 
 def check_crosscut_artifacts(root):
-    """横切骨架清单存在性（mv-project-init init-checklist 第 3 条）：双语资源文件、Flyway 目录、机检脚本集。"""
+    """横切骨架清单存在性（mv-project-bootstrap init-checklist 第 3 条）：双语资源文件、Flyway 目录、机检脚本集。"""
     has_messages = False
     has_migration = False
     for dp, dns, fns in os.walk(root):

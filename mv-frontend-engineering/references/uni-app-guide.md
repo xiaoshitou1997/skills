@@ -1,6 +1,6 @@
 # uni-app 条款（App 与内嵌 H5 一致性）
 
-uni-app 形态适用本文件：已确认实态为 Android+iOS App，H5 静态资源打包内嵌；一致性五条款全形态适用，是 App 与内嵌 H5 双产物的共同约束。工程细节域（构建链、目录结构、请求层封装实现、内嵌 H5 打包通道、真机走查清单）**待实仓抽提**后补全，本版不杜撰——抽提前项目按实仓现状落位并在交付说明记录工程形态（与 init-checklist uni-app 形态条款同口径）。通用条款见 [frontend-guide.md](frontend-guide.md)；设计体系差异面见 mv-ui-system profile-h5；运行形态选型判据见 mv-engineering-governance 前端运行时形态登记表。
+uni-app 形态适用本文件：已确认实态为 Android+iOS App，H5 静态资源打包内嵌；一致性五条款全形态适用，是 App 与内嵌 H5 双产物的共同约束。工程细节域（构建链、目录结构、请求层封装实现、内嵌 H5 打包通道、真机走查清单）**待实仓抽提**后补全，本版不杜撰——抽提前项目按实仓现状落位并在交付说明记录工程形态（与 init-checklist uni-app 形态条款同口径）。通用条款见 [frontend-guide.md](frontend-guide.md)；设计体系差异面见 mv-design-system profile-h5；运行形态选型判据见 mv-engineering-governance 前端运行时形态登记表。
 
 ## 一致性五条款
 
@@ -34,4 +34,4 @@ uni-app 形态适用本文件：已确认实态为 Android+iOS App，H5 静态�
 - 内嵌 H5 打包通道：产物落位与宿主集成形态。
 - 真机走查清单：双端关键屏、原生桥能力项、升级场景的逐项清单。
 
-本文只立 uni-app 形态一致性与消费判据；目标 WebView 集与 App 平台条件随立项确认（见 mv-ui-system compatibility 边界），交互写法与体验基线归 ux-interaction-guide，运行形态选型归 mv-engineering-governance。
+本文只立 uni-app 形态一致性与消费判据；目标 WebView 集与 App 平台条件随立项确认（见 mv-design-system compatibility 边界），交互写法与体验基线归 ux-interaction-guide，运行形态选型归 mv-engineering-governance。

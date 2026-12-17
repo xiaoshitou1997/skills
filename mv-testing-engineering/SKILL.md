@@ -6,7 +6,7 @@ description: 规划、编写、审查或补齐软件测试时使用，覆盖单�
 
 # 测试工程规范
 
-这是**规范型 Skill**，面向 mv 团队全部项目的测试规划、编写、审查与补齐（后端、前端、跨端），在 Agent 测试期间引用；定「哪层测什么、测到什么程度」并承载各端测试代码写法，细则按文末参考清单下沉 references——references 是条款真源，正文各条是速查快照。产品代码规范归 mv-backend-engineering 与 mv-frontend-engineering；测试的构建期执行通道（CI 步骤、流水线）由项目与 mv-delivery-standards 承担，本规范只定测试内容与底线。性能预算、容量与压测方案设计归 mv-performance-engineering，本域承接其方案下的测试执行与证据。
+这是**规范型 Skill**，面向 mv 团队全部项目的测试规划、编写、审查与补齐（后端、前端、跨端），在 Agent 测试期间引用；定「哪层测什么、测到什么程度」并承载各端测试代码写法，细则按文末参考清单下沉 references——references 是条款真源，正文各条是速查快照。产品代码规范归 mv-backend-engineering 与 mv-frontend-engineering；测试的构建期执行通道（CI 步骤、流水线）由项目与 mv-delivery-engineering 承担，本规范只定测试内容与底线。性能预算、容量与压测方案设计归 mv-performance-engineering，本域承接其方案下的测试执行与证据。
 
 优先级：用户明确需求和项目已正式采纳的规范 / ADR → 本规范 → 框架默认约定。业务规则与验收标准取自 mv-requirements-engineering 的当前项目确认结果，不由测试用例反向定义需求。
 
@@ -72,7 +72,7 @@ description: 规划、编写、审查或补齐软件测试时使用，覆盖单�
 
 - 后端产品代码规范归 mv-backend-engineering；前端与跨端产品代码规范归 mv-frontend-engineering；schema 与迁移归 mv-database-engineering；集成契约归 mv-integration-engineering。
 - 性能预算、容量、压测方案设计与瓶颈分析归 mv-performance-engineering；本域承接其方案下的测试执行、证据记录与回归口径。
-- 安全测试的评审清单与必测项见 mv-security-standards；架构与集成方式对测试范围的影响见 mv-architecture-design；测试的构建期执行通道由项目承担。
+- 安全测试的评审清单与必测项见 mv-security-engineering；架构与集成方式对测试范围的影响见 mv-architecture-design；测试的构建期执行通道由项目承担。
 
 ## 参考清单
 

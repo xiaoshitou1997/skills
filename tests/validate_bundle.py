@@ -11,21 +11,22 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(sys.argv[1]).expanduser().resolve() if __name__ == '__main__' and len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
 SKILLS = {
     'mv-engineering-governance',
+    'mv-interaction-design',
     'mv-requirements-engineering',
     'mv-architecture-design',
     'mv-technical-documentation',
     'mv-diagram-authoring',
-    'mv-project-init',
+    'mv-project-bootstrap',
     'mv-backend-engineering',
     'mv-frontend-engineering',
     'mv-database-engineering',
     'mv-integration-engineering',
     'mv-testing-engineering',
-    'mv-ui-system',
-    'mv-delivery-standards',
+    'mv-design-system',
+    'mv-delivery-engineering',
     'mv-git-publisher',
-    'mv-ops-standards',
-    'mv-security-standards',
+    'mv-reliability-engineering',
+    'mv-security-engineering',
     'mv-toolchain-manager',
     'mv-performance-engineering',
     'mv-software-evolution',
@@ -34,25 +35,26 @@ SKILLS = {
 
 # SDLC stage ownership for the division-of-labor vocabulary (authoring-rules 命名先例);
 # stages are declared metadata, deliberately absent from skill names.
-# mv-delivery-standards 覆盖 build+delivery 两段,按交付伞词登记为 delivery。
+# mv-delivery-engineering 覆盖 build+delivery 两段,按交付伞词登记为 delivery。
 STAGES = {
     'mv-requirements-engineering': 'design',
     'mv-architecture-design': 'design',
     'mv-technical-documentation': 'design',
     'mv-engineering-governance': 'cross-cutting',
+    'mv-interaction-design': 'design',
     'mv-diagram-authoring': 'design',
-    'mv-project-init': 'design',
+    'mv-project-bootstrap': 'design',
     'mv-backend-engineering': 'impl',
     'mv-frontend-engineering': 'impl',
     'mv-database-engineering': 'impl',
     'mv-integration-engineering': 'impl',
     'mv-testing-engineering': 'impl',
-    'mv-ui-system': 'impl',
-    'mv-delivery-standards': 'delivery',
-    'mv-ops-standards': 'operate',
+    'mv-design-system': 'impl',
+    'mv-delivery-engineering': 'delivery',
+    'mv-reliability-engineering': 'operate',
     'mv-git-publisher': 'cross-cutting',
     'mv-toolchain-manager': 'cross-cutting',
-    'mv-security-standards': 'cross-cutting',
+    'mv-security-engineering': 'cross-cutting',
     'mv-performance-engineering': 'cross-cutting',
     'mv-software-evolution': 'cross-cutting',
     'mv-platform-engineering': 'cross-cutting',
@@ -92,11 +94,11 @@ PACKAGED_TARGET_COUNT = 21
 DUPLICATE_GROUPS = [
     ['mv-git-publisher/scripts/quality-check.sh',
      'mv-backend-engineering/scripts/quality-check.sh',
-     'mv-delivery-standards/scripts/quality-check.sh'],
+     'mv-delivery-engineering/scripts/quality-check.sh'],
     ['mv-git-publisher/scripts/security-scan.sh',
-     'mv-delivery-standards/scripts/security-scan.sh'],
+     'mv-delivery-engineering/scripts/security-scan.sh'],
     ['mv-toolchain-manager/scripts/doctor.py',
-     'mv-delivery-standards/scripts/doctor.py'],
+     'mv-delivery-engineering/scripts/doctor.py'],
 ]
 
 
@@ -211,7 +213,7 @@ def local_link_errors(path, data, root):
 def cross_reference_errors(root, skills):
     """Resolve plain-text mv-* mentions against shipped skills.
 
-    Boundary sentences such as 「X 归 mv-delivery-standards」 are prose, not
+    Boundary sentences such as 「X 归 mv-delivery-engineering」 are prose, not
     Markdown links, so the link check never sees them; checking them here
     surfaces rename drift at validate time. docs/ stays out of scope: the
     conventions document holds abstract placeholders such as mv-Y.

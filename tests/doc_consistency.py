@@ -4,7 +4,7 @@
 D1 链接目标存在：全仓 markdown 相对链接解析后文件必须存在
 D2 节名引用存在：「见/判据见/条款见 …「X」」引用形态的 X 必须命中任一 md 的标题或粗体条款词
 D3 README 映射真实性：映射表逐行编号与范围行展开后，每个编号必须存在于机检脚本 violations 编码全集
-   （脚本全集 = mv-backend-engineering/scripts/backend-checks + mv-delivery-standards/scripts 全部 *.py；
+   （脚本全集 = mv-backend-engineering/scripts/backend-checks + mv-delivery-engineering/scripts 全部 *.py；
    反向不要求逐编号落 README——README 汇总句「其余判据见各模块源码头部 docstring」为合法兜底）
 D4 退役词扫描：正名后退役词全仓零残留（词表随正名批登记）
 D5 映射编号唯一：README 映射表逐行编号不得重复（范围行展开与逐行同源校验由 D3 覆盖）
@@ -90,7 +90,7 @@ def main():
     # D3 README 映射真实性：逐行编号与范围行展开 ⊆ 机检脚本 violations 编码全集
     scripts_roots = [
         os.path.join(root, 'mv-backend-engineering', 'scripts'),
-        os.path.join(root, 'mv-delivery-standards', 'scripts'),
+        os.path.join(root, 'mv-delivery-engineering', 'scripts'),
     ]
     script_codes = set()
     for scripts_root in scripts_roots:
@@ -142,7 +142,7 @@ def main():
                         violations.append(('D4', os.path.relpath(dp, root) + '/' + fn, word, '退役词残留: %s' % word))
 
     # D6 弱词形（规范条款域：coding + security 的 md 全部）
-    weak_roots = [os.path.join(root, d) for d in ('mv-backend-engineering', 'mv-frontend-engineering', 'mv-database-engineering', 'mv-integration-engineering', 'mv-testing-engineering', 'mv-security-standards')]
+    weak_roots = [os.path.join(root, d) for d in ('mv-backend-engineering', 'mv-frontend-engineering', 'mv-database-engineering', 'mv-integration-engineering', 'mv-testing-engineering', 'mv-security-engineering')]
     for weak_root in weak_roots:
         for dp, _dns, fns in os.walk(weak_root):
             for fn in fns:

@@ -15,11 +15,11 @@ BASH = str(Path(os.environ.get('ProgramFiles', 'C:/Program Files')) / 'Git/bin/b
 if not Path(BASH).exists():
     BASH = 'bash'
 DOCTOR = (ROOT / 'mv-toolchain-manager/scripts/doctor.py').as_posix()
-PREFLIGHT = (ROOT / 'mv-delivery-standards/scripts/deploy-preflight.sh').as_posix()
-DEPLOY = (ROOT / 'mv-delivery-standards/scripts/deploy.sh').as_posix()
-RUNNER = (ROOT / 'mv-delivery-standards/scripts/target-runner.sh').as_posix()
-QUALITY = (ROOT / 'mv-delivery-standards/scripts/quality-check.sh').as_posix()
-DELIVERY_DOCTOR = (ROOT / 'mv-delivery-standards/scripts/doctor.py').as_posix()
+PREFLIGHT = (ROOT / 'mv-delivery-engineering/scripts/deploy-preflight.sh').as_posix()
+DEPLOY = (ROOT / 'mv-delivery-engineering/scripts/deploy.sh').as_posix()
+RUNNER = (ROOT / 'mv-delivery-engineering/scripts/target-runner.sh').as_posix()
+QUALITY = (ROOT / 'mv-delivery-engineering/scripts/quality-check.sh').as_posix()
+DELIVERY_DOCTOR = (ROOT / 'mv-delivery-engineering/scripts/doctor.py').as_posix()
 
 
 def exec_run(*cmd, cwd=None, env=None, input=None):
@@ -54,7 +54,7 @@ class EnhancementsTests(unittest.TestCase):
     def test_delivery_entrypoints_fail_before_remote_or_target_writes(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            target = root / '.mv/delivery-standards/api'
+            target = root / '.mv/delivery-engineering/api'
             target.mkdir(parents=True)
             (target / 'compose.yml').write_text('sentinel')
             (target / '.env.dev').write_text('sentinel')
@@ -82,7 +82,7 @@ class EnhancementsTests(unittest.TestCase):
                      for p in target.rglob('*') if p.is_file()}
             self.assertEqual(before, after)
             self.assertFalse((target / 'versions').exists())
-            self.assertFalse((root / '.mv/delivery-standards/receipts').exists())
+            self.assertFalse((root / '.mv/delivery-engineering/receipts').exists())
 
     def test_delivery_validation_precedes_refusal(self):
         with tempfile.TemporaryDirectory() as d:
@@ -169,7 +169,7 @@ class EnhancementsTests(unittest.TestCase):
     def test_verified_release_tracks_prev_and_history(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
-            target=root/'.mv/delivery-standards/api'
+            target=root/'.mv/delivery-engineering/api'
             target.mkdir(parents=True)
             (target/'compose.yml').write_text('services:\n  app:\n    image: ${FF_IMAGE}\n')
             (target/'.env.dev').write_text('APP_ENV=dev\n')
@@ -213,7 +213,7 @@ esac
     def test_running_only_dev_does_not_claim_strong_health(self):
         with tempfile.TemporaryDirectory() as d:
             base=Path(d)
-            target=base/'.mv/delivery-standards/api'
+            target=base/'.mv/delivery-engineering/api'
             target.mkdir(parents=True)
             (target/'compose.yml').write_text('services:\n  app:\n    image: ${FF_IMAGE}\n')
             (target/'.env.dev').write_text('APP_ENV=dev\n')
@@ -245,7 +245,7 @@ esac
     def test_healthcheck_only_dev_records_liveness_and_is_not_promotable(self):
         with tempfile.TemporaryDirectory() as d:
             base=Path(d)
-            target=base/'.mv/delivery-standards/api'
+            target=base/'.mv/delivery-engineering/api'
             target.mkdir(parents=True)
             (target/'compose.yml').write_text('services:\n  app:\n    image: ${FF_IMAGE}\n')
             (target/'.env.dev').write_text('APP_ENV=dev\n')
@@ -283,7 +283,7 @@ esac
         for topology, expected in cases:
             with self.subTest(topology=topology), tempfile.TemporaryDirectory() as d:
                 base = Path(d)
-                target = base / '.mv/delivery-standards/api'
+                target = base / '.mv/delivery-engineering/api'
                 target.mkdir(parents=True)
                 (target / 'compose.yml').write_text('services: {}\n')
                 (target / '.env.dev').write_text('APP_ENV=dev\n')
@@ -322,7 +322,7 @@ esac
     def test_prod_multiservice_is_rejected_before_compose_up(self):
         with tempfile.TemporaryDirectory() as d:
             base = Path(d)
-            target = base / '.mv/delivery-standards/api'
+            target = base / '.mv/delivery-engineering/api'
             target.mkdir(parents=True)
             (target / 'compose.yml').write_text('services: {}\n')
             (target / '.env.prod').write_text('APP_ENV=prod\n')
@@ -388,7 +388,7 @@ esac
     def test_plan_snapshot_and_rollback_image_identity(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            target = root / '.mv/delivery-standards/api'
+            target = root / '.mv/delivery-engineering/api'
             target.mkdir(parents=True)
             (target / 'compose.yml').write_text('services: {}\n')
             (target / '.env.dev').write_text('APP_ENV=dev\n')
@@ -459,7 +459,7 @@ esac
     @unittest.skip('部署入口关闭，待安全修复后重新验证')
     def test_rollback_without_deploy_history_fails_closed(self):
         with tempfile.TemporaryDirectory() as d:
-            target = Path(d) / '.mv/delivery-standards/api'
+            target = Path(d) / '.mv/delivery-engineering/api'
             target.mkdir(parents=True)
             (target / 'compose.yml').write_text('services: {}' + chr(10), newline=chr(10))
             (target / '.env.dev').write_text('APP_ENV=dev' + chr(10), newline=chr(10))
@@ -479,7 +479,7 @@ esac
                  'if receipt_valid "$TEST_RECEIPT" "$TEST_ID"; then exit 10; fi\n'
                  'printf "mv-container-deploy-receipt-v3\t%s\n" "$TEST_ID" > "$TEST_RECEIPT"\n'
                  'if receipt_valid "$TEST_RECEIPT" "$TEST_ID"; then exit 13; fi\n'
-                 'printf "mv-delivery-standards-receipt-v3\t%s\n" "$TEST_ID" > "$TEST_RECEIPT"\n'
+                 'printf "mv-delivery-engineering-receipt-v3\t%s\n" "$TEST_ID" > "$TEST_RECEIPT"\n'
                  'receipt_valid "$TEST_RECEIPT" "$TEST_ID" || exit 11\n'
                  'if receipt_valid "$TEST_RECEIPT" sha256:other; then exit 12; fi\n')
         with tempfile.TemporaryDirectory() as d:
@@ -493,7 +493,7 @@ esac
         for mode in ('starting', 'transient', 'none', 'unhealthy', 'single', 'missing', 'multi', 'prod-multi'):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as d:
                 base = Path(d)
-                target = base / '.mv/delivery-standards/api'
+                target = base / '.mv/delivery-engineering/api'
                 target.mkdir(parents=True)
                 (target / 'compose.yml').write_text('services:\n  app:\n    image: ${FF_IMAGE}\n')
                 (target / '.env.dev').write_text('APP_ENV=dev\n')
@@ -571,7 +571,7 @@ esac
         for previous, failure in ((True, "snapshot"), (False, "snapshot"), (True, "pointer"), (False, "pointer")):
             with self.subTest(previous=previous, failure=failure), tempfile.TemporaryDirectory() as d:
                 base = Path(d)
-                target = base / '.mv/delivery-standards/api'
+                target = base / '.mv/delivery-engineering/api'
                 versions = target / 'versions'
                 versions.mkdir(parents=True)
                 (target / 'compose.yml').write_text('services: {}\n')
@@ -630,7 +630,7 @@ esac
     def test_failing_compose_start_attempts_to_restore_previous(self):
         with tempfile.TemporaryDirectory() as d:
             base=Path(d)
-            target=base/'.mv/delivery-standards/api'
+            target=base/'.mv/delivery-engineering/api'
             target.mkdir(parents=True)
             (target/'compose.yml').write_text('services:\n  app:\n    image: ${FF_IMAGE}\n')
             (target/'.env.dev').write_text('APP_ENV=dev\n')

@@ -24,7 +24,7 @@ App 需要加载 H5 时，先确认壳、发布方式及目标平台的支付、
 
 ## 样式与交互
 
-- 尺寸用 rpx 并以 750 设计稿为基准；安全区（刘海屏、底部横条）经 safe-area 适配；H5 端移动适配参照 [ux-interaction-guide.md](ux-interaction-guide.md) 多分辨率条款。
+- 尺寸用 rpx 并以 750 设计稿为基准；安全区（刘海屏、底部横条）经 safe-area 适配；H5 端移动适配参照 mv-interaction-design ux-interaction-guide 多分辨率条款。
 - 小程序样式默认组件内生效，全局样式与主题令牌集中在 app 级样式；色彩走项目设计令牌，不跨端硬编码色值。
 
 ## 平台差异与禁用清单
@@ -37,4 +37,4 @@ App 需要加载 H5 时，先确认壳、发布方式及目标平台的支付、
 - 主包只放核心页面与公共资源，非核心业务分包加载；分包边界按业务域划分并在 `app.config` 显式声明。
 - 静态资源进 CDN 或对象存储，不打包进小程序包体；包体超限先减资源再谈分包重构。
 
-本文只覆盖 Taro 工程条款；渲染目标对应的镜像构建与部署契约归 mv-delivery-standards，技术栈选型归 mv-engineering-governance。
+本文只覆盖 Taro 工程条款；渲染目标对应的镜像构建与部署契约归 mv-delivery-engineering，技术栈选型归 mv-engineering-governance。

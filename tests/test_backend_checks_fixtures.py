@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BASH = shutil.which('bash') or 'bash'
 BC = ROOT / 'mv-backend-engineering/scripts/backend-checks'
-DL = ROOT / 'mv-delivery-standards/scripts'
+DL = ROOT / 'mv-delivery-engineering/scripts'
 
 
 def bash_write(path, content):

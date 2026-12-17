@@ -26,8 +26,8 @@ if not Path(BASH).exists():
     BASH = shutil.which('bash') or 'bash'
 GIT_AUDIT = (ROOT / 'mv-git-publisher/scripts/stage_audit.py').as_posix()
 DETECT = (ROOT / 'mv-toolchain-manager/scripts/detect.py').as_posix()
-IMAGE_BUILD = (ROOT / 'mv-delivery-standards/scripts/image-build.sh').as_posix()
-DEPLOY = (ROOT / 'mv-delivery-standards/scripts/deploy.sh').as_posix()
+IMAGE_BUILD = (ROOT / 'mv-delivery-engineering/scripts/image-build.sh').as_posix()
+DEPLOY = (ROOT / 'mv-delivery-engineering/scripts/deploy.sh').as_posix()
 # 假 docker/假 ssh 返回的固定镜像 ID:满足 deploy.sh 对 sha256:<64 位十六进制> 的校验。
 MOCK_ID = 'sha256:' + '0123456789abcdef' * 4
 
@@ -122,7 +122,7 @@ class WorkflowTests(unittest.TestCase):
             # 包与清单常驻构建点 packages/<app>/。行内容不在本机断言:假服务器上 bash
             # 新写的清单会被端点透明加密改写,读回即密文;IMAGE_ID= 在服务器侧清单
             # 落盘之后输出,本身即是清单写成功的证据。
-            packages = Path(env['FAKE_RUNTIME_ROOT']) / '.mv/delivery-standards/packages/demo'
+            packages = Path(env['FAKE_RUNTIME_ROOT']) / '.mv/delivery-engineering/packages/demo'
             self.assertTrue((packages / stdout['PACKAGE']).is_file(), '包应常驻服务器包目录')
             self.assertTrue((packages / 'manifest.tsv').is_file())
 
@@ -197,7 +197,7 @@ shift
 { printf ssh; printf '\t%s' "$@"; printf '\n'; } >&2
 if [[ -n "${FAKE_SSH_ABSENT_IMAGE:-}" && "$*" == *inspect* && "$*" != *format* ]]; then exit 1; fi
 if [[ -n "${FAKE_SSH_TAMPER:-}" && "$*" == *'cat >'* ]]; then
-  exec "$REAL_BASH" -c "$*; for f in \"\$HOME\"/.mv/delivery-standards/packages/*/*.tgz; do printf X >> \"\$f\"; done"
+  exec "$REAL_BASH" -c "$*; for f in \"\$HOME\"/.mv/delivery-engineering/packages/*/*.tgz; do printf X >> \"\$f\"; done"
 fi
 cd "$FAKE_RUNTIME_ROOT"
 exec "$REAL_BASH" -c "$*"
@@ -231,7 +231,7 @@ fi
             path.chmod(0o755)
         runtime = d / 'runtime'
         runtime.mkdir()
-        app_dir = runtime / '.mv/delivery-standards/demo'
+        app_dir = runtime / '.mv/delivery-engineering/demo'
         app_dir.mkdir(parents=True)
         _bash_write(app_dir / 'compose.yml', 'services: {}\n')
         _bash_write(app_dir / '.env.dev', 'APP_ENV=dev\n')
@@ -382,7 +382,7 @@ fi
             self.assertNotEqual(run.returncode, 0)
             self.assertIn('SHA-256', run.stderr)
             self.assertNotIn('IMAGE_ID=', run.stdout)
-            packages = Path(env['FAKE_RUNTIME_ROOT']) / '.mv/delivery-standards/packages/demo'
+            packages = Path(env['FAKE_RUNTIME_ROOT']) / '.mv/delivery-engineering/packages/demo'
             # 损坏包删除与清单不落盘:删除动作在本机假服务器上受安全软件干扰无法断言,
             # 清单不创建是服务器侧拒绝的直接证据。
             self.assertFalse((packages / 'manifest.tsv').exists())
@@ -495,7 +495,7 @@ fi
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             self.assertRegex(run.stdout, 'DEV_RECEIPT=version_[0-9]{14}_[0-9a-f]{12}')
             # 收据文件由部署链路新写,本机可能被透明加密,只断言存在性。
-            receipt = Path(env['HOME']) / '.mv/delivery-standards/receipts/demo/v3' / MOCK_ID.replace(':', '-')
+            receipt = Path(env['HOME']) / '.mv/delivery-engineering/receipts/demo/v3' / MOCK_ID.replace(':', '-')
             self.assertTrue(receipt.is_file(), 'dev 收据应落在本机 receipts 目录')
             prod_env = dict(env)
             prod_env['FF_PROD_SSH'] = 'deployer@fakeprod'

@@ -76,8 +76,8 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | G36 | 主代码 mock 词形禁令：src/main 出现 mock 词形（类名/字段名/方法名/字符串，case-insensitive，按文件单次）即拦——替身只存在于网络边界外（第三方桩服务）与测试代码，src/test 豁免 | backend-testing「外部依赖替身」mock 纪律条款（本体落脚本） |
 | R10 | actuator exposure include 通配放开即拦 | spring-guide「健康探测」（最小化放开） |
 | CO8 | 存在 .env 文件而 .gitignore 无 .env 排除 | credentials「注入机制」（凭据类文件不入 Git） |
-| CO1-CO8 | compose 编排八判据（healthcheck/探针基线/资源限额/日志轮转/restart/凭证明文/Tag 公式/.env 凭据文件不入 Git） | mv-delivery-standards 资源限额与日志轮转等条款 |
-| K1-K5 | k8s manifest 五判据（双探针/limits+requests/Never 域/凭证 secretKeyRef/Tag 公式） | mv-delivery-standards k8s-mapping |
+| CO1-CO8 | compose 编排八判据（healthcheck/探针基线/资源限额/日志轮转/restart/凭证明文/Tag 公式/.env 凭据文件不入 Git） | mv-delivery-engineering 资源限额与日志轮转等条款 |
+| K1-K5 | k8s manifest 五判据（双探针/limits+requests/Never 域/凭证 secretKeyRef/Tag 公式） | mv-delivery-engineering k8s-mapping |
 
 F/G/R/D/SK/FE 各组其余判据的逐条说明见各模块源码头部 docstring。
 

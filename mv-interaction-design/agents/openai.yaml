@@ -1,0 +1,3 @@
+interface:
+  display_name: "交互设计"
+  short_description: "交互设计（信息架构与导航行为、动作范式、组件行为、系统反馈、微文案与可访问性判据）；视觉契约归 mv-design-system，代码实现归 mv-frontend-engineering。"

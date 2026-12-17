@@ -32,7 +32,7 @@
 - **可用性判据**：企业前端资产（`@xiaoshitou1997/design-tokens`、`@xiaoshitou1997/core`、`@xiaoshitou1997/ui`、`@xiaoshitou1997/app-shell`）在包注册表存在对应包的可用版本时，React 形态项目消费资产而非重建；资产未可用期间按现行基线条款执行，不预先引占位依赖。
 - **消费映射**：基础组件取 ui 包（重实现基础组件即设计错误）；HTTP 服务层机制（包络解析、超时与取消、幂等键、错误码映射）取 core 包，判据与本文「数据获取与服务层」同源——第二套包络语义即设计错误；布局壳与路由守卫取 app-shell；主题与色彩经 design-tokens 派生产物（CSS 变量）。
 - **版本纪律**（与 authoring-rules「公共实现资产」条款同源）：项目技术基线声明所用资产与版本基线，基线未声明的资产不进依赖；版本不在代码注释或项目 README 散记；升级走 mv-engineering-governance「依赖引入与升级」流程，并以资产行为等价验证为回归门。
-- 设计体系判据（令牌键名结构、组件契约、形态 Profile、UI 评审与视觉回归）真源在 mv-ui-system，本文不复制；uni-app、Taro 形态不经 npm 消费 React 族包，仅按派生产物通道消费令牌（uni-app 见同目录 uni-app-guide）。
+- 设计体系判据（令牌键名结构、组件契约、形态 Profile、UI 评审与视觉回归）真源在 mv-design-system，本文不复制；uni-app、Taro 形态不经 npm 消费 React 族包，仅按派生产物通道消费令牌（uni-app 见同目录 uni-app-guide）。
 
 ## 权限显隐
 

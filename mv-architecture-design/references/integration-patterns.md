@@ -74,4 +74,4 @@ RETURNING o.*;
 - 异步链路记录生产、投递、消费、失败与死信；积压与消费延迟有告警。
 - 失败日志含定位所需上下文，不含秘密与全量敏感报文。
 
-具体实现按项目技术栈；认证与权限实现归 mv-backend-engineering，安全控制归 mv-security-standards。
+具体实现按项目技术栈；认证与权限实现归 mv-backend-engineering，安全控制归 mv-security-engineering。
