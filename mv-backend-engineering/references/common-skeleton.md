@@ -827,19 +827,23 @@ public class OtpService {
                 throw new ServiceException(CommonErrorCodeEnum.COMMON_OTP_RESEND_TOO_FREQUENT);
             });
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
+        Instant now = Instant.now(clock);
         OtpEntity otp = new OtpEntity();
         otp.setTarget(normalized);
         otp.setPurpose(purpose);
         otp.setCodeHash(otpEncoder.encode(code));
-        otp.setExpiresAt(Instant.now(clock).plus(TTL));
+        otp.setExpiresAt(now.plus(TTL));
         otp.setAttemptCount(0);
+        otp.setCreatedAt(now);
+        otp.setUpdatedAt(now);
         otpCodeRepository.save(otp);
         return code;
     }
 
     /** 校验：取同目标同用途最新一行；不匹配计数 +1（无码与不匹配同态防枚举）；达上限焚毁；成功焚毁（单用途）。
-     *  错误四态 COMMON_OTP_* 经全局异常处理器按 locale 渲染；验证成功后的业务动作在业务侧执行。 */
-    @Transactional
+     *  错误四态 COMMON_OTP_* 经全局异常处理器按 locale 渲染；验证成功后的业务动作在业务侧执行。
+     *  noRollbackFor：错码计数与过期/耗尽焚毁的写操作必须顶住 ServiceException 回滚（RuntimeException 缺省回滚会吃掉计数与焚毁 DELETE）。 */
+    @Transactional(noRollbackFor = ServiceException.class)
     public void verify(String target, String purpose, String code) {
         OtpEntity otp = Asserts.notNull(
             otpCodeRepository.findTopByTargetAndPurposeOrderByCreatedAtDesc(target.trim().toLowerCase(), purpose)
@@ -854,6 +858,7 @@ public class OtpService {
         }
         if (!otpEncoder.matches(code, otp.getCodeHash())) {
             otp.setAttemptCount(otp.getAttemptCount() + 1);
+            otp.setUpdatedAt(Instant.now(clock));
             throw new ServiceException(CommonErrorCodeEnum.COMMON_OTP_INVALID);
         }
         otpCodeRepository.delete(otp);
