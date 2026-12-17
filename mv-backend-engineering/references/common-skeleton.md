@@ -297,6 +297,8 @@ public record Result<T>(int code, String message, T data) {
         return new Result<>(errorCode.getCode(), message, null);
     }
 
+    // 包络三段契约：派生便捷判定不进线格式（Jackson 会把派生 getter 序列化为第四段），必须 @JsonIgnore
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public boolean isSuccess() {
         return code == CommonErrorCodeEnum.COMMON_SUCCESS.getCode();
     }
