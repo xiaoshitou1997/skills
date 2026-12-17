@@ -6,4 +6,4 @@
 - 必须手工验证时，核对组件之间的兼容版本与传递依赖，例如 JUnit API/Engine/Platform 和 Mockito/Byte Buddy；仅补上报错类所在的 JAR，可能仍遗漏类型层级或运行时依赖。
 - 区分依赖未解析、版本冲突与工具链版本错误，不通过随意升级 JDK 或库掩盖问题。记录实际使用的版本和来源，手工 classpath 验证不等同于项目完整构建通过。
 
-本文只约束手工验证纪律；依赖版本基线与升级决策归 mv-design-standards。
+本文只约束手工验证纪律；依赖版本基线与升级决策归 mv-engineering-governance。

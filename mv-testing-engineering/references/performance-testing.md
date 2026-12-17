@@ -49,4 +49,4 @@
 - 压测数据不清理，影响后续测试与共享环境。
 - 只看平均值，不看 P95/P99 与错误率。
 
-性能测试的组织与证据归本文件；容量与架构决策归 mv-design-standards，运行期指标与告警归 mv-ops-standards。
+性能测试的组织与证据归本文件；容量与架构决策归 mv-architecture-design，运行期指标与告警归 mv-ops-standards。

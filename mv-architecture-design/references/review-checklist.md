@@ -47,4 +47,4 @@
 
 评审记录写：结论、风险清单（影响/概率/整改期限/责任人）、开放问题、需要回填 ADR 或 HLD/LLD 的条目。未执行的检查写「未执行」，不写「通过」。
 
-本文只管架构评审的组织与判据；安全评审归 mv-security-standards，文档格式见本 skill「工程文档」。
+本文只管架构评审的组织与判据；安全评审归 mv-security-standards，文档格式见 mv-technical-documentation。

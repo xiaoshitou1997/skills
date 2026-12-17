@@ -26,11 +26,11 @@ description: 做应用安全评审、威胁建模、数据分级与保护、凭�
 5. **数据分级**：按公开/内部/敏感/高敏分级；最小采集、展示脱敏、传输与存储加密、日志禁打、按角色授权；留存、删除与测试数据脱敏在方案阶段定。
 6. **凭据治理**：凭据不进 Git、镜像、构建上下文、日志与错误信息；按环境隔离；运行时注入或 secrets manager；定期轮换，泄露立即轮换并排查使用记录。
 7. **输入与输出**：服务端校验所有外部输入；SQL 参数化；输出按上下文编码；文件上传限制类型/大小/存储位置；评估 SSRF、XXE、反序列化、命令注入；前端 XSS/CSP 细则归 mv-frontend-engineering。
-8. **依赖与供应链**：新依赖过 mv-design-standards 评估；lockfile 锁版本；源码、依赖与镜像扫描进 CI（构建期镜像扫描执行与门禁归 mv-delivery-standards）；扫描缺失与漏洞按供应链参考的处置表记录、评估及交接，未执行不算通过。
+8. **依赖与供应链**：新依赖过 mv-engineering-governance 评估；lockfile 锁版本；源码、依赖与镜像扫描进 CI（构建期镜像扫描执行与门禁归 mv-delivery-standards）；扫描缺失与漏洞按供应链参考的处置表记录、评估及交接，未执行不算通过。
 9. **安全测试**：认证、越权、对象级授权、租户隔离、注入、敏感信息泄露是必测项；SAST/DAST/依赖与镜像扫描按项目执行；渗透测试按合规与风险安排；测试证据如实记录。
 10. **日志与审计**：登录、授权失败、敏感操作、管理操作留审计；日志不含密码、令牌与完整敏感数据；审计日志防篡改并按合规留存；时间同步。
 11. **失败安全**：认证、授权、校验失败默认拒绝，不降级到宽松路径；异常不泄露堆栈、SQL 与内部地址；登录与关键接口有限流与防爆破。
-12. **漏洞响应**：按严重级别定修复窗口；修复后复测；不能按窗口修复的记录补偿控制与复核日期；安全事件按 mv-ops-standards 的事故响应执行，复盘文档格式归 mv-design-standards。
+12. **漏洞响应**：按严重级别定修复窗口；修复后复测；不能按窗口修复的记录补偿控制与复核日期；安全事件按 mv-ops-standards 的事故响应执行，复盘文档格式归 mv-technical-documentation。
 13. **合规边界**：本 skill 只给工程控制；合规结论、数据出境、保留期限由项目与法务确认，不把工程措施写成合规承诺。
 14. **评审留痕**：上线前按 [安全评审与安全测试](references/security-review.md) 逐项记录结果、证据、整改与结论；新增入口、数据流或第三方集成时更新威胁模型与数据清单。
 
@@ -40,7 +40,7 @@ description: 做应用安全评审、威胁建模、数据分级与保护、凭�
 
 ## 边界
 
-认证、会话、RBAC 的具体代码与配置归 mv-backend-engineering；前端 XSS/CSP、输入渲染与前端密钥边界归 mv-frontend-engineering；测试分层与用例组织归 mv-testing-engineering；镜像构建扫描与上传控制、生产部署授权与回滚归 mv-delivery-standards；备份、告警与事故响应流程归 mv-ops-standards；依赖选型与版本升级、系统边界与架构决策归 mv-design-standards。
+认证、会话、RBAC 的具体代码与配置归 mv-backend-engineering；前端 XSS/CSP、输入渲染与前端密钥边界归 mv-frontend-engineering；测试分层与用例组织归 mv-testing-engineering；镜像构建扫描与上传控制、生产部署授权与回滚归 mv-delivery-standards；备份、告警与事故响应流程归 mv-ops-standards；依赖选型与版本升级、系统边界与架构决策归 mv-architecture-design。
 
 ## 参考
 

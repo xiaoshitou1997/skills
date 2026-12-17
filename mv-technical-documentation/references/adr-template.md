@@ -46,6 +46,6 @@
 - 备选方案至少列一个真实可选项；没有备选时说明约束。
 - 影响必须覆盖数据迁移、兼容性、回滚与成本；不可回滚的决策显式标注。
 - 状态变更用新 ADR 取代旧 ADR，不直接改写已接受 ADR 的决策内容。
-- 技术栈选型的 ADR 同样用本模板；版本基线与选型要点见本 skill「架构与选型」的技术栈基线。
+- 技术栈选型的 ADR 同样用本模板；版本基线与选型要点见 mv-engineering-governance 技术栈基线。
 
-模板不替代 HLD/LLD；文档结构见本 skill「工程文档」。
+模板不替代 HLD/LLD；文档结构见 mv-technical-documentation 的 document-types。

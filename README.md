@@ -12,7 +12,10 @@ MV 以一组 Skills 提供软件研发生命周期的流程与工程标准；按
 
 | Skill | 阶段 | 范围 |
 | --- | --- | --- |
-| `mv-design-standards` | design | 需求与方案设计：业务规则与验收建模、架构决策与评审、技术栈选型与版本基线、PRD/HLD/LLD/RFC/API/MOP 工程文档 |
+| `mv-engineering-governance` | 横切 | 工程治理：技术栈基线与版本矩阵、依赖引入与升级评估、技术栈盘点、选型偏离审批、版本号契约 |
+| `mv-requirements-engineering` | design | 需求工程：需求分析、业务规则与状态流转建模、验收标准、需求变更评审、存量项目上下文读取 |
+| `mv-architecture-design` | design | 架构设计：形态判定、服务边界与一致性、架构评审、ADR 决策内容、集成模式选型 |
+| `mv-technical-documentation` | design | 工程文档：PRD/HLD/LLD/RFC/API/MOP 结构与章节、ADR 模板、文档质量规则与最终质量门、评审分级 |
 | `mv-diagram-authoring` | design | 工程制图与配图：架构图、组网图、时序图等图源与本地渲染，Markdown/Word/PPT 插图换图与图文核验 |
 | `mv-project-init` | design | 新项目从零初始化骨架：仓库布局、后端与各端工程、首迁与种子、env 与 CI 样例、本地验证；既有项目新增端或模块 |
 | `mv-backend-engineering` | impl | 后端 Java 工程规范：Spring Boot + JDK 25 基线、分层命名、载体与错误码、事务与数据访问、RBAC、i18n、公共骨架与构建期机检脚本集 |
@@ -38,12 +41,12 @@ skills 按 description 触发，按任务需要协作加载，不为流程完整
 
 | 场景 | 加载顺序 |
 | --- | --- |
-| 新项目从零 | `mv-design-standards`（选型与形态判定）→ `mv-project-init`（骨架）→ `mv-backend-engineering` / `mv-frontend-engineering`（按端编码）→ `mv-delivery-standards`（构建）→ `mv-ops-standards` |
-| 新功能或变更 | `mv-design-standards`（新增或改变业务规则、架构或技术选型时）→ `mv-security-standards`（新入口、数据流、第三方集成、多租户或高敏数据变更时先行）→ `mv-backend-engineering` / `mv-frontend-engineering`（编码）→ `mv-testing-engineering`（测试）→ `mv-ui-system`（新增或改版页面、定令牌或组件契约、UI 评审与视觉回归时）→ `mv-git-publisher`（仅按授权） |
-| 既有项目接管 | `mv-design-standards`（项目上下文与现状评估）→ `mv-security-standards`（安全评审）→ `mv-backend-engineering` / `mv-frontend-engineering` → `mv-git-publisher` |
+| 新项目从零 | `mv-engineering-governance`（技术栈选型）/ `mv-architecture-design`（形态判定）→ `mv-project-init`（骨架）→ `mv-backend-engineering` / `mv-frontend-engineering`（按端编码）→ `mv-delivery-standards`（构建）→ `mv-ops-standards` |
+| 新功能或变更 | `mv-requirements-engineering`（业务规则变更时）/ `mv-architecture-design`（架构或选型时）→ `mv-security-standards`（新入口、数据流、第三方集成、多租户或高敏数据变更时先行）→ `mv-backend-engineering` / `mv-frontend-engineering`（编码）→ `mv-testing-engineering`（测试）→ `mv-ui-system`（新增或改版页面、定令牌或组件契约、UI 评审与视觉回归时）→ `mv-git-publisher`（仅按授权） |
+| 既有项目接管 | `mv-requirements-engineering`（项目上下文与现状评估）→ `mv-security-standards`（安全评审）→ `mv-backend-engineering` / `mv-frontend-engineering` → `mv-git-publisher` |
 | 自托管第三方栈 | `mv-delivery-standards`（Compose 编排）→ `mv-ops-standards` |
-| 生产事故 | `mv-ops-standards`（事故响应）→ `mv-delivery-standards`（回滚契约，脚本当前关闭）→ `mv-design-standards`（复盘文档） |
-| 文档与图件 | `mv-design-standards`（写作）→ `mv-diagram-authoring`（制图、插图编排） |
+| 生产事故 | `mv-ops-standards`（事故响应）→ `mv-delivery-standards`（回滚契约，脚本当前关闭）→ `mv-technical-documentation`（复盘文档） |
+| 文档与图件 | `mv-technical-documentation`（写作）→ `mv-diagram-authoring`（制图、插图编排） |
 
 把 skills 安装到本机为可选项：需要时执行 `bash scripts/sync-installed.sh`（加 `--remote` 改从 GitHub 源安装），脚本安装全部并清理合并前旧版本，避免重复触发；是否安装由使用者决定。
 
@@ -57,7 +60,7 @@ Skills 以内置团队基线为默认，适用于不同项目；用户明确要�
 | 项目约定 | 行业术语、业务规则、验收、客户约束、技术偏离与 ADR | 当前项目的需求、README、契约与 ADR |
 | 环境配置 | 连接目标、资源配额、部署参数与凭据引用 | 当前项目环境说明与配置；真实凭据不进 Git |
 
-项目已有约定和用户明确需求优先于团队默认；冲突显式记录，不能把历史项目的业务或环境配置推广为团队要求。团队默认仍是新项目起点，不因项目业务不同而取消既有技术底座。读取与核对项目上下文的方法见 mv-design-standards 的 references/project-context.md。
+项目已有约定和用户明确需求优先于团队默认；冲突显式记录，不能把历史项目的业务或环境配置推广为团队要求。团队默认仍是新项目起点，不因项目业务不同而取消既有技术底座。读取与核对项目上下文的方法见 mv-requirements-engineering 的 references/project-context.md。
 
 每个 skill 只维护自己的判据：需求定义要实现和验收什么，设计确定方案与文档，编码规范约束实现与测试，构建/交付负责产物与交付动作，运维负责持续运行；按任务触发，不把完整链路当作每次改动的固定手续。
 

@@ -1,6 +1,6 @@
 ---
 name: mv-backend-engineering
-description: 编写、修改、重构或审查 Java 后端业务代码时使用，团队基线 Spring Boot + JDK 25（Spring Framework 7、JPA、PostgreSQL），覆盖分层命名、载体与 API 实现形态、入口校验与异常、日志、事务与数据访问、认证与权限（RBAC）、枚举与国际化、配置、集合并发、公共骨架（-common 固定件）与构建期机检脚本集。用户说写或审 Java 代码、定分层、接公共机制件即触发。前端与跨端写法归 mv-frontend-engineering；测试策略与写法归 mv-testing-engineering；需求、架构与选型归 mv-design-standards。
+description: 编写、修改、重构或审查 Java 后端业务代码时使用，团队基线 Spring Boot + JDK 25（Spring Framework 7、JPA、PostgreSQL），覆盖分层命名、载体与 API 实现形态、入口校验与异常、日志、事务与数据访问、认证与权限（RBAC）、枚举与国际化、配置、集合并发、公共骨架（-common 固定件）与构建期机检脚本集。用户说写或审 Java 代码、定分层、接公共机制件即触发。前端与跨端写法归 mv-frontend-engineering；测试策略与写法归 mv-testing-engineering；架构与选型应用归 mv-architecture-design，技术栈基线归 mv-engineering-governance。
 ---
 
 
@@ -8,11 +8,11 @@ description: 编写、修改、重构或审查 Java 后端业务代码时使用�
 
 这是**规范型 Skill**，面向 mv 团队全部项目的 Java 后端编码实现与审查，在 Agent 编码、审查期间引用；条款细则按文末参考清单下沉 references——references 是条款真源，本文件正文各条是其速查快照：回答条款问题、编码或审查涉及某主题时，经正文「判据见『某节』」指针或文末参考清单路由读对应 reference 的对应节作答，不以快照条目替代条款全文，快照与真源不一致时以 reference 为准并同批修快照。前端与跨端写法归 mv-frontend-engineering，测试策略与写法归 mv-testing-engineering，数据库 schema 与迁移归 mv-database-engineering，集成契约归 mv-integration-engineering。不负责编排 Spec/Plan/Tasks，不直接启动、Commit 或部署，不负责构建出包与镜像，不负责搭建 CI 流水线，不写部署验证。
 
-优先级：用户明确需求和项目已正式采纳的规范 / ADR → 本规范 → 框架默认约定。团队 Java 后端基线为 Spring Boot（见 mv-design-standards）：后端通用条款为 Java 通用工程条款，Spring Boot 与 JPA 专属条款按基线栈应用；项目偏离基线时项目规范优先并记录理由。本规范只管编码实现层条款：系统边界、集成与一致性决策归 mv-design-standards；安全政策、数据分级与威胁建模归 mv-security-standards。
+优先级：用户明确需求和项目已正式采纳的规范 / ADR → 本规范 → 框架默认约定。团队 Java 后端基线为 Spring Boot（见 mv-engineering-governance）：后端通用条款为 Java 通用工程条款，Spring Boot 与 JPA 专属条款按基线栈应用；项目偏离基线时项目规范优先并记录理由。本规范只管编码实现层条款：系统边界、集成与一致性决策归 mv-architecture-design；安全政策、数据分级与威胁建模归 mv-security-standards。
 
 ## 开始前确认
 
-- 后端：确认本次业务范围、需求来源、版本及优先级，不默认原型、旧文档或现有代码永远权威。代码用于说明当前实现；与已确认需求不一致时记录差距，不反向改写需求。涉及表或接口设计先核对当前 DDL、迁移与契约基线，保留必要语义增量，避免并行修改覆盖彼此决策。业务规则、验收口径与业务术语按 mv-design-standards 读取或补齐，类与方法命名复用已确认业务术语，不另造同义词；规模、网络、部署等约束只在影响本次实现决策且尚未确认时补充确认，不阻塞无关的独立工作。
+- 后端：确认本次业务范围、需求来源、版本及优先级，不默认原型、旧文档或现有代码永远权威。代码用于说明当前实现；与已确认需求不一致时记录差距，不反向改写需求。涉及表或接口设计先核对当前 DDL、迁移与契约基线，保留必要语义增量，避免并行修改覆盖彼此决策。业务规则、验收口径与业务术语按 mv-requirements-engineering 读取或补齐，类与方法命名复用已确认业务术语，不另造同义词；规模、网络、部署等约束只在影响本次实现决策且尚未确认时补充确认，不阻塞无关的独立工作。
 
 ## SKILL_ROOT 与质量检查脚本
 
@@ -116,7 +116,7 @@ description: 编写、修改、重构或审查 Java 后端业务代码时使用�
 62. 使用项目现有 JUnit/Mockito/Testcontainers 等工具，不为规范而更换框架。
 63. 机械判据条款落构建期机检，违例即构建失败、不靠评审兜底：新增或修订机械判据条款时同批落机检规则，废除时同批摘除，清单与机制分组见 [references/java-guide.md](references/java-guide.md)「构建期机检」（前端机检见 mv-frontend-engineering frontend-guide「构建期机检」）。
 
-后端参考：条款真源为 [references/java-guide.md](references/java-guide.md)（框架中立主体，卷首目录即主题路由）与 [references/spring-guide.md](references/spring-guide.md)（Spring Boot 专属，含 JPA 数据访问条款），schema 迁移与大表 DDL 执行策略见 mv-database-engineering。本文件「后端 Java」各条是其速查快照，正文条目里「判据见『某节』」指针是读文路由不是出处装饰——写或审后端代码、回答后端条款问题前，按本次涉及主题经指针或卷首目录读对应节作答，不以快照条目作答，不整卷通读也必须读相关节。编写或审查设计、接口文档时读取 java-guide 中的文档条款。这些文件仅为工程规则，不是独立 Reviewer/Quality Gate Skill。安全政策与安全评审清单见 mv-security-standards，系统架构与集成决策见 mv-design-standards。规范中的举例和阈值（如覆盖率门槛、主键策略）不应覆盖项目实际库版本、性能特征或已确立基线。
+后端参考：条款真源为 [references/java-guide.md](references/java-guide.md)（框架中立主体，卷首目录即主题路由）与 [references/spring-guide.md](references/spring-guide.md)（Spring Boot 专属，含 JPA 数据访问条款），schema 迁移与大表 DDL 执行策略见 mv-database-engineering。本文件「后端 Java」各条是其速查快照，正文条目里「判据见『某节』」指针是读文路由不是出处装饰——写或审后端代码、回答后端条款问题前，按本次涉及主题经指针或卷首目录读对应节作答，不以快照条目作答，不整卷通读也必须读相关节。编写或审查设计、接口文档时读取 java-guide 中的文档条款。这些文件仅为工程规则，不是独立 Reviewer/Quality Gate Skill。安全政策与安全评审清单见 mv-security-standards，系统架构与集成决策见 mv-architecture-design。规范中的举例和阈值（如覆盖率门槛、主键策略）不应覆盖项目实际库版本、性能特征或已确立基线。
 
 ## 硬约束
 
@@ -139,7 +139,7 @@ description: 编写、修改、重构或审查 Java 后端业务代码时使用�
 
 本规范是项目规范的补充，供编码、自检与审查时引用；静态规范和自动检查不能互相替代。项目已有约定与本规范冲突时项目优先，偏离记录进交付说明。
 
-- 技术栈选型与版本基线、需求、系统架构与集成决策、工程文档与图件归 mv-design-standards；出包与镜像构建、部署归 mv-delivery-standards；安全政策与安全评审归 mv-security-standards。
+- 技术栈选型与版本基线归 mv-engineering-governance，需求与验收归 mv-requirements-engineering，系统架构与集成决策归 mv-architecture-design，工程文档与图件归 mv-technical-documentation；出包与镜像构建、部署归 mv-delivery-standards；安全政策与安全评审归 mv-security-standards。
 - 前端与跨端写法归 mv-frontend-engineering；测试的分层口径、写法与证据归 mv-testing-engineering；schema、迁移与 DDL 工程归 mv-database-engineering；通信契约（包络、错误码公式、幂等键、消息体）归 mv-integration-engineering。
 - 测试的构建期执行通道（CI 步骤、流水线）由项目承担，本规范只定实现内容与底线。
 

@@ -28,7 +28,7 @@
 
 ## 用户端 H5/小程序
 
-1. 运行时形态按 mv-design-standards「架构与选型」前端运行时形态登记落位——移动端按运行形态三问选型（需要 App 壳或内嵌 H5 → uni-app，需要小程序 → Taro，纯移动浏览器页 → React H5），以项目技术基线已登记的形态为准，不设默认；本节以已立条款的 Taro 形态展开：`taro init`（React 语法 + TypeScript），编译目标 weapp + h5。
+1. 运行时形态按 mv-engineering-governance 技术栈基线前端运行时形态登记落位——移动端按运行形态三问选型（需要 App 壳或内嵌 H5 → uni-app，需要小程序 → Taro，纯移动浏览器页 → React H5），以项目技术基线已登记的形态为准，不设默认；本节以已立条款的 Taro 形态展开：`taro init`（React 语法 + TypeScript），编译目标 weapp + h5。
 2. 工程条款按 mv-frontend-engineering 的 Taro 条款：路由与 tabbar、样式 rpx 基准、平台差异 API 走适配层。
 3. 请求层复用判断：与用户端网页接口一致时共享服务层封装（抽共享包或初始化时复制并声明同步责任），不一致时独立封装并保持包络一致。
 4. 验收：`npm run dev:h5` 启动；`dev:weapp` 构建产物可在微信开发者工具打开。

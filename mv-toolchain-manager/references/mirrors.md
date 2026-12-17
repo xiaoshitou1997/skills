@@ -95,4 +95,4 @@ mirror URL probe 失败（404、网络不可达、证书错误）**不会**重�
 | mirror 404 / 网络不可达 | probe 阶段秒级判定，跳过该 mirror |
 | mirror 中途断流 | 切换到下一个已 validated 的 URL |
 
-本文只管镜像源启用、候选顺序与两阶段下载行为；版本基线决策归项目与 mv-design-standards，安装器实现以 `scripts/installer/` 为准，来源与校验细节见 [portable-sources](portable-sources.md)。
+本文只管镜像源启用、候选顺序与两阶段下载行为；版本基线决策归项目与 mv-engineering-governance，安装器实现以 `scripts/installer/` 为准，来源与校验细节见 [portable-sources](portable-sources.md)。

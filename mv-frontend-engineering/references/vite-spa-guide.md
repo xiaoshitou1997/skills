@@ -1,12 +1,12 @@
 # Vite SPA 条款
 
-项目实际使用 Vite + React SPA 时并读本文件；做运营管理后台时按「后台基线」节判定起步基线（企业前端资产可用性判据），按项目实际功能适配裁剪。通用条款见 [frontend-guide.md](frontend-guide.md)。与项目已确立基线冲突时以项目为准；过渡基线与模板实现不一致时以 shadcn-admin 为准；上游演进合入是团队级决策，按 mv-design-standards 升级流程处理。
+项目实际使用 Vite + React SPA 时并读本文件；做运营管理后台时按「后台基线」节判定起步基线（企业前端资产可用性判据），按项目实际功能适配裁剪。通用条款见 [frontend-guide.md](frontend-guide.md)。与项目已确立基线冲突时以项目为准；过渡基线与模板实现不一致时以 shadcn-admin 为准；上游演进合入是团队级决策，按 mv-engineering-governance 升级流程处理。
 
 ## 渲染模式与交付
 
 - Vite 项目默认 SPA + 静态产物交付：`dist/` 走内置静态站点模板（nginx 托管，`CONTAINER_PORT=80`）；需要 SSR 的项目自备 `Dockerfile.delivery`，不混用两套交付方式。
 - SPA 路由是前端路由，刷新直达与深链依赖部署侧 fallback（历史路径回退到 `index.html`）；交付确认 nginx 模板已覆盖，未覆盖按交付契约补配置，不在前端 hack 绕过。
-- 需要服务端渲染、SEO 或首屏关键指标强约束的页面级需求，先回到技术选型评估（归 mv-design-standards），不在 SPA 内堆砌变通方案。
+- 需要服务端渲染、SEO 或首屏关键指标强约束的页面级需求，先回到技术选型评估（归 mv-engineering-governance），不在 SPA 内堆砌变通方案。
 
 ## 路由（TanStack Router）
 
@@ -47,7 +47,7 @@
 
 ## 后台基线
 
-- **后台基线判定**：企业前端资产（`@xiaoshitou1997/app-shell`、`@xiaoshitou1997/ui`、design-tokens 派生产物）在包注册表存在可用版本时，运营管理后台项目从企业资产起步（app-shell 布局壳 + ui 组件 + 令牌派生产物主题），shadcn-admin 降为布局与信息架构研究参考（非规范性，登记于 mv-ui-system profile-admin 附录），资产引入与切换按 mv-design-standards「依赖引入与升级」流程并以资产行为等价验证为回归门；资产未可用期间按 shadcn-admin 二开起步，本节以下条款即为该过渡基线的工程条款，企业资产消费判据见 frontend-guide「企业前端资产消费」。
+- **后台基线判定**：企业前端资产（`@xiaoshitou1997/app-shell`、`@xiaoshitou1997/ui`、design-tokens 派生产物）在包注册表存在可用版本时，运营管理后台项目从企业资产起步（app-shell 布局壳 + ui 组件 + 令牌派生产物主题），shadcn-admin 降为布局与信息架构研究参考（非规范性，登记于 mv-ui-system profile-admin 附录），资产引入与切换按 mv-engineering-governance「依赖引入与升级」流程并以资产行为等价验证为回归门；资产未可用期间按 shadcn-admin 二开起步，本节以下条款即为该过渡基线的工程条款，企业资产消费判据见 frontend-guide「企业前端资产消费」。
 - 过渡基线是 shadcn-admin（https://github.com/satnaing/shadcn-admin）：项目基于它直接二开起步或对照；上游演进合入是团队级决策，项目不各自漂移；栈版本细节以模板实际声明为权威。
 - 衍生即裁剪：模板是起点不是库存，与当前项目无关的页面、路由、菜单项、按钮、图表、演示数据全部删除——侧栏导航数据裁剪到只剩当前项目菜单，模板自带示例页面与路由注册同步移除，不残留注释掉的死代码，不为「以后可能用到」保留无关元素；生产构建不含任何演示残留。
 - 概览/仪表盘类页面只承载只读统计（跨业务域数字卡片、图表、趋势、TopN 聚合呈现），不承载改变系统状态的业务操作——业务操作落各自业务页面；概览只读内容按行动价值判据准入（该值变化时有使用者会因看到它而行动）——持续变化的聚合数据准入，恒定或默认即可预期的状态罗列、业务页内容复刻、与侧栏菜单重复的快捷导航块不准入，异常经聚合形态呈现。判据见 ux-interaction-guide「布局与信息层级」概览页条款（FE8 机检拦 dashboard 域服务层写动词 import；内容价值属语义层，评审按判据核对）。
@@ -72,4 +72,4 @@
 - 测试栈默认 Vitest + Testing Library（基线模板不自带测试栈），项目已有测试约定时沿用既有约定，不为统一而更换框架；路由与 Query 相关测试用内存 history（TanStack Router `createMemoryHistory`）与假服务层，不发真实请求。
 - 关键交互（表单提交、权限守卫、错误态渲染）有对应测试；快照测试不替代行为断言；测试分层与覆盖口径按本 skill SKILL.md「测试」分节执行。
 
-本文只覆盖 Vite SPA 后台工程条款（中后台基线为 shadcn-admin 二开）；渲染模式对应的镜像构建与部署契约归 mv-delivery-standards，技术栈选型归 mv-design-standards。
+本文只覆盖 Vite SPA 后台工程条款（中后台基线为 shadcn-admin 二开）；渲染模式对应的镜像构建与部署契约归 mv-delivery-standards，技术栈选型归 mv-engineering-governance。

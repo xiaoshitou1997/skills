@@ -71,4 +71,4 @@ pnpm 与非项目内的 Yarn 必须为精确 `X.Y.Z`。Yarn 2+ 使用 `@yarnpkg/
 
 `installed --system` 会额外调用 PATH 上的 `java`、`mvn`、`gradle`、`node`、`npm`、`pnpm`、`yarn`、`uv` 与 Python 命令解析版本字符串，用于判断“是否其实不用装”。注意：`ensure` 不会自动复用系统版本（避免与项目要求冲突），仅 `list --system` 提供信息供决策。
 
-本文只描述检测来源优先级与解析规则；安装来源、校验和与目录约定见 [portable-sources](portable-sources.md)，镜像策略见 [mirrors](mirrors.md)；版本基线决策归项目与 mv-design-standards。
+本文只描述检测来源优先级与解析规则；安装来源、校验和与目录约定见 [portable-sources](portable-sources.md)，镜像策略见 [mirrors](mirrors.md)；版本基线决策归项目与 mv-engineering-governance。

@@ -13,7 +13,7 @@ App 需要加载 H5 时，先确认壳、发布方式及目标平台的支付、
 ## 请求层与类型
 
 - 请求统一走 `Taro.request` 封装的服务层：统一 base URL、包络解析（对齐后端 `code`/`message`/`data`）、超时与取消；不在组件内散落裸调用与硬编码地址。
-- API 类型与枚举字典消费规则与 Web 端同源：类型来源见 mv-design-standards「共享契约与类型同步」，枚举字典端点消费见 frontend-guide；小程序端不另行维护一套错误语义。
+- API 类型与枚举字典消费规则与 Web 端同源：类型来源见 mv-integration-engineering「共享契约与类型同步」，枚举字典端点消费见 frontend-guide；小程序端不另行维护一套错误语义。
 
 ## H5 与小程序联调
 
@@ -37,4 +37,4 @@ App 需要加载 H5 时，先确认壳、发布方式及目标平台的支付、
 - 主包只放核心页面与公共资源，非核心业务分包加载；分包边界按业务域划分并在 `app.config` 显式声明。
 - 静态资源进 CDN 或对象存储，不打包进小程序包体；包体超限先减资源再谈分包重构。
 
-本文只覆盖 Taro 工程条款；渲染目标对应的镜像构建与部署契约归 mv-delivery-standards，技术栈选型归 mv-design-standards。
+本文只覆盖 Taro 工程条款；渲染目标对应的镜像构建与部署契约归 mv-delivery-standards，技术栈选型归 mv-engineering-governance。

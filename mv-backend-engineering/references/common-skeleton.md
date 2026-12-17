@@ -1534,7 +1534,7 @@ public class SmsNotification {
 
 ### 任务与异步
 
-`AbstractJob` 统一异常处理与失败标记（任务执行记录见 mv-design-standards integration-patterns 租约方案），入口写 MDC；触发 cron 值定义在配置文件，不进代码默认值：
+`AbstractJob` 统一异常处理与失败标记（任务执行记录见 mv-architecture-design integration-patterns 租约方案），入口写 MDC；触发 cron 值定义在配置文件，不进代码默认值：
 
 ```java
 public abstract class AbstractJob {

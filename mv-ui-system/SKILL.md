@@ -39,7 +39,7 @@ description: 制定或应用企业设计体系时使用：设计令牌语义层�
 
 产物：tokens 项目覆盖文件、组件视觉契约、Profile 落位记录、ui-review 评审记录（逐项引用契约条款或矩阵编号，写结论与豁免）、视觉回归基线与豁免登记、AI 页面交底。验证结果如实记录，未执行的检查明确写「未执行」，不写成「通过」。
 
-跨 skill 边界：组件与页面业务代码写法、交互体验细则（反馈、表单容错、异常页、可访问性写法、性能底线，真源 ux-interaction-guide）归 mv-frontend-engineering，测试写法归 mv-testing-engineering；权限点模型与权限树判据归 mv-backend-engineering java-guide「角色与权限」；基础组件实现、令牌发布包、参照应用归资产仓 foundation 域（建设期判据见本 skill，实现不在本仓库立法）；技术栈选型与依赖引入归 mv-design-standards；品牌主色、设计输入与 V1.0 终审由用户承担。
+跨 skill 边界：组件与页面业务代码写法、交互体验细则（反馈、表单容错、异常页、可访问性写法、性能底线，真源 ux-interaction-guide）归 mv-frontend-engineering，测试写法归 mv-testing-engineering；权限点模型与权限树判据归 mv-backend-engineering java-guide「角色与权限」；基础组件实现、令牌发布包、参照应用归资产仓 foundation 域（建设期判据见本 skill，实现不在本仓库立法）；技术栈选型与依赖引入归 mv-engineering-governance；品牌主色、设计输入与 V1.0 终审由用户承担。
 
 ## 参考
 

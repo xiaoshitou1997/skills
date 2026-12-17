@@ -10,7 +10,10 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(sys.argv[1]).expanduser().resolve() if __name__ == '__main__' and len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
 SKILLS = {
-    'mv-design-standards',
+    'mv-engineering-governance',
+    'mv-requirements-engineering',
+    'mv-architecture-design',
+    'mv-technical-documentation',
     'mv-diagram-authoring',
     'mv-project-init',
     'mv-backend-engineering',
@@ -33,7 +36,10 @@ SKILLS = {
 # stages are declared metadata, deliberately absent from skill names.
 # mv-delivery-standards 覆盖 build+delivery 两段,按交付伞词登记为 delivery。
 STAGES = {
-    'mv-design-standards': 'design',
+    'mv-requirements-engineering': 'design',
+    'mv-architecture-design': 'design',
+    'mv-technical-documentation': 'design',
+    'mv-engineering-governance': 'cross-cutting',
     'mv-diagram-authoring': 'design',
     'mv-project-init': 'design',
     'mv-backend-engineering': 'impl',

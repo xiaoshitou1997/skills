@@ -14,7 +14,7 @@
 
 - 项目启用 `strict`；新增代码不再放宽既有严格度，不随手续用 `any` 与双重断言。
 - API 响应类型与后端契约字段一一对应，集中定义（`types/api` 等），不散落重复声明；后端字段变更同步类型与映射层，不让类型与实际响应漂移。
-- API 类型来源二选一并全项目一致：经 OpenAPI 生成器从后端 `/v3/api-docs` 生成，或从后端契约 DTO 集中映射；来源口径与同步责任见 mv-design-standards「共享契约与类型同步」。
+- API 类型来源二选一并全项目一致：经 OpenAPI 生成器从后端 `/v3/api-docs` 生成，或从后端契约 DTO 集中映射；来源口径与同步责任见 mv-integration-engineering「共享契约与类型同步」。
 - 枚举型字段按消费建模：前端区分取值（按值分支、逐值样式）时定义为与后端契约一致的字面量联合类型，集中一处，逻辑分支走枚举字面量不走展示名；仅原样展示或回传筛选参数的场景用 `string`，不为无消费者的取值全集维护联合类型。
 - 组件 props 显式类型：对象形状用 `interface`，需要联合、映射或条件类型等 `interface` 表达不了的形态时用 `type`；导出的工具函数带参数与返回类型；派生数据用类型推导，不重复手写可推导类型。
 
@@ -31,7 +31,7 @@
 
 - **可用性判据**：企业前端资产（`@xiaoshitou1997/design-tokens`、`@xiaoshitou1997/core`、`@xiaoshitou1997/ui`、`@xiaoshitou1997/app-shell`）在包注册表存在对应包的可用版本时，React 形态项目消费资产而非重建；资产未可用期间按现行基线条款执行，不预先引占位依赖。
 - **消费映射**：基础组件取 ui 包（重实现基础组件即设计错误）；HTTP 服务层机制（包络解析、超时与取消、幂等键、错误码映射）取 core 包，判据与本文「数据获取与服务层」同源——第二套包络语义即设计错误；布局壳与路由守卫取 app-shell；主题与色彩经 design-tokens 派生产物（CSS 变量）。
-- **版本纪律**（与 authoring-rules「公共实现资产」条款同源）：项目技术基线声明所用资产与版本基线，基线未声明的资产不进依赖；版本不在代码注释或项目 README 散记；升级走 mv-design-standards「依赖引入与升级」流程，并以资产行为等价验证为回归门。
+- **版本纪律**（与 authoring-rules「公共实现资产」条款同源）：项目技术基线声明所用资产与版本基线，基线未声明的资产不进依赖；版本不在代码注释或项目 README 散记；升级走 mv-engineering-governance「依赖引入与升级」流程，并以资产行为等价验证为回归门。
 - 设计体系判据（令牌键名结构、组件契约、形态 Profile、UI 评审与视觉回归）真源在 mv-ui-system，本文不复制；uni-app、Taro 形态不经 npm 消费 React 族包，仅按派生产物通道消费令牌（uni-app 见同目录 uni-app-guide）。
 
 ## 权限显隐
@@ -115,7 +115,7 @@ node -e "const fs=require('fs'),path=require('path'),crypto=require('crypto');le
 - 不将未消毒内容写入 HTML 注入通道（`dangerouslySetInnerHTML` 及框架等价物）；富文本渲染前经 DOMPurify 消毒，不自写过滤器。
 - 密钥、内网地址、调试开关、未发布功能开关不进前端包与提交；前端包内容视为完全公开。
 - 跳转与嵌 入外部地址用白名单或协议校验，防 `javascript:` 注入；文件下载与预览校验来源。
-- 新依赖引入先过 mv-design-standards 的依赖引入评估；锁定文件随变更提交，不手动改锁文件。
+- 新依赖引入先过 mv-engineering-governance 的依赖引入评估；锁定文件随变更提交，不手动改锁文件。
 - CSP 按实际资源清单配置 `default-src`、`script-src`、`connect-src`、`frame-ancestors` 等来源；脚本优先外部文件或可信 nonce/hash，不为消除报错无条件开放 `unsafe-inline` / `unsafe-eval`。先在测试环境以 Report-Only 收集违例，确认关键页面可用后启用强制策略；记录响应头由应用、反代或托管平台哪一层设置，交付时核对实际 HTTP 响应，不仅检查源码配置。
 
 ## 性能基线

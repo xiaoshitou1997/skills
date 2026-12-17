@@ -1,0 +1,3 @@
+interface:
+  display_name: "需求工程"
+  short_description: "需求工程（需求分析、业务规则与状态流转建模、验收标准、需求变更评审、存量项目上下文读取）；架构决策归 mv-architecture-design，文档结构归 mv-technical-documentation。"

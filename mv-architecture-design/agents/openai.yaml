@@ -1,0 +1,3 @@
+interface:
+  display_name: "架构设计"
+  short_description: "架构设计（形态判定、服务边界、一致性方案、架构评审、ADR 决策内容、集成模式选型）；需求建模归 mv-requirements-engineering，技术栈基线归 mv-engineering-governance。"

@@ -45,4 +45,4 @@ spec:
 - **镜像与版本**：固定具体版本规则不变；`imagePullPolicy` 随标签语义（非固定标签禁 `Always` 之外的假设）。
 - **单机 k3s 与 compose 的选择**：单机自用、无编排需求 → compose；需要自愈、滚动升级、多实例或将来上多节点 → k3s。两者并存时同一项目只用一种形态，不双轨。
 
-本文是 compose→k8s 映射草案；集群选型与安装归项目选型流程（mv-design-standards），交付管线动作属本 skill 容器交付职责。
+本文是 compose→k8s 映射草案；集群选型与安装归项目选型流程（mv-engineering-governance），交付管线动作属本 skill 容器交付职责。

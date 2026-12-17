@@ -1,6 +1,6 @@
 ---
 name: mv-diagram-authoring
-description: 绘制工程图并本地渲染交付时使用：架构图、物理/逻辑组网图、机架连线图、时序图、流程图、状态图、ER 图、类图、页面示意，图源（layout_gen spec/Mermaid/PlantUML/HTML+内联 SVG）与成品 PNG；向 Markdown/Word/PPT 插入、替换配图并核验图文一致。用户说画架构图、画组网图、画时序图、出一张图、换图、插图即触发。图的事实来源（业务约定、架构决策）与文档正文写作归 mv-design-standards；工程图不承载方案设计，方案与决策先在 mv-design-standards 定稿再制图。
+description: 绘制工程图并本地渲染交付时使用：架构图、物理/逻辑组网图、机架连线图、时序图、流程图、状态图、ER 图、类图、页面示意，图源（layout_gen spec/Mermaid/PlantUML/HTML+内联 SVG）与成品 PNG；向 Markdown/Word/PPT 插入、替换配图并核验图文一致。用户说画架构图、画组网图、画时序图、出一张图、换图、插图即触发。需求事实归 mv-requirements-engineering，架构决策归 mv-architecture-design，文档正文写作归 mv-technical-documentation；工程图不承载方案设计，方案与决策先在 mv-architecture-design 定稿再制图。
 ---
 
 # 工程制图与配图
@@ -37,7 +37,7 @@ python3 "$SKILL_ROOT/scripts/office_figures.py" --help
 
 ## 插图编排模式
 
-负责图在目标文档中的放置与验证：插图、换图、尺寸与位置控制、图文一致与成品核验；文档正文、结构和事实核验由写作侧（mv-design-standards 写作模式）负责，图的绘制与渲染由制图模式产出（`fig-src/` 与 `fig-out/` 命名对应）。
+负责图在目标文档中的放置与验证：插图、换图、尺寸与位置控制、图文一致与成品核验；文档正文、结构和事实核验由写作侧（mv-technical-documentation 写作模式）负责，图的绘制与渲染由制图模式产出（`fig-src/` 与 `fig-out/` 命名对应）。
 
 工作流程：
 
@@ -70,7 +70,7 @@ python3 "$SKILL_ROOT/scripts/office_figures.py" --help
 
 制图与插图编排产物在其小节内写明；验证结果如实记录，未执行的检查明确写「未执行」，不写成「通过」。
 
-跨 skill 边界：图的事实来源、业务与架构决策、文档正文写作与评审归 mv-design-standards；本 skill 不定方案、不写正文、不造组件。业务代码、镜像构建与部署、Git 短文本各归其 skill。数据图表（统计图、仪表盘）与网络方案设计不归本 skill。
+跨 skill 边界：图的事实来源与业务约定归 mv-requirements-engineering，架构决策归 mv-architecture-design，文档正文写作与评审归 mv-technical-documentation；本 skill 不定方案、不写正文、不造组件。业务代码、镜像构建与部署、Git 短文本各归其 skill。数据图表（统计图、仪表盘）与网络方案设计不归本 skill。
 
 ## 参考
 
