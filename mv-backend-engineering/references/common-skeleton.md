@@ -1201,34 +1201,50 @@ public class AuditService {
     private static final Logger log = LoggerFactory.getLogger(AuditService.class);
 
     private final AuditLogRepository repository;
+    private final TransactionTemplate auditTransaction;
 
-    public AuditService(AuditLogRepository repository) {
+    public AuditService(AuditLogRepository repository, PlatformTransactionManager transactionManager) {
         this.repository = repository;
+        this.auditTransaction = new TransactionTemplate(transactionManager);
+        this.auditTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
-    /** 审计唯一写入口：append-only 独立事务（REQUIRES_NEW——业务回滚不吞审计事实）；
-     * 写失败不阻断业务动作（ERROR 即告警语义），不静默吞。 */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    /** 审计唯一写入口：append-only 独立事务（编程式 REQUIRES_NEW——业务回滚不吞审计事实）；
+     * 写失败不阻断业务动作（ERROR 即告警语义），不静默吞。
+     * catch 必须站在事务模板外侧：save 异常穿过 @Transactional 代理会把内层事务标记
+     * rollback-only，注解式 @Transactional+方法内 catch 的提交点会爆
+     * UnexpectedRollbackException 反向打断业务。 */
     public void record(AuditEvent event) {
         try {
-            AuditLogEntity row = new AuditLogEntity();
-            row.setOccurredAt(Instant.now());
-            row.setActorDomain(event.actorDomain());
-            row.setActorName(event.actorName());
-            row.setActorId(event.actorId());
-            row.setAction(event.action().name());
-            row.setTargetType(event.targetType());
-            row.setTargetId(event.targetId());
-            row.setDetailKey(event.action().detailKey(event.result()));
-            row.setDetailArgs(event.detailArgs());
-            row.setResult(event.result());
-            row.setIpAddress(event.ipAddress());
-            repository.save(row);
+            auditTransaction.executeWithoutResult(status -> {
+                AuditLogEntity row = new AuditLogEntity();
+                row.setOccurredAt(Instant.now());
+                row.setActorDomain(event.actorDomain());
+                row.setActorName(event.actorName());
+                row.setActorId(event.actorId());
+                row.setAction(event.action().name());
+                row.setTargetType(event.targetType());
+                row.setTargetId(event.targetId());
+                row.setDetailKey(event.action().detailKey(event.result()));
+                row.setDetailArgs(event.detailArgs());
+                row.setResult(event.result());
+                row.setIpAddress(event.ipAddress());
+                repository.save(row);
+            });
         } catch (Exception e) {
             log.error("audit write failed: action={} actor={}", event.action(), event.actorName(), e);
         }
     }
 }
+```
+
+JSONB 列（detail_args）在 SB4/Jackson3 栈的 FormatMapper 供给：Hibernate 7.1 核心只带 Jackson2 集成，项目配置补一行（映射器随 starter mechanisms 提供）：
+
+```yaml
+spring:
+  jpa:
+    properties:
+      hibernate.type.json_format_mapper: io.github.xiaoshitou1997.starter.audit.Jackson3JsonFormatMapper
 ```
 
 ## file/
