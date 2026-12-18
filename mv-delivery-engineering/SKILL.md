@@ -1,6 +1,6 @@
 ---
 name: mv-delivery-engineering
-description: 宿主出包并上传服务器构建镜像时使用（打镜像、出镜像包、构建期镜像扫描、给 Spring Boot 与非 Java 模块交付镜像、排查镜像构建失败），核对镜像身份与包校验（Tag 公式、SHA-256 核对、包清单）时使用；处理部署、晋级、回滚契约与健康验证口径、部署失败排查、确认发布状态时使用；编写或审查 Docker Compose 编排（应用加自带数据库的完整栈）、定 healthcheck 探针、定资源限额与日志轮转、凭证分级生成与注入、规划 k3s/k8s 部署映射时使用。容器操作一律在服务器侧经 SSH 访问，宿主不安装 Docker；当前 dev/prod 部署、回滚、状态查询及目标 plan 入口 fail-closed 关闭，参数校验后拒绝、不访问远端，不得宣称部署可用。编码写法归 mv-backend-engineering，测试写法归 mv-testing-engineering；交付后稳态运维与事故响应归 mv-reliability-engineering。
+description: 宿主出包并上传服务器构建镜像时使用（打镜像、出镜像包、构建期镜像扫描、给 Spring Boot 与非 Java 模块交付镜像、排查镜像构建失败），核对镜像身份与包校验（Tag 公式、SHA-256 核对、包清单）时使用；处理部署、晋级、回滚契约与健康验证口径、部署失败排查、确认发布状态时使用；编写或审查 Docker Compose 编排（应用加自带数据库的完整栈）、定 healthcheck 探针、定资源限额与日志轮转、凭证分级生成与注入、规划 k3s/k8s 部署映射时使用。用户说打交付镜像、给交付镜像加 Trivy 等构建期镜像扫描或门禁、出镜像包、写 compose 编排、配 healthcheck 或资源限额即触发，即使说明先不部署也触发本 skill。容器操作一律在服务器侧经 SSH 访问，宿主不安装 Docker；当前 dev/prod 部署、回滚、状态查询及目标 plan 入口 fail-closed 关闭，参数校验后拒绝、不访问远端，不得宣称部署可用。编码写法归 mv-backend-engineering，测试写法归 mv-testing-engineering；交付后稳态运维与事故响应归 mv-reliability-engineering。
 ---
 
 # 容器交付规范

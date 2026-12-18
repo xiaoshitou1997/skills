@@ -124,7 +124,7 @@ CASES = [
     {'skill': 'mv-project-bootstrap', 'kind': 'positive',
      'query': '用薄模板实例化 Java 服务项目，先干跑预览再生成到指定目录'},
     {'skill': 'mv-project-bootstrap', 'kind': 'positive',
-     'query': '给现有项目新增一个 Taro 小程序端，把工程初始化好'},
+     'query': '给现有项目新增一个用户端网站工程，把工程初始化好'},
     {'skill': 'mv-project-bootstrap', 'kind': 'negative', 'instead': 'mv-architecture-design',
      'query': '新项目后端该选单体还是微服务，先给个结论'},
     {'skill': 'mv-project-bootstrap', 'kind': 'negative', 'instead': 'mv-software-evolution',
@@ -154,7 +154,7 @@ CASES = [
     {'skill': 'mv-backend-engineering', 'kind': 'negative', 'instead': 'mv-frontend-engineering',
      'query': '在企业 Admin 模板项目里新增一个订单列表页面，按规范做组件分层'},
 
-    # --- mv-frontend-engineering：前端与跨端编码 ---
+    # --- mv-frontend-engineering：前端网站编码 ---
     {'skill': 'mv-frontend-engineering', 'kind': 'positive',
      'query': '在企业 Admin 模板项目里新增一个订单列表页面，按规范做组件分层和类型定义'},
     {'skill': 'mv-frontend-engineering', 'kind': 'positive',
@@ -360,7 +360,7 @@ CASES = [
     {'skill': 'mv-design-system', 'kind': 'positive',
      'query': '这个订单列表页要交付了，做一次 UI 评审：令牌引用、Admin 白名单、品牌触点接线逐项过'},
     {'skill': 'mv-design-system', 'kind': 'positive',
-     'query': 'uni-app 的 H5 端界面约定怎么定？底部导航、分包、令牌派生产物消费按 H5 Profile 来'},
+     'query': '用户前台 Portal 端的界面约定怎么定？公开站与用户后台分区、令牌派生产物消费按 Portal Profile 来'},
     {'skill': 'mv-design-system', 'kind': 'positive',
      'query': '给中后台项目建视觉回归基线，截图对比门槛和豁免登记怎么管'},
     {'skill': 'mv-design-system', 'kind': 'positive',

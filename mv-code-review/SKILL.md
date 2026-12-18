@@ -1,6 +1,6 @@
 ---
 name: mv-code-review
-description: 审查代码变更、提交、分支差异或 PR 时使用：独立只读审查，按对应专业规范核对正确性、契约、数据库迁移、安全、测试与可维护性，按 BLOCKER/MAJOR/MINOR/NIT 分级，给出阻断判定、证据与修复复验要求。用户说审查代码、review 这批改动、看看有没有阻断问题、复审修复结果、检查是否可合并即触发。纯测试用例编写归 mv-testing-engineering，安全威胁建模与安全评审归 mv-security-engineering，架构方案评审归 mv-architecture-design；实现修复归原开发专业 Skill。
+description: 审查代码变更、提交、分支差异或 PR 时使用：独立只读审查，按对应专业规范核对正确性、契约、数据库迁移、安全、测试与可维护性，按 BLOCKER/MAJOR/MINOR/NIT 分级，给出阻断判定、证据与修复复验要求。用户说审查代码、review 这批改动、看看有没有阻断问题、复审修复结果、检查是否可合并即触发；用户要求直接修复代码、补测试以完成修复时归 mv-application-development 或原开发专业 Skill，不因提及审查触发本 skill。纯测试用例编写归 mv-testing-engineering，安全威胁建模与安全评审归 mv-security-engineering，架构方案评审归 mv-architecture-design；实现修复归原开发专业 Skill。
 ---
 
 # 代码审查

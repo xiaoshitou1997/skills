@@ -1,6 +1,6 @@
 ---
 name: mv-diagram-authoring
-description: 绘制工程图并本地渲染交付时使用：架构图、物理/逻辑组网图、机架连线图、时序图、流程图、状态图、ER 图、类图、页面示意，图源（layout_gen spec/Mermaid/PlantUML/HTML+内联 SVG）与成品 PNG；向 Markdown/Word/PPT 插入、替换配图并核验图文一致。用户说画架构图、画组网图、画时序图、出一张图、换图、插图即触发。需求事实归 mv-requirements-engineering，架构决策归 mv-architecture-design，文档正文写作归 mv-technical-documentation；工程图不承载方案设计，方案与决策先在 mv-architecture-design 定稿再制图。
+description: 绘制工程图并本地渲染交付时使用：架构图、物理/逻辑组网图、机架连线图、时序图、流程图、业务流程图、状态图、ER 图、类图、页面示意图，图源（layout_gen spec/Mermaid/PlantUML/HTML+内联 SVG）与成品 PNG；向 Markdown/Word/PPT 插入、替换配图并核验图文一致。用户说画架构图、画业务流程图、画组网图、画时序图、画页面示意图、出一张图、换图、插图即触发。仅当用户要求产出工程图件或渲染成品时触发；只讨论拆服务、架构方案或决策且方案未定稿时归 mv-architecture-design，把画图作为后续步骤不触发本 skill。需求事实归 mv-requirements-engineering，文档正文写作归 mv-technical-documentation；工程图不承载方案设计，方案与决策先在 mv-architecture-design 定稿再制图。
 ---
 
 # 工程制图与配图

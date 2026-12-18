@@ -1,6 +1,6 @@
 ---
 name: mv-architecture-design
-description: 架构决策与选型应用时使用：模块边界与 HLD、固定格式 LLD、ADR 决策内容、架构决策与架构评审、单体/按端/按域/微服务形态判定、服务边界与一致性方案、多租户与数据隔离设计、架构反模式检查、同步异步与集成模式选型。用户说定架构、评审架构方案、定服务边界、定一致性方案、写架构决策即触发。需求分析与验收建模归 mv-requirements-engineering；团队技术栈基线与依赖准入归 mv-engineering-governance；PRD/HLD/LLD 的文档结构与质量门归 mv-technical-documentation。
+description: 架构设计与架构决策落位时使用：模块边界与 HLD、固定格式 LLD、ADR 决策内容、架构决策与架构评审、单体/按端/按域/微服务形态判定、服务边界与一致性方案、多租户与数据隔离设计、架构反模式检查、同步异步与集成模式选型。用户说定架构、评审架构方案、定服务边界、定一致性方案、写架构决策即触发；新组件或依赖的引入评估与技术选型归 mv-engineering-governance，本 skill 只负责选型确定后的架构边界、集成模式与一致性方案。需求分析与验收建模归 mv-requirements-engineering；团队技术栈基线与依赖准入归 mv-engineering-governance；PRD/HLD/LLD 的文档结构与质量门归 mv-technical-documentation。
 ---
 
 

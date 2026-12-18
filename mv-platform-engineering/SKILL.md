@@ -1,6 +1,6 @@
 ---
 name: mv-platform-engineering
-description: 规划与建设应用运行所依赖的环境与共享平台时使用：环境分层与资源边界、服务器初始化标准化、网络与入口（DNS/TLS）、容器平台规划（如 k3s）、共享服务设施（数据库/缓存/消息/对象存储的多项目共用实例）、基础设施即代码与可回退变更。用户说开环境、搭服务器、建容器平台、配共享实例、环境规划即触发。应用镜像构建与部署编排归 mv-delivery-engineering；稳态监控告警与巡检归 mv-reliability-engineering。
+description: 规划与建设应用运行所依赖的环境与共享平台时使用：环境分层与资源边界、服务器初始化标准化、网络与入口（DNS/TLS）、容器平台规划（如 k3s）、共享服务设施（数据库/缓存/消息/对象存储的多项目共用实例）、基础设施即代码与可回退变更。用户说开环境、搭服务器、建容器平台、配共享实例、环境规划即触发。SSH 密钥轮换、访问控制策略与凭据安全规范归 mv-security-engineering；本 skill 只按安全政策配置环境并引用凭据位置；应用镜像构建与部署编排归 mv-delivery-engineering；稳态监控告警与巡检归 mv-reliability-engineering。
 ---
 
 # 平台工程

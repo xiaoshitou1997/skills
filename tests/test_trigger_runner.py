@@ -208,7 +208,7 @@ class TriggerRunnerTests(unittest.TestCase):
         with safe_tempdir() as directory:
             root = Path(directory)
             _, snapshot, hashes = self.prepare(root)
-            good = events(skills=['mv-git-publisher', 'doctor', 'plugin-authoring'])
+            good = events(skills=['mv-git-publisher', 'design', 'doctor', 'plugin-authoring'])
             with patch.object(runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, good, '')):
                 self.assertEqual(runner.run_case('claude', '请求', snapshot, hashes, temp_root=root), ['mv-git-publisher'])
             bad = events(skills=['mv-git-publisher', 'rt-dlp-manager'])
@@ -240,6 +240,22 @@ class TriggerRunnerTests(unittest.TestCase):
                 run.assert_not_called()
             self.assertIn('隔离临时目录', out.getvalue())
             self.assertIn('ACCEPTANCE_RESULT=BLOCKED', out.getvalue())
+
+    def test_known_builtin_skill_firing_is_tolerated_but_unknown_snapshot_identity_fails(self):
+        builtin = events(skill='plugin-authoring')
+        self.assertEqual(runner.skill_invocations(builtin), ['plugin-authoring'])
+        with safe_tempdir() as directory:
+            root = Path(directory)
+            _, snapshot, hashes = self.prepare(root)
+            with patch.object(runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, builtin, '')):
+                self.assertEqual(runner.run_case('claude', '请求', snapshot, hashes, temp_root=root),
+                                 ['plugin-authoring'])
+                state, _ = runner.verdict({'skill': 'mv-git-publisher', 'kind': 'negative'}, ['plugin-authoring'])
+                self.assertEqual(state, 'PASS')
+            unknown = events(skill='unknown:mv-git-publisher')
+            with patch.object(runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, unknown, '')):
+                with self.assertRaisesRegex(RuntimeError, '非快照 skill 身份'):
+                    runner.run_case('claude', '请求', snapshot, hashes, temp_root=root)
 
     def test_only_skill_tool_errors_fail_trigger_but_other_tool_errors_do_not(self):
         with safe_tempdir() as directory:

@@ -1,6 +1,6 @@
 ---
 name: mv-database-engineering
-description: 设计数据库 schema、编写迁移脚本、定枚举落库与值域封闭形态、大表在线 DDL 与 expand–contract 迁移时使用：字段命名、索引与约束判据、迁移版本顺序与幂等回填、迁移执行通道与大表在线变更。用户说建表、写迁移、定字段、加索引、定值域落库形态即触发。Java 侧数据访问实现（N+1、事务、投影、JPA 写法）归 mv-backend-engineering；领域建模归 mv-requirements-engineering，值域形态判定归 mv-architecture-design「关键规则」；备份与恢复演练归 mv-reliability-engineering。
+description: 设计数据库 schema、编写迁移脚本、定枚举落库与值域封闭形态、大表在线 DDL 与 expand–contract 迁移时使用：字段命名、索引与约束判据、迁移版本顺序与幂等回填、迁移执行通道与大表在线变更。用户说设计订单表字段和索引、按业务规则设计表结构与索引、建表、写迁移、定字段、加索引、定值域落库形态即触发。慢 SQL 瓶颈定位与性能测量方案归 mv-performance-engineering，本 skill 只在需要 schema、索引、约束或迁移设计变更时触发；Java 侧数据访问实现（N+1、事务、投影、JPA 写法）归 mv-backend-engineering；领域建模归 mv-requirements-engineering，值域形态判定归 mv-architecture-design「关键规则」；备份与恢复演练归 mv-reliability-engineering。
 ---
 
 

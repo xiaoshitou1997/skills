@@ -1,6 +1,6 @@
 ---
 name: mv-software-evolution
-description: 既有项目的基线、模板与依赖升级、API 兼容迁移、重构计划、技术债治理、遗留系统接入评估与系统退役时使用：升级预览与影响面分类、应用与验证、回退、业务文件保护、expand–contract 兼容迁移、重构行为等价要求、技术债盘点与优先级、退役数据保留与依赖清理。用户说升级基线、升级模板、升级依赖、预览升级、回退升级、技术债盘点、重构迁移、遗留系统接入、系统下线即触发。重构的代码执行归 mv-backend-engineering；新技术选型归 mv-engineering-governance，架构决策归 mv-architecture-design。
+description: 既有项目的基线、模板与依赖升级、API 兼容迁移、重构计划、技术债治理、遗留系统接入评估与系统退役时使用：升级预览与影响面分类、应用与验证、回退、业务文件保护、expand–contract 兼容迁移、重构行为等价要求、技术债盘点与优先级、退役数据保留与依赖清理。用户说升级基线、升级模板、升级依赖、预览升级、回退升级、技术债盘点、重构迁移、遗留系统接入、系统下线即触发。重构的代码执行归 mv-backend-engineering；单个方法或局部代码重构的直接改代码（如拆小长方法、保持行为不变直接改）归 mv-backend-engineering，不触发本 skill，即使用户提到重构或行为不变；本 skill 只在升级迁移计划、技术债治理与重构方案或验收时触发。新技术选型归 mv-engineering-governance，架构决策归 mv-architecture-design。
 ---
 
 # 软件演进

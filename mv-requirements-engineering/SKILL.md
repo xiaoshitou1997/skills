@@ -1,6 +1,6 @@
 ---
 name: mv-requirements-engineering
-description: 需求与方案设计的需求子域：需求规格与需求分析、客户访谈材料梳理、业务流程与领域术语建模、业务规则与状态机定义、验收条件制定、需求评审与范围变更分析、存量项目上下文读取。用户说梳理业务、明确验收口径、整理需求、定验收标准、分析需求变更即触发。架构决策与形态判定归 mv-architecture-design；团队技术栈基线与依赖准入归 mv-engineering-governance；PRD/HLD/LLD/MOP 等文档结构归 mv-technical-documentation。
+description: 需求与方案设计的需求子域：需求规格与需求分析、客户访谈材料梳理、业务流程与领域术语建模、业务规则与状态机定义、验收条件制定、需求评审与范围变更分析、存量项目上下文读取。用户说梳理业务、明确验收口径、整理需求、定验收标准、分析需求变更即触发。绘制业务流程图等图件归 mv-diagram-authoring，本 skill 只在梳理业务流程的规则、角色与状态时触发，不因出现业务流程或流程图字样触发；架构决策与形态判定归 mv-architecture-design；团队技术栈基线与依赖准入归 mv-engineering-governance；PRD/HLD/LLD/MOP 等文档结构归 mv-technical-documentation。
 ---
 
 

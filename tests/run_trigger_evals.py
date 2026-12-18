@@ -26,7 +26,7 @@ from validate_bundle import SKILLS
 ROOT = Path(__file__).resolve().parents[1]
 TIMEOUT_S = 240
 MAX_TURNS = 6
-# Claude Code 当前版本实际输出的内建组件白名单；只按明确身份放行，未知插件/技能一律判隔离失败。
+# Claude Code 2.1.352 / 2.1.347 隔离实测输出的内建组件白名单；只按明确身份放行，未知插件/技能一律判隔离失败。
 KNOWN_BUILTIN_CLAUDE_PLUGINS = frozenset({
     'cc-plugin-agents-md',
     'cc-plugin-telemetry',
@@ -36,7 +36,7 @@ KNOWN_BUILTIN_CLAUDE_PLUGINS = frozenset({
     'cc-plugin-flag',
     'cc-plugin-verbs',
 })
-KNOWN_BUILTIN_CLAUDE_SKILLS = frozenset({'doctor', 'plugin-authoring'})
+KNOWN_BUILTIN_CLAUDE_SKILLS = frozenset({'design', 'doctor', 'plugin-authoring'})
 
 
 def _entry_name(entry):
@@ -326,7 +326,7 @@ def run_case(claude, query, candidate_root, expected_hashes, model=None, auth_so
             if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
                 raise RuntimeError('待测快照被修改: ' + name)
         fired = skill_invocations(proc.stdout)
-        unknown = set(fired) - SKILLS
+        unknown = set(fired) - SKILLS - KNOWN_BUILTIN_CLAUDE_SKILLS
         if unknown:
             raise RuntimeError('出现非快照 skill 身份: ' + ', '.join(sorted(unknown)))
         return fired
