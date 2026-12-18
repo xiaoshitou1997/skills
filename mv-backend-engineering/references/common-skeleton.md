@@ -1845,7 +1845,7 @@ public class UserService {
 
 ### 权限点与初始管理员
 
-权限点码无 Java 枚举定义——码唯一真源是版本化种子（V2 迁移，见「Flyway V2」），判定以字面串 exact-match 引用（`@PreAuthorize("hasAuthority('server:list:update')")`），权限码溯源落构建期机检（判定字面串必须存在于种子码集）。管理面准入装配如下（独立管理账号表 `admin_users`，非 RBAC）；管理面独立会话 cookie 定名（Security 6 的 sessionCookieCustomizer）在 Security 7 已移除且无 DSL 替代，落地通道待官方迁移文档查证后补全，双链双 cookie 隔离判据不变；RBAC 全件见样板区「RBAC 分化档」：
+权限点码无 Java 枚举定义——码唯一真源是版本化种子（V2 迁移，见「Flyway V2」），判定以字面串 exact-match 引用（`@PreAuthorize("hasAuthority('server:list:update')")`），权限码溯源落构建期机检（判定字面串必须存在于种子码集）。异人群双端的管理面准入装配如下（独立管理账号表 `admin_users`，非 RBAC；同人群团队工具不建 `admin_users` 域，单 `users` 表 + 固定 `role` 枚举或同域 RBAC）；管理面独立会话 cookie 定名（Security 6 的 sessionCookieCustomizer）在 Security 7 已移除且无 DSL 替代，落地通道待官方迁移文档查证后补全，双链双 cookie 隔离判据不变；RBAC 全件见样板区「RBAC 分化档」：
 
 ```java
 @Service
@@ -1872,7 +1872,7 @@ public class UserAccountUserDetailsService implements UserDetailsService {
 }
 ```
 
-管理面准入（独立管理账号表 `admin_users`，双端单体必须实现，非 RBAC——准入是独立账号域不是权限集合，RBAC 只服务管理端且完全看用户要求）；RBAC 默认不实现，用户需求明示权限分化才升（样板区「RBAC 分化档」为触发时形态标准答案）：`permissions` 权限树 + `roles` 表 + `role_permissions` 授予关联，装载经 `PermissionResolver` 展开角色全部权限码装配 authorities，判定以种子码字面串 exact-match。
+管理面准入（独立管理账号表 `admin_users`，异人群双端必须实现，非 RBAC——准入是独立账号域不是权限集合）；同人群团队工具不建 `admin_users` 域，单身份域、单登录入口、单 `users` 表：固定二元管理特权（ADMIN/USER）用 `users.role` 枚举，出现多角色、细粒度权限矩阵、角色作用域或权限管理界面时升同一身份域内 RBAC（`users` 经用户-角色关联接入 `roles`/`permissions`/`role_permissions`，`PermissionResolver` 展开角色全部权限码装配 authorities）；异人群双端的 RBAC 只服务管理端且完全看用户要求。RBAC 默认不实现，用户需求明示权限分化才升（样板区「RBAC 分化档」为触发时形态标准答案）：`permissions` 权限树 + `roles` 表 + `role_permissions` 授予关联，装载经 `PermissionResolver` 展开角色全部权限码装配 authorities，判定以种子码字面串 exact-match。
 
 ```java
 @Getter
@@ -2044,7 +2044,7 @@ public class AdminInitializer implements ApplicationRunner {
 
 ### RBAC 分化档（权限矩阵）
 
-分化档是条件件：默认不实现，用户需求明示要求权限分化时才落（升档触发判据见 java-guide「角色与权限」——双端单体必须实现的管理面准入同见「角色与权限」），本节是需求触发时的形态标准答案。权限点树种子化后无 Java 枚举定义（码唯一真源是 V2 种子，判定以字面串 exact-match 引用）；节点类型枚举实现 Localizable：
+分化档是条件件：默认不实现，用户需求明示要求权限分化时才落（升档触发判据见 java-guide「角色与权限」——异人群双端必须实现的管理面准入同见「角色与权限」）；异人群双端落管理端，同人群团队工具落在同一身份域内（`users` 经用户-角色关联接入），不另建 `admin_users` 域。本节是需求触发时的形态标准答案。权限点树种子化后无 Java 枚举定义（码唯一真源是 V2 种子，判定以字面串 exact-match 引用）；节点类型枚举实现 Localizable：
 
 ```java
 public enum PermissionNodeTypeEnum implements Localizable {
@@ -2163,7 +2163,7 @@ public class PermissionResolver {
 }
 ```
 
-分化档管理账号装配改走 Resolver（`adminUser.getRole()` 为 RBAC 角色关联名——角色挂管理账号表 `AdminUserEntity`，升档时随「RBAC 分化档」建角色关联；管理面准入字面见「角色与权限」）：
+分化档管理账号装配改走 Resolver（异人群双端形态；同人群团队工具以 `users` 表用户-角色关联装配；`adminUser.getRole()` 为 RBAC 角色关联名——角色挂管理账号表 `AdminUserEntity`，升档时随「RBAC 分化档」建角色关联；管理面准入字面见「角色与权限」）：
 
 ```java
 return User.withUsername(user.getUsername())
@@ -2283,7 +2283,7 @@ logging:
 
 ### Flyway V1（建表形态）
 
-审计列与 `BaseEntity` 对应、唯一索引 `uk_{表}_{列}`、状态受 CHECK 约束；`users`（终端用户）与 `admin_users`（管理面账号）分表：
+审计列与 `BaseEntity` 对应、唯一索引 `uk_{表}_{列}`、状态受 CHECK 约束；异人群双端 `users`（终端用户）与 `admin_users`（管理面账号）分表（同人群团队工具单 `users` 表并以 `role` 或域内 RBAC 关联区分，不建 `admin_users` 表）：
 
 ```sql
 CREATE TABLE users (

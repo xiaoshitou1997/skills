@@ -136,3 +136,15 @@ rules:
     exception_policy: owner-approval
     introduced_in: 1.1.0
     status: approved
+  - id: BE-AUTH-001
+    owner: mv-backend-engineering
+    source: mv-backend-engineering/references/java-guide.md#角色与权限
+    level: MUST
+    title: 身份域与权限模型按管理员与用户是否同一人群三选一
+    applies_to:
+      scope: all
+    verification:
+      review: [架构与权限评审]
+    exception_policy: owner-approval
+    introduced_in: 1.1.0
+    status: approved
