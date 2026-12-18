@@ -26,6 +26,112 @@ from validate_bundle import SKILLS
 ROOT = Path(__file__).resolve().parents[1]
 TIMEOUT_S = 240
 MAX_TURNS = 6
+# Claude Code 当前版本实际输出的内建组件白名单；只按明确身份放行，未知插件/技能一律判隔离失败。
+KNOWN_BUILTIN_CLAUDE_PLUGINS = frozenset({
+    'cc-plugin-agents-md',
+    'cc-plugin-telemetry',
+    'cc-plugin-privacy',
+    'cc-plugin-plugin-authoring',
+    'cc-plugin-flag-gate',
+    'cc-plugin-flag',
+    'cc-plugin-verbs',
+})
+KNOWN_BUILTIN_CLAUDE_SKILLS = frozenset({'doctor', 'plugin-authoring'})
+
+
+def _entry_name(entry):
+    if isinstance(entry, dict):
+        return str(entry.get('name') or '')
+    return str(entry)
+
+
+def _has_user_skills_ancestor(path):
+    """路径任一祖先存在 .claude/skills 时，真实 CLI 的项目发现会向上加载用户技能，不可作隔离根。"""
+    try:
+        resolved = path.resolve()
+    except OSError:
+        resolved = path
+    for ancestor in (resolved, *resolved.parents):
+        if (ancestor / '.claude' / 'skills').exists():
+            return True
+    return False
+
+
+def safe_temp_root():
+    """选择不在真实用户主目录 `.claude/skills` 影响链上的隔离临时根目录。"""
+    candidates = []
+    override = os.environ.get('MV_EVAL_TEMP_ROOT')
+    if override:
+        candidates.append(Path(override))
+    candidates.append(Path(tempfile.gettempdir()))
+    if os.name == 'nt':
+        public = os.environ.get('PUBLIC')
+        if public:
+            candidates.append(Path(public))
+        candidates.append(Path.home().parent / 'skills-trigger-tmp')
+    else:
+        if Path('/tmp').is_dir():
+            candidates.append(Path('/tmp'))
+        candidates.append(Path.home().parent / 'skills-trigger-tmp')
+    for candidate in candidates:
+        try:
+            candidate.mkdir(parents=True, exist_ok=True)
+            root = candidate.resolve()
+            if _has_user_skills_ancestor(root):
+                continue
+            with tempfile.TemporaryDirectory(prefix='mv-trigger-probe-', dir=str(root)):
+                pass
+            return root
+        except OSError:
+            continue
+    raise RuntimeError('无法创建不受用户主目录 .claude/skills 影响的隔离临时目录；请设置 MV_EVAL_TEMP_ROOT')
+
+
+def validate_init_isolation(events):
+    """校验 init 事件只包含 Skill 工具、无 MCP、插件与技能目录均只含明确允许的身份。"""
+    for event in events:
+        if set(event.get('tools') or []) - {'Skill'}:
+            raise RuntimeError('CLI 加载了非预期工具，隔离失败')
+        if event.get('mcp_servers'):
+            raise RuntimeError('CLI 加载了非预期 MCP，隔离失败')
+        unknown_plugins = []
+        for plugin in event.get('plugins') or []:
+            name = _entry_name(plugin)
+            if name not in KNOWN_BUILTIN_CLAUDE_PLUGINS:
+                unknown_plugins.append(name or '<unnamed>')
+        if unknown_plugins:
+            raise RuntimeError('CLI 加载了非内建插件，隔离失败: ' + ', '.join(sorted(unknown_plugins)))
+        catalog = event.get('skills')
+        if isinstance(catalog, list):
+            unknown_skills = []
+            for entry in catalog:
+                name = _entry_name(entry)
+                if name not in SKILLS and name not in KNOWN_BUILTIN_CLAUDE_SKILLS:
+                    unknown_skills.append(name or '<unnamed>')
+            if unknown_skills:
+                raise RuntimeError('CLI 加载了非候选、非内建 Skill，隔离失败: ' + ', '.join(sorted(unknown_skills)))
+
+
+def _is_unrecognized_model_error(result_text, stderr):
+    # 自定义网关模型每次都会打印良性告警；只有非告警行或明确的结果错误文本才视为模型不可用。
+    if 'unrecognized_model' in (result_text or ''):
+        return True
+    for line in (stderr or '').splitlines():
+        if 'unrecognized_model' in line and '[claude-code:unrecognized_model]' not in line:
+            return True
+    return False
+
+
+def claude_version(claude):
+    try:
+        proc = subprocess.run([claude, '--version'], capture_output=True, text=True,
+                              encoding='utf-8', errors='replace', timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if proc.returncode != 0:
+        return None
+    lines = [line.strip() for line in ((proc.stdout or '') + '\n' + (proc.stderr or '')).splitlines() if line.strip()]
+    return lines[0] if lines else None
 
 
 def skill_invocations(stdout):
@@ -136,8 +242,11 @@ def resolve_auth_source():
     return None
 
 
-def run_case(claude, query, candidate_root, expected_hashes, model=None, auth_source=None):
-    with tempfile.TemporaryDirectory(prefix='skills-trigger-case-') as directory:
+def run_case(claude, query, candidate_root, expected_hashes, model=None, auth_source=None, temp_root=None):
+    root_base = Path(temp_root).resolve() if temp_root else safe_temp_root()
+    if _has_user_skills_ancestor(root_base):
+        raise RuntimeError('隔离临时目录位于含 .claude/skills 的路径链下，会污染用户 Skills：%s' % root_base)
+    with tempfile.TemporaryDirectory(prefix='skills-trigger-case-', dir=str(root_base)) as directory:
         root = Path(directory)
         project = root / 'project'
         skill_root = project / '.claude' / 'skills'
@@ -165,14 +274,6 @@ def run_case(claude, query, candidate_root, expected_hashes, model=None, auth_so
         proc = subprocess.run(cmd, cwd=project, env=isolated_environment(home, auth_source),
                               capture_output=True, text=True, encoding='utf-8',
                               errors='replace', timeout=TIMEOUT_S)
-        if proc.returncode:
-            # 不回显第三方 CLI 的原始错误：其输出可能包含认证配置。
-            combined = (proc.stdout or '') + '\n' + (proc.stderr or '')
-            if 'Not logged in' in combined or 'Please run /login' in combined:
-                raise BlockedError('CLI 未登录或认证不可用')
-            if 'unrecognized_model' in combined:
-                raise BlockedError('模型不可用（unrecognized_model）')
-            raise RuntimeError(f'claude 退出码 {proc.returncode}；检查 CLI 版本及隔离配置下的认证可用性')
         events = []
         for line in proc.stdout.splitlines():
             try:
@@ -183,20 +284,40 @@ def run_case(claude, query, candidate_root, expected_hashes, model=None, auth_so
                 events.append(event)
         initialized = [event for event in events if event.get('type') == 'system' and event.get('subtype') == 'init']
         results = [event for event in events if event.get('type') == 'result']
+        result_text = str(results[-1].get('result', '')) if results else ''
+        if proc.returncode:
+            # 不回显第三方 CLI 的原始错误：其输出可能包含认证配置。
+            combined = (proc.stdout or '') + '\n' + (proc.stderr or '')
+            if 'Not logged in' in combined or 'Please run /login' in combined:
+                raise BlockedError('CLI 未登录或认证不可用')
+            if _is_unrecognized_model_error(result_text, proc.stderr):
+                raise BlockedError('模型不可用（unrecognized_model）')
+            raise RuntimeError(f'claude 退出码 {proc.returncode}；检查 CLI 版本及隔离配置下的认证可用性')
         if not initialized or not results or results[-1].get('is_error') or results[-1].get('subtype') != 'success':
-            result_text = str(results[-1].get('result', '')) if results else ''
             if 'Not logged in' in result_text or 'Please run /login' in result_text:
                 raise BlockedError('CLI 未登录或认证不可用')
-            if 'unrecognized_model' in result_text or 'unrecognized_model' in (proc.stderr or ''):
+            if _is_unrecognized_model_error(result_text, proc.stderr):
                 raise BlockedError('模型不可用（unrecognized_model）')
             raise RuntimeError('CLI 没有返回完整成功结果，不能判为未触发')
         for event in initialized:
-            if set(event.get('tools', [])) - {'Skill'} or event.get('mcp_servers') or event.get('plugins'):
-                raise RuntimeError('CLI 加载了非预期工具、MCP 或插件，隔离失败')
+            validate_init_isolation([event])
+        tool_use_names = {}
+        for event in events:
+            if event.get('type') != 'assistant':
+                continue
+            for item in event.get('message', {}).get('content') or []:
+                if isinstance(item, dict) and item.get('type') == 'tool_use' and item.get('id'):
+                    tool_use_names[item['id']] = item.get('name')
         for event in events:
             content = event.get('message', {}).get('content') or []
-            if isinstance(content, list) and any(isinstance(item, dict) and item.get('type') == 'tool_result' and item.get('is_error') for item in content):
-                raise RuntimeError('Skill 加载失败，不能记为有效触发')
+            if not isinstance(content, list):
+                continue
+            for item in content:
+                if not isinstance(item, dict) or item.get('type') != 'tool_result' or not item.get('is_error'):
+                    continue
+                tool_use_id = item.get('tool_use_id')
+                if tool_use_id is None or tool_use_names.get(tool_use_id) == 'Skill':
+                    raise RuntimeError('Skill 加载失败，不能记为有效触发')
         actual_files = {path.relative_to(skill_root).as_posix() for path in skill_root.rglob('*') if path.is_file()}
         if actual_files != set(expected_hashes):
             raise RuntimeError('待测快照文件集合发生变化')
@@ -237,6 +358,10 @@ def main():
                         help='传给 Claude CLI 的模型 ID（隔离环境不读取用户 settings）')
     parser.add_argument('--repeat', type=int, default=1, help='每条用例重复执行次数')
     parser.add_argument('--match', default=None, help='只运行 query 含该子串的用例')
+    parser.add_argument('--temp-root', default=None,
+                        help='隔离临时目录基址（不得位于含 .claude/skills 的用户主目录祖先下；默认自动选择）')
+    parser.add_argument('--expect-claude-version', default=None,
+                        help='要求 claude --version 输出精确匹配该版本，否则阻塞，防止双 CLI 版本混用')
     parser.add_argument('--acceptance', action='store_true',
                         help='验收模式：缺少认证、模型不可用或未执行时返回 BLOCKED/NOT_RUN 且非零退出')
     args = parser.parse_args()
@@ -266,6 +391,7 @@ def main():
     claude = shutil.which(args.claude)
     if not claude:
         return blocked('未找到 claude CLI，模型触发契约未验证；--list 可离线检查用例。')
+    claude = str(Path(claude).resolve())
     auth_source = resolve_auth_source()
     if not auth_source:
         return blocked('隔离评测需要可用认证（ANTHROPIC_API_KEY / CLAUDE_CODE_OAUTH_TOKEN / '
@@ -276,19 +402,33 @@ def main():
         if available is not None and args.model not in available:
             return blocked('模型不可用：%s 不在本机 Magpie 模型列表（%s）'
                            % (args.model, ', '.join(sorted(available))))
+    try:
+        temp_root = Path(args.temp_root).resolve() if args.temp_root else safe_temp_root()
+        if _has_user_skills_ancestor(temp_root):
+            return blocked('隔离临时目录位于含 .claude/skills 的路径链下，会污染用户 Skills：%s' % temp_root)
+        temp_root.mkdir(parents=True, exist_ok=True)
+    except (OSError, RuntimeError) as exc:
+        return blocked('无法准备隔离临时目录：%s' % exc)
+    version = claude_version(claude)
+    if not version:
+        return blocked('无法确认 claude CLI 版本：%s' % claude)
+    if args.expect_claude_version and version != args.expect_claude_version:
+        return blocked('Claude CLI 版本不匹配：期望 %s，实际 %s（%s）'
+                       % (args.expect_claude_version, version, claude))
     counts = {'PASS': 0, 'WARN': 0, 'FAIL': 0}
     executed = 0
-    with tempfile.TemporaryDirectory(prefix='skills-trigger-snapshot-') as directory:
+    with tempfile.TemporaryDirectory(prefix='skills-trigger-snapshot-', dir=str(temp_root)) as directory:
         candidates = Path(directory) / 'skills'
         hashes = snapshot(ROOT, candidates)
         digest = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
         print(f'SNAPSHOT_SHA256={digest} SKILLS={",".join(sorted(SKILLS))} '
-              f'MODEL={args.model or "(cli-default)"} AUTH_SOURCE={auth_source}')
+              f'MODEL={args.model or "(cli-default)"} AUTH_SOURCE={auth_source} '
+              f'CLAUDE_BIN={claude} CLAUDE_VERSION={version}')
         for index, case in enumerate(cases, 1):
             for rep in range(1, args.repeat + 1):
                 try:
                     fired = run_case(claude, case['query'], candidates, hashes,
-                                     model=args.model, auth_source=auth_source)
+                                     model=args.model, auth_source=auth_source, temp_root=temp_root)
                     state, detail = verdict(case, fired)
                 except BlockedError as exc:
                     if args.acceptance:

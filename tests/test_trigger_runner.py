@@ -12,8 +12,17 @@ from unittest.mock import patch
 import run_trigger_evals as runner
 
 
-def events(skill='mv-git-publisher', plugins=None, result=True):
-    output = [json.dumps({'type': 'system', 'subtype': 'init', 'tools': ['Skill'], 'plugins': plugins or [], 'mcp_servers': []})]
+def safe_tempdir():
+    return tempfile.TemporaryDirectory(dir=str(runner.safe_temp_root()))
+
+
+def events(skill='mv-git-publisher', plugins=None, result=True, skills=None, tools=None, mcp_servers=None):
+    init = {'type': 'system', 'subtype': 'init',
+            'tools': ['Skill'] if tools is None else tools,
+            'plugins': plugins or [], 'mcp_servers': mcp_servers or []}
+    if skills is not None:
+        init['skills'] = skills
+    output = [json.dumps(init)]
     output.append(json.dumps({'type': 'assistant', 'message': {'content': [
         {'type': 'tool_use', 'name': 'Skill', 'input': {'skill': skill}},
     ]}}))
@@ -174,6 +183,147 @@ class TriggerRunnerTests(unittest.TestCase):
         with patch.object(runner.sys, 'argv', ['runner']), patch.object(runner.shutil, 'which', return_value='claude'), patch.dict(os.environ, {}, clear=True), patch.object(runner.subprocess, 'run') as run:
             self.assertEqual(runner.main(), 0)
             run.assert_not_called()
+
+    def test_builtin_plugins_are_allowed_by_explicit_identity_but_unknown_plugins_fail(self):
+        builtin_plugins = [{'name': name} for name in sorted(runner.KNOWN_BUILTIN_CLAUDE_PLUGINS)]
+        self.assertEqual(len(builtin_plugins), 7)
+        with safe_tempdir() as directory:
+            root = Path(directory)
+            _, snapshot, hashes = self.prepare(root)
+            with patch.object(runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, events(plugins=builtin_plugins), '')):
+                self.assertEqual(runner.run_case('claude', '请求', snapshot, hashes, temp_root=root), ['mv-git-publisher'])
+            for bad_plugins in ([{'name': 'cc-plugin-unknown'}], ['custom-plugin']):
+                with self.subTest(bad_plugins=bad_plugins), patch.object(
+                        runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, events(plugins=bad_plugins), '')):
+                    with self.assertRaisesRegex(RuntimeError, '非内建插件'):
+                        runner.run_case('claude', '请求', snapshot, hashes, temp_root=root)
+            for bad_tools, bad_mcp in ((['Skill', 'Read'], []), (['Skill'], [{'name': 'mcp'}])):
+                with self.subTest(tools=bad_tools, mcp=bad_mcp), patch.object(
+                        runner.subprocess, 'run', return_value=subprocess.CompletedProcess(
+                            [], 0, events(tools=bad_tools, mcp_servers=bad_mcp), '')):
+                    with self.assertRaises(RuntimeError):
+                        runner.run_case('claude', '请求', snapshot, hashes, temp_root=root)
+
+    def test_init_skill_catalog_blocks_user_skill_leak_and_accepts_known_entries(self):
+        with safe_tempdir() as directory:
+            root = Path(directory)
+            _, snapshot, hashes = self.prepare(root)
+            good = events(skills=['mv-git-publisher', 'doctor', 'plugin-authoring'])
+            with patch.object(runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, good, '')):
+                self.assertEqual(runner.run_case('claude', '请求', snapshot, hashes, temp_root=root), ['mv-git-publisher'])
+            bad = events(skills=['mv-git-publisher', 'rt-dlp-manager'])
+            with patch.object(runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, bad, '')):
+                with self.assertRaisesRegex(RuntimeError, '非候选、非内建 Skill'):
+                    runner.run_case('claude', '请求', snapshot, hashes, temp_root=root)
+
+    def test_temp_root_avoids_user_home_skills_ancestor(self):
+        with safe_tempdir() as directory:
+            root = Path(directory)
+            fake_home = root / 'home'
+            (fake_home / '.claude' / 'skills').mkdir(parents=True)
+            polluted = fake_home / 'work' / 'project'
+            polluted.mkdir(parents=True)
+            safe = root / 'safe-root'
+            safe.mkdir()
+            self.assertTrue(runner._has_user_skills_ancestor(polluted))
+            self.assertFalse(runner._has_user_skills_ancestor(safe))
+            with patch.dict(os.environ, {'MV_EVAL_TEMP_ROOT': str(safe)}):
+                self.assertEqual(runner.safe_temp_root(), safe.resolve())
+
+            out = io.StringIO()
+            with patch.object(runner.sys, 'argv', ['runner', '--acceptance', '--temp-root', str(polluted)]), \
+                    patch.object(runner.shutil, 'which', return_value='claude'), \
+                    patch.object(runner, 'resolve_auth_source', return_value='local-magpie-noauth'), \
+                    patch.object(runner, 'local_magpie_available', return_value=(False, None)), \
+                    patch.object(runner.subprocess, 'run') as run, contextlib.redirect_stdout(out):
+                self.assertEqual(runner.main(), 2)
+                run.assert_not_called()
+            self.assertIn('隔离临时目录', out.getvalue())
+            self.assertIn('ACCEPTANCE_RESULT=BLOCKED', out.getvalue())
+
+    def test_only_skill_tool_errors_fail_trigger_but_other_tool_errors_do_not(self):
+        with safe_tempdir() as directory:
+            root = Path(directory)
+            _, snapshot, hashes = self.prepare(root)
+            init = json.dumps({'type': 'system', 'subtype': 'init', 'tools': ['Skill'], 'plugins': [], 'mcp_servers': []})
+            skill_use = json.dumps({'type': 'assistant', 'message': {'content': [
+                {'type': 'tool_use', 'id': 'skill-1', 'name': 'Skill', 'input': {'skill': 'mv-git-publisher'}},
+            ]}})
+            read_use = json.dumps({'type': 'assistant', 'message': {'content': [
+                {'type': 'tool_use', 'id': 'read-1', 'name': 'Read', 'input': {'file_path': 'x'}},
+            ]}})
+            ok_result = json.dumps({'type': 'user', 'message': {'content': [
+                {'type': 'tool_result', 'tool_use_id': 'skill-1', 'is_error': False, 'content': 'Launching skill'},
+            ]}})
+            read_error = json.dumps({'type': 'user', 'message': {'content': [
+                {'type': 'tool_result', 'tool_use_id': 'read-1', 'is_error': True, 'content': 'No such tool available: Read'},
+            ]}})
+            result = json.dumps({'type': 'result', 'subtype': 'success', 'is_error': False})
+            non_skill_error = '\n'.join([init, skill_use, read_use, ok_result, read_error, result])
+            with patch.object(runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, non_skill_error, '')):
+                self.assertEqual(runner.run_case('claude', '请求', snapshot, hashes, temp_root=root), ['mv-git-publisher'])
+            skill_error = json.dumps({'type': 'user', 'message': {'content': [
+                {'type': 'tool_result', 'tool_use_id': 'skill-1', 'is_error': True, 'content': 'skill not found'},
+            ]}})
+            failed_skill = '\n'.join([init, skill_use, skill_error, result])
+            with patch.object(runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, failed_skill, '')):
+                with self.assertRaisesRegex(RuntimeError, 'Skill 加载失败'):
+                    runner.run_case('claude', '请求', snapshot, hashes, temp_root=root)
+
+    def test_benign_model_warning_is_not_treated_as_model_unavailable(self):
+        with safe_tempdir() as directory:
+            root = Path(directory)
+            _, snapshot, hashes = self.prepare(root)
+            warning = '[claude-code:unrecognized_model] {"model":"deepseek/deepseek-flash","query_source":"sdk"}\n'
+            failed_event = events(result=False) + '\n' + json.dumps({'type': 'result', 'subtype': 'error_max_turns', 'is_error': True, 'result': 'max turns'})
+            with patch.object(runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, failed_event, warning)):
+                with self.assertRaises(RuntimeError) as ctx:
+                    runner.run_case('claude', '请求', snapshot, hashes, temp_root=root)
+                self.assertNotIsInstance(ctx.exception, runner.BlockedError)
+            with patch.object(runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, '', warning)):
+                with self.assertRaises(RuntimeError) as ctx:
+                    runner.run_case('claude', '请求', snapshot, hashes, temp_root=root)
+                self.assertNotIsInstance(ctx.exception, runner.BlockedError)
+            real_model_error = events(result=False) + '\n' + json.dumps({'type': 'result', 'subtype': 'error', 'is_error': True, 'result': 'unrecognized_model: model not found'})
+            with patch.object(runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, real_model_error, warning)):
+                with self.assertRaises(runner.BlockedError):
+                    runner.run_case('claude', '请求', snapshot, hashes, temp_root=root)
+
+    def test_claude_version_and_expected_version_gate(self):
+        with patch.object(runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '2.1.352 (Claude Code)\n', '')) as run:
+            self.assertEqual(runner.claude_version('/opt/claude'), '2.1.352 (Claude Code)')
+            self.assertEqual(run.call_args.args[0], ['/opt/claude', '--version'])
+        with patch.object(runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, '', 'err')):
+            self.assertIsNone(runner.claude_version('/opt/claude'))
+        with safe_tempdir() as directory:
+            out = io.StringIO()
+            with patch.object(runner.sys, 'argv', ['runner', '--acceptance', '--temp-root', directory,
+                                                   '--expect-claude-version', '2.1.352 (Claude Code)']), \
+                    patch.object(runner.shutil, 'which', return_value='/opt/claude'), \
+                    patch.object(runner, 'resolve_auth_source', return_value='local-magpie-noauth'), \
+                    patch.object(runner, 'local_magpie_available', return_value=(False, None)), \
+                    patch.object(runner, 'claude_version', return_value='2.1.999 (Claude Code)'), \
+                    patch.object(runner.subprocess, 'run') as run, contextlib.redirect_stdout(out):
+                self.assertEqual(runner.main(), 2)
+                run.assert_not_called()
+            self.assertIn('Claude CLI 版本不匹配', out.getvalue())
+            self.assertIn('ACCEPTANCE_RESULT=BLOCKED', out.getvalue())
+
+            out2 = io.StringIO()
+            case = {'skill': 'mv-git-publisher', 'kind': 'positive', 'query': 'q'}
+            with patch.object(runner.sys, 'argv', ['runner', '--acceptance', '--temp-root', directory,
+                                                   '--expect-claude-version', '2.1.352 (Claude Code)']), \
+                    patch.object(runner.shutil, 'which', return_value='/opt/claude'), \
+                    patch.object(runner, 'resolve_auth_source', return_value='local-magpie-noauth'), \
+                    patch.object(runner, 'local_magpie_available', return_value=(False, None)), \
+                    patch.object(runner, 'claude_version', return_value='2.1.352 (Claude Code)'), \
+                    patch.object(runner, 'CASES', [case]), \
+                    patch.object(runner, 'snapshot', return_value={'a': 'b'}), \
+                    patch.object(runner, 'run_case', return_value=['mv-git-publisher']), \
+                    contextlib.redirect_stdout(out2):
+                self.assertEqual(runner.main(), 0)
+            self.assertIn('CLAUDE_VERSION=2.1.352 (Claude Code)', out2.getvalue())
+            self.assertIn('CLAUDE_BIN=', out2.getvalue())
 
 
 if __name__ == '__main__':
