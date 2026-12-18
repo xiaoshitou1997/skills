@@ -57,6 +57,7 @@ frontmatter 的 `description` 是路由唯一真源；本 skill 接收三类任�
 | AI 能力接入 | magpie 网关 | `baseUrl` `http://127.0.0.1:3425/v1`、`apiKey` `magpie`，不向用户另行索取；用户或项目文档明确给出其他连接信息时以所给为准 |
 | LLM 应用框架 | Spring AI | 不引入 Spring AI Alibaba；模型接线统一用 OpenAI 兼容 starter（`spring-ai-starter-model-openai`），不引入 provider 专属 starter/SDK，不自研 HTTP 客户端直连模型 API；换模型只改配置 |
 | 前端运行时形态 | 按项目登记，不设全团队统一默认。当前支持形态：React Web（用户前台、中后台；运营管理后台起步基线按企业前端资产可用性判定，判据见 mv-frontend-engineering vite-spa-guide「后台基线」；用户端网页不设模板基线，按产品形态与用户确认）；每个项目在技术基线记录本项目的前端运行时形态组合与理由 | 工具链安装见 mv-toolchain-manager；编码规范按形态应用 mv-frontend-engineering 条款；设计体系与形态 Profile 见 mv-design-system；工程初始化归 mv-project-bootstrap |
+| 前端框架 | React 19.3.1 + TypeScript 5.9.3 + Vite 8.4.4 | React Web（用户前台、中后台）统一技术栈基线；与 MUI、设计令牌、应用壳配套使用，模板 package.json、项目基线锁与 lockfile 声明同一精确版本；升级走「依赖引入与升级」流程 |
 | Web 基础组件库 | MUI 9.6.0（`@mui/material`，配套 `@emotion/react` 11.14.0 / `@emotion/styled` 11.14.1） | React Web（用户前台、中后台）基础组件统一使用 MUI；主题经共享默认主题预设 `@xiaoshitou1997/mui-theme` 将设计令牌映射为 MUI theme，预设契约见 mv-design-system references/mui-theme-preset；模板 manifest、项目 `package.json` 与 lockfile 声明同一精确版本，不跨主版本；同一项目不混用第二套 UI 组件库 |
 
 
