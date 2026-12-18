@@ -4,7 +4,7 @@
 
 ## 1. 项目与范围
 - 项目名 / APP 名：
-- 初始化范围：后端（是/否）、角色端（管理端 / 用户端）、用户端载体（网页 / H5 / 小程序 / uni-app）、基础设施（PostgreSQL / Redis / RabbitMQ / RustFS / SFTPGo 等）
+- 初始化范围：后端（是/否）、角色端（管理端 / 用户端）、用户端载体（网页）、基础设施（PostgreSQL / Redis / RabbitMQ / RustFS / SFTPGo 等）
 - 仓库形态：单仓多模块 / 多仓；布局形态与理由：
 - 未初始化的端与原因：
 
@@ -25,7 +25,6 @@
 | 后端 | | | | | |
 | 运营管理后台 | | | | | |
 | 用户端网页 | | | | | |
-| 用户端 H5/小程序 | | | | | |
 
 - 机检结果：`run_checks.py` / `check_frontend.py` / `check_design_usage.py` 各自的命令、显式退出码与结果标记行：
 - 本地验证收尾：示例验收脚本、外部 PostgreSQL 冒烟、业务 E2E 的结果与证据目录（置于项目外临时目录）：

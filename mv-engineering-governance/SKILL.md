@@ -1,6 +1,6 @@
 ---
 name: mv-engineering-governance
-description: 团队技术基线与工程政策治理时使用：技术栈基线与版本矩阵维护、依赖引入与升级评估、技术栈盘点、选型偏离审批（简版 ADR）、项目版本号契约、规则登记与例外审批。用户说选技术栈、定版本基线、评估引入新依赖、升级框架、盘点技术栈、给强制条款登记规则编号、申请条款例外或豁免即触发。单系统架构决策与形态判定归 mv-architecture-design；业务需求分析归 mv-requirements-engineering；编码实现归 mv-backend-engineering 与 mv-frontend-engineering。
+description: 团队技术基线与工程政策治理时使用：技术栈基线与版本矩阵维护、依赖引入与升级评估、技术栈盘点、选型偏离审批（简版 ADR）、项目版本号契约、规则登记与例外审批。用户说选技术栈、定版本基线、评估引入新依赖、升级框架、盘点技术栈、给强制条款登记规则编号、申请条款例外或豁免即触发。单系统架构决策与形态判定归 mv-architecture-design；新项目从零初始化仓库、按既定技术栈搭骨架（含 Spring Boot 后端加企业 Admin 模板管理端与本地环境）归 mv-project-bootstrap，不触发本 skill，即使用户提到模板、版本关键词或新项目；按已登记的设计令牌语义层应用主题色替换或设计令牌覆盖归 mv-design-system，不触发本 skill，即使用户提到登记、token 或语义层；为已批准例外编写替代验证测试归 mv-testing-engineering；业务需求分析归 mv-requirements-engineering；编码实现归 mv-backend-engineering 与 mv-frontend-engineering。
 ---
 
 
@@ -56,9 +56,9 @@ frontmatter 的 `description` 是路由唯一真源；本 skill 接收三类任�
 | 文件传输 | SFTPGo（SFTP） | 不使用明文 FTP；客户端统一 Apache Mina SSHD（Apache 官方族，与工具类库判据同源），集成落 `integration/{系统}/` 按出口门面既有判据 |
 | AI 能力接入 | magpie 网关 | `baseUrl` `http://127.0.0.1:3425/v1`、`apiKey` `magpie`，不向用户另行索取；用户或项目文档明确给出其他连接信息时以所给为准 |
 | LLM 应用框架 | Spring AI | 不引入 Spring AI Alibaba；模型接线统一用 OpenAI 兼容 starter（`spring-ai-starter-model-openai`），不引入 provider 专属 starter/SDK，不自研 HTTP 客户端直连模型 API；换模型只改配置 |
-| 前端运行时形态 | 按项目登记，不设全团队统一默认。可选形态四类：React Web（运营管理后台起步基线按企业前端资产可用性判定，判据见 mv-frontend-engineering vite-spa-guide「后台基线」；用户端网页不设模板基线，按产品形态与用户确认）、React H5、uni-app（App/内嵌 H5）、Taro（小程序/H5）；新移动端项目按**运行形态三问**选型——需要 App 壳或内嵌 H5 → uni-app，需要小程序 → Taro，纯移动浏览器页 → React H5；每个项目在技术基线记录本项目的运行时形态组合与理由 | 工具链安装见 mv-toolchain-manager；编码规范按形态应用 mv-frontend-engineering 条款（React Web、Taro、uni-app 一致性条款已立，uni-app 工程细节待实仓抽提，React H5 复用 Web 条款）；设计体系与形态 Profile 见 mv-design-system；工程初始化归 mv-project-bootstrap |
+| 前端运行时形态 | 按项目登记，不设全团队统一默认。当前支持形态：React Web（用户前台、中后台；运营管理后台起步基线按企业前端资产可用性判定，判据见 mv-frontend-engineering vite-spa-guide「后台基线」；用户端网页不设模板基线，按产品形态与用户确认）；每个项目在技术基线记录本项目的前端运行时形态组合与理由 | 工具链安装见 mv-toolchain-manager；编码规范按形态应用 mv-frontend-engineering 条款；设计体系与形态 Profile 见 mv-design-system；工程初始化归 mv-project-bootstrap |
+| Web 基础组件库 | MUI 9.6.0（`@mui/material`，配套 `@emotion/react` 11.14.0 / `@emotion/styled` 11.14.1） | React Web（用户前台、中后台）基础组件统一使用 MUI；主题经共享默认主题预设 `@xiaoshitou1997/mui-theme` 将设计令牌映射为 MUI theme，预设契约见 mv-design-system references/mui-theme-preset；模板 manifest、项目 `package.json` 与 lockfile 声明同一精确版本，不跨主版本；同一项目不混用第二套 UI 组件库 |
 
-Taro 使用 React 语法开发跨端应用，按目标平台构建小程序与 H5；H5 是网页，不自动生成原生 App。uni-app 是另一条在用的 App/内嵌 H5 形态线：一致性条款（双产物同源、条件编译白名单、样式同源、导航交互对等、契约共享）已立法于 mv-frontend-engineering uni-app-guide，工程细节（构建链、目录结构、请求层封装实现、真机走查清单）待实仓抽提补全。需要上架或使用推送、支付、相机等能力时，先确认目标平台支持情况、壳与原生桥接方案，并在目标设备验证。
 
 
 **项目版本号**：项目版本号统一三位语义化版本（`MAJOR.MINOR.PATCH`），首个发布版本 `1.0.0`，不带 `V`/`v` 前缀：Maven `<version>`、构建产物文件名的版本段（`finalName` 为五名同串加版本号，如 `shop-user-service-1.0.0`）、镜像与包 Tag 的版本段一律此形态；镜像与包 Tag 在版本段后接唯一性段（`<git sha 前 12 位>[-dirty]-<UTC 时间戳>`，公式见 mv-delivery-engineering「镜像身份契约」）保证重出包不覆盖；Flyway 脚本版本（`V1__`）是迁移机制语法，不属项目版本号，不受本条约束。

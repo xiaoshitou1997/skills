@@ -1,6 +1,6 @@
 # 浏览器兼容（compatibility）
 
-适用范围：Web 形态（Admin/Portal/React H5）目标浏览器矩阵与降级策略的立法；uni-app、Taro 形态的目标环境判据不在本文（uni-app H5 目标 WebView 集随实态抽提补全，App 目标随平台条件立项确认）。边界：兼容性缺陷的代码修复写法归 mv-frontend-engineering；构建产物与交付通道归 mv-delivery-engineering。
+适用范围：Web 形态（Admin/Portal）目标浏览器矩阵与降级策略的立法。边界：兼容性缺陷的代码修复写法归 mv-frontend-engineering；构建产物与交付通道归 mv-delivery-engineering。
 
 ## 常青基线
 
@@ -19,4 +19,4 @@
 - 验收判据：基线矩阵内浏览器核心旅程可用（登录、核心列表、一条核心写操作按项目 E2E 裁剪口径），控制台无基线内错误；多浏览器执行经 Playwright 项目矩阵（浏览器集随基线声明），结果与未执行项如实记录。
 - 兼容性验证属交付验证一部分，不单独出「兼容性报告」；矩阵内发现的不一致按实现缺陷开修复项，不按「浏览器差异」豁免。
 
-本文只立目标矩阵与降级判据；uni-app、Taro 目标环境随实态抽提与立项确认补全；WebView 内嵌 H5 的一致性判据见 mv-frontend-engineering uni-app-guide。
+本文只立目标矩阵与降级判据。

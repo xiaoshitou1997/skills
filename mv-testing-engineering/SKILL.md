@@ -1,12 +1,12 @@
 ---
 name: mv-testing-engineering
-description: 规划、编写、审查或补齐软件测试时使用，覆盖单测/组件/集成/API/业务 E2E 测试分层与各层范围、覆盖率口径、必测场景、缺陷复现纪律、test-support 公共测试资产消费与真实证据账本，及 JUnit/Testcontainers、Vitest/Testing Library、Playwright、Taro 端各端测试写法。用户说定测试分层、写测试、补用例、定覆盖率口径、写 E2E、记测试证据即触发。产品代码规范归 mv-backend-engineering 与 mv-frontend-engineering；性能预算与压测方案设计归 mv-performance-engineering。
+description: 规划、编写、审查或补齐软件测试时使用，覆盖单测/组件/集成/API/业务 E2E 测试分层与各层范围、覆盖率口径、必测场景、缺陷复现纪律、test-support 公共测试资产消费与真实证据账本，及 JUnit/Testcontainers、Vitest/Testing Library、Playwright 测试写法。用户说定测试分层、写测试、补用例、定覆盖率口径、写 E2E、记测试证据即触发。CI 流水线中的测试步骤/门禁配置归 mv-delivery-engineering（新项目 CI 样例归 mv-project-bootstrap）；测试报告与文档格式整理归 mv-technical-documentation；产品代码规范归 mv-backend-engineering 与 mv-frontend-engineering；性能预算与压测方案设计归 mv-performance-engineering。
 ---
 
 
 # 测试工程规范
 
-这是**规范型 Skill**，面向 mv 团队全部项目的测试规划、编写、审查与补齐（后端、前端、跨端），在 Agent 测试期间引用；定「哪层测什么、测到什么程度」并承载各端测试代码写法，细则按文末参考清单下沉 references——references 是条款真源，正文各条是速查快照。产品代码规范归 mv-backend-engineering 与 mv-frontend-engineering；测试的构建期执行通道（CI 步骤、流水线）由项目与 mv-delivery-engineering 承担，本规范只定测试内容与底线。性能预算、容量与压测方案设计归 mv-performance-engineering，本域承接其方案下的测试执行与证据。
+这是**规范型 Skill**，面向 mv 团队全部项目的测试规划、编写、审查与补齐（后端、前端），在 Agent 测试期间引用；定「哪层测什么、测到什么程度」并承载各端测试代码写法，细则按文末参考清单下沉 references——references 是条款真源，正文各条是速查快照。产品代码规范归 mv-backend-engineering 与 mv-frontend-engineering；测试的构建期执行通道（CI 步骤、流水线）由项目与 mv-delivery-engineering 承担，本规范只定测试内容与底线。性能预算、容量与压测方案设计归 mv-performance-engineering，本域承接其方案下的测试执行与证据。
 
 优先级：用户明确需求和项目已正式采纳的规范 / ADR → 本规范 → 框架默认约定。业务规则与验收标准取自 mv-requirements-engineering 的当前项目确认结果，不由测试用例反向定义需求。
 
@@ -35,7 +35,7 @@ description: 规划、编写、审查或补齐软件测试时使用，覆盖单�
 ### 开始前确认
 
 - 后端：确认本次业务范围、需求来源、版本及优先级，不默认原型、旧文档或现有代码永远权威。代码用于说明当前实现；与已确认需求不一致时记录差距，不反向改写需求。涉及表或接口设计先核对当前 DDL、迁移与契约基线，保留必要语义增量，避免并行修改覆盖彼此决策。业务规则、验收口径与业务术语按 mv-requirements-engineering 读取或补齐，类与方法命名复用已确认业务术语，不另造同义词；规模、网络、部署等约束只在影响本次实现决策且尚未确认时补充确认，不阻塞无关的独立工作。
-- 测试：业务规则与验收标准取自 mv-requirements-engineering 的当前项目确认结果，不由测试用例反向定义需求。确认变更范围与类型（新增功能、修缺陷、重构）、项目已有测试资产与既有覆盖口径、涉及端（后端、admin、user、H5/小程序）。修缺陷场景先确认可复现路径。
+- 测试：业务规则与验收标准取自 mv-requirements-engineering 的当前项目确认结果，不由测试用例反向定义需求。确认变更范围与类型（新增功能、修缺陷、重构）、项目已有测试资产与既有覆盖口径、涉及端（后端、admin、user）。修缺陷场景先确认可复现路径。
 
 ## 测试
 
@@ -80,7 +80,7 @@ description: 规划、编写、审查或补齐软件测试时使用，覆盖单�
 - **外部返回的成功标志不替代本方执行结果的确认；外部传入的标识与取值不直接用作授权、资金等敏感决策依据。**
 - **请求/响应载体与 API Contract 不直接泄露持久层 Entity。**
 - **不将未消毒内容注入 `dangerouslySetInnerHTML` 等等价通道；不把密钥、内网地址、调试开关打进前端包。**
-- **`VITE_*`、`TARO_APP_*`、`NEXT_PUBLIC_*` 等前端前缀变量会被打进产物，不放环境差异配置、密钥或分环境 API 地址。**
+- **`VITE_*`、`NEXT_PUBLIC_*` 等前端前缀变量会被打进产物，不放环境差异配置、密钥或分环境 API 地址。**
 - **验证查询、映射、约束、事务与并发语义时必须用真实隔离数据库，不以 mock 结果代替。**
 - **真实业务 E2E 必须连接测试环境中的实际后端服务，全 Mock 不算真实 E2E；不以替身结果冒充执行结果。**
 - **未实际运行的检查与测试明确写「未执行」，不虚构通过；缺失必需工具或环境标 BLOCKED，警告不算通过。**
@@ -105,7 +105,7 @@ description: 规划、编写、审查或补齐软件测试时使用，覆盖单�
 
 本规范是项目规范的补充，供测试规划、编写与审查时引用；静态规范和自动检查不能互相替代。项目已有覆盖口径与本规范冲突时项目优先，偏离记录进交付说明。
 
-- 后端产品代码规范归 mv-backend-engineering；前端与跨端产品代码规范归 mv-frontend-engineering；schema 与迁移归 mv-database-engineering；集成契约归 mv-integration-engineering。
+- 后端产品代码规范归 mv-backend-engineering；前端产品代码规范归 mv-frontend-engineering；schema 与迁移归 mv-database-engineering；集成契约归 mv-integration-engineering。
 - 性能预算、容量、压测方案设计与瓶颈分析归 mv-performance-engineering；本域承接其方案下的测试执行、证据记录与回归口径。
 - 安全测试的评审清单与必测项见 mv-security-engineering；架构与集成方式对测试范围的影响见 mv-architecture-design；测试的构建期执行通道由项目承担。
 - 跨专业业务开发任务由 mv-application-development 按需组合测试；独立只读代码审查与阻断判定归 mv-code-review；测试环境与资产升级见 mv-software-evolution。
@@ -113,7 +113,7 @@ description: 规划、编写、审查或补齐软件测试时使用，覆盖单�
 ## 参考清单
 
 - [references/backend-testing.md](references/backend-testing.md) — 后端测试写法：JUnit 5、Web 层切片、Testcontainers 集成与覆盖率执行
-- [references/frontend-testing.md](references/frontend-testing.md) — 前端测试写法：Vitest、Testing Library、Playwright 冒烟与 Taro 端
+- [references/frontend-testing.md](references/frontend-testing.md) — 前端测试写法：Vitest、Testing Library、Playwright 冒烟
 - [references/performance-testing.md](references/performance-testing.md) — 性能与负载测试：负载模型、阈值、环境、场景与证据记录
 - [references/evidence-and-assets.md](references/evidence-and-assets.md) — test-support 公共测试资产消费、真实证据账本与 BLOCKED 判据
 - [references/test-case-template.md](references/test-case-template.md) — 测试用例、执行记录与批次汇总模板

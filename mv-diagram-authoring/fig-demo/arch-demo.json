@@ -3,9 +3,7 @@
   "line-legend": {"solid": "实线 = 同步调用"},
   "rows": [
     {"style": "office", "role": "客户端", "band": true, "label": "客户端层", "nodes": [
-      {"id": "app", "name": "移动 App", "sub": "iOS / Android"},
-      {"id": "web", "name": "Web 站点", "sub": "PC 浏览器"},
-      {"id": "mp", "name": "小程序", "sub": "微信 / 支付宝"}]},
+      {"id": "web", "name": "Web 站点", "sub": "PC 浏览器"}]},
     {"style": "acc", "role": "接入", "band": true, "label": "接入层", "nodes": [
       {"id": "lb", "name": "负载均衡", "sub": "四层 SLB"},
       {"id": "gw", "name": "API 网关", "sub": "鉴权 / 限流 / 路由"}]},
@@ -21,9 +19,7 @@
       {"id": "oss", "name": "对象存储", "sub": "图片 / 附件"}]}
   ],
   "links": [
-    {"from": "app", "to": "lb", "kind": "L"},
     {"from": "web", "to": "lb", "kind": "L"},
-    {"from": "mp", "to": "lb", "kind": "L"},
     {"from": "lb", "to": "gw", "kind": "L"},
     {"from": "gw", "to": "user", "kind": "L"},
     {"from": "gw", "to": "prod", "kind": "L"},

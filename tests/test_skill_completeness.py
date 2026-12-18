@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""专业 Skill 完整度与正式规范边界回归：十项章节覆盖、可用模板、禁用第三方 UI 产品名。"""
+"""专业 Skill 完整度与正式规范边界回归：十项章节覆盖、可用模板、禁用未选定第三方 UI 产品名。"""
 import os
 import re
 import unittest
@@ -18,7 +18,7 @@ REQUIRED_PATTERNS = {
     '协作边界': r'协作边界|^## 边界|输出与边界',
 }
 BANNED_UI = [
-    'shadcn', 'Ant Design', 'antd', 'Element Plus', 'Element UI', 'Material UI', 'MUI',
+    'shadcn', 'Ant Design', 'antd', 'Element Plus', 'Element UI',
     'Arco', 'Naive UI', 'Vant', 'TDesign', 'Layui', 'Tailwind', 'ProComponents',
     'Semi Design', 'Chakra', 'Radix', 'Headless UI', 'Lucide', 'Tabler', 'sonner', 'Clerk',
 ]

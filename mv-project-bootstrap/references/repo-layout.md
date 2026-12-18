@@ -13,7 +13,6 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill �
 ├── <project>-service/       可运行入口：controller/ 平铺，端点按域资源组织
 ├── <project>-entity/        可选：第二个可运行消费者出现才拆，默认并入 service 分包
 ├── <project>-web/           用户端网页（含按需 Portal）与运营管理后台共用的前端工程
-├── <project>-user-mp/       用户端 H5/小程序（按需，运行时形态按项目登记；Taro 一工程双编译目标）
 ├── docs/                    工程文档：PRD、HLD、LLD、ADR、API 文档等
 ├── deploy/                  项目级交付定义：compose.delivery.yml、交付 env
 ├── .env.example             环境变量样例（占位值）
@@ -27,7 +26,7 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill �
 
 ### C 端双端产品形态
 
-后端按体量取两种形态之一：**单入口**（默认，`<project>-service` 一个可运行服务，controller/ 平铺、管理面准入与 RBAC 权限点区分端，判据见 mv-backend-engineering「布局形态」单入口）或**按域微服务**（每服务独占自己的数据库与实体，跨服务数据访问只经 `-api` 契约）。不存在共享数据访问模块的多入口形态——服务分离即各自管库，共享数据层的多部署单元是分布式单体反模式。前端多工程照旧：`<project>-user-web/`（公开网站与按需 Portal，选型按产品与用户确认）、`<project>-admin-web/`（首发标准 Admin 工程模板；既有过渡基线按 mv-frontend-engineering）、`<project>-user-mp/`（按需），各工程独立构建部署，分别配置认证、授权、探针和发布回滚。仅有小程序时不创建用户端网页。
+后端按体量取两种形态之一：**单入口**（默认，`<project>-service` 一个可运行服务，controller/ 平铺、管理面准入与 RBAC 权限点区分端，判据见 mv-backend-engineering「布局形态」单入口）或**按域微服务**（每服务独占自己的数据库与实体，跨服务数据访问只经 `-api` 契约）。不存在共享数据访问模块的多入口形态——服务分离即各自管库，共享数据层的多部署单元是分布式单体反模式。前端多工程照旧：`<project>-user-web/`（公开网站与按需 Portal，选型按产品与用户确认）、`<project>-admin-web/`（首发标准 Admin 工程模板；既有过渡基线按 mv-frontend-engineering），各工程独立构建部署，分别配置认证、授权、探针和发布回滚。
 
 ```text
 <project>/
@@ -38,12 +37,11 @@ mv 团队项目仓库布局默认形态与共享契约约定；配合本 skill �
 ├── <project>-<域>-api/          被其他服务消费的域才建
 ├── <project>-user-web/          用户端网页（公开网站与按需 Portal）
 ├── <project>-admin-web/         运营管理后台界面
-├── <project>-user-mp/           用户 H5/小程序（按需，形态按项目登记）
 ├── docs/                        工程文档（PRD、HLD、LLD、ADR、API 文档等）
 └── deploy/                      项目级交付定义（compose.delivery.yml、交付 env）
 ```
 
-每个服务独立构建和部署，分别配置认证、授权、探针和发布回滚；数据所有权随服务划定——谁拥有数据，谁提供契约，消费方只见契约不见表。分离入口不要求拆分域服务；仅有小程序时不创建用户端网页。现有 mv-delivery-engineering 契约要求同项目一个 stack，且多服务 Compose 不能完成生产晋级；项目交付方案须明确这一限制和可用交付方式，不能声称当前脚本已支持该拓扑。
+每个服务独立构建和部署，分别配置认证、授权、探针和发布回滚；数据所有权随服务划定——谁拥有数据，谁提供契约，消费方只见契约不见表。分离入口不要求拆分域服务。现有 mv-delivery-engineering 契约要求同项目一个 stack，且多服务 Compose 不能完成生产晋级；项目交付方案须明确这一限制和可用交付方式，不能声称当前脚本已支持该拓扑。
 
 ### 双端微服务完整形态
 

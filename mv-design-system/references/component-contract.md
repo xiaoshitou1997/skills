@@ -1,6 +1,6 @@
 # 组件视觉契约（component contract）
 
-适用范围：基础组件与复合组件的视觉契约立法——契约 schema、状态集闭集、视觉参数引用判据与新组件准入。契约框架无关：同一契约由各形态实现载体分别实现（React 形态实现载体为设计体系发布包 `@xiaoshitou1997/ui`，属资产仓 foundation 域产物；uni-app、Taro 形态按平台组件体系实现并消费令牌派生产物）。边界：组件行为写法与测试写法归 mv-frontend-engineering；令牌键名见 [design-tokens.md](design-tokens.md)。
+适用范围：基础组件与复合组件的视觉契约立法——契约 schema、状态集闭集、视觉参数引用判据与新组件准入。契约框架无关：同一契约由各形态实现载体分别实现（React Web 形态实现载体为 MUI（`@mui/material`）基础组件，经共享默认主题预设 `@xiaoshitou1997/mui-theme` 映射到令牌语义，预设契约见 [mui-theme-preset.md](mui-theme-preset.md)）。边界：组件行为写法与测试写法归 mv-frontend-engineering；令牌键名见 [design-tokens.md](design-tokens.md)。
 
 ## 契约 schema
 
@@ -24,13 +24,13 @@
 ## 裸值禁令
 
 - `visual` 映射中每项值必须是语义层令牌键引用（如 `color.surface`、`spacing.16`、`radius.md`、`motion.duration.base`）；出现色号、像素值、时长字面量即违例（机检判据，令牌校验器与 FE 扩展落地前评审逐项核对）。
-- 组件实现内同样禁裸值：样式经令牌派生产物或主题通道取值；第三方样式库引入的默认视觉须经覆盖收敛到语义键，不整包裸用。
+- 组件实现内同样禁裸值：样式经令牌派生产物或共享默认主题预设的 MUI 主题通道取值；MUI 默认视觉须经预设覆盖收敛到语义键，不整包裸用，项目不另写本地 MUI `components` 默认覆盖。
 - 令牌覆盖不了的表达（如插画、营销图）不属视觉参数，不进契约 `visual`；其色彩不伪装成令牌键。
 
 ## 新组件准入
 
-- 基础组件（Button、Input、Table、Dialog 一类跨业务复用件）：唯一实现通道是设计体系发布包；项目重实现基础组件即设计错误（复用优先判据，禁止清单见 [ai-contract.md](ai-contract.md)）。
-- 复合组件（筛选区、导入导出区、三态页一类）：业务侧自由组装，但必须消费基础组件与令牌，不自建第二套基础件。
-- 新基础组件准入路径：先立契约（本文 schema）→ 发布包实现 → 参照应用出图 → 评审签发；三步未走完不进项目依赖。契约新增与变更同批更新 ui-review 清单引用。
+- 基础组件（Button、Input、Table、Dialog 一类跨业务复用件）：React Web 的唯一实现通道是 MUI 基础组件；项目重实现基础组件即设计错误（复用优先判据，禁止清单见 [ai-contract.md](ai-contract.md)）。
+- 复合组件（筛选区、导入导出区、三态页一类）：业务侧基于 MUI 基础组件与令牌自由组装，不自建第二套基础件。
+- 领域组件准入路径：MUI 无对应的领域组件按复合组件处理，先立契约（本文 schema）→ 基于 MUI 基础组件与令牌封装实现（项目内或资产仓）→ 参照应用出图 → 评审签发；三步未走完不进项目公共依赖。契约新增与变更同批更新 ui-review 清单引用。
 
-本文只立组件视觉契约判据；发布包实现、契约一致性测试与参照应用归资产仓 foundation 域；组件业务行为写法归 mv-frontend-engineering，测试断言归 mv-testing-engineering。
+本文只立组件视觉契约判据；设计令牌发布包、默认 MUI 主题预设实现、契约一致性测试与参照应用归资产仓 foundation 域；主题预设契约归本 skill [mui-theme-preset.md](mui-theme-preset.md)，业务页面实现归 mv-frontend-engineering，测试断言归 mv-testing-engineering。

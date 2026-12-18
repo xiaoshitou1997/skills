@@ -10,16 +10,4 @@ profiles:
   - id: react-web
     kind: technical
     status: adopted
-    source: mv-frontend-engineering/SKILL.md#前端（Vite SPA / 后台基线 / Taro / uni-app）
-  - id: react-h5
-    kind: runtime-form
-    status: adopted
-    source: mv-engineering-governance/SKILL.md#技术栈基线
-  - id: uni-app
-    kind: runtime-form
-    status: adopted
-    source: mv-engineering-governance/SKILL.md#技术栈基线
-  - id: taro
-    kind: runtime-form
-    status: adopted
-    source: mv-engineering-governance/SKILL.md#技术栈基线
+    source: mv-frontend-engineering/SKILL.md#前端（Vite SPA / 后台基线）

@@ -1,10 +1,10 @@
 # UI 评审记录模板
 
-适用范围：三形态（Admin / Portal / H5）页面与组件 UI 交付评审记录的直接填写模板；评审判据与清单真源为 [ui-review.md](ui-review.md)，页面模式与状态判据见 [page-patterns.md](page-patterns.md)，组件契约见 [component-contract.md](component-contract.md)。优先级：用户任务约定 → 本模板 → 默认。占位符按任务实际替换；不适用项写「不适用」并写明依据。边界：本模板只承载评审记录结构，不替代条款判据与机检脚本；失败阻断按 ui-review.md「评审失败阻断」执行。
+适用范围：两形态（Admin / Portal）页面与组件 UI 交付评审记录的直接填写模板；评审判据与清单真源为 [ui-review.md](ui-review.md)，页面模式与状态判据见 [page-patterns.md](page-patterns.md)，组件契约见 [component-contract.md](component-contract.md)。优先级：用户任务约定 → 本模板 → 默认。占位符按任务实际替换；不适用项写「不适用」并写明依据。边界：本模板只承载评审记录结构，不替代条款判据与机检脚本；失败阻断按 ui-review.md「评审失败阻断」执行。
 
 ## 1. 评审对象
 - 项目、提交与页面或组件清单：
-- 形态 Profile（Admin / Portal / H5）：
+- 形态 Profile（Admin / Portal）：
 - 设计稿或契约版本：
 - 公共资产版本与候选/正式状态（引用 mv-engineering-governance references/enterprise-assets.md）：
 - 设计消费检查：命令 / 显式退出码 / 结果标记行 / 扫描根：

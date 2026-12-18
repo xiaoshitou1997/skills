@@ -3,7 +3,6 @@
   "line-legend": {"solid": "实线 = 同步调用"},
   "rows": [
     {"style": "office", "role": "客户端", "band": true, "label": "客户端层", "nodes": [
-      {"id": "app", "name": "移动 App", "sub": "iOS / Android"},
       {"id": "web", "name": "Web 站点", "sub": "多语言站点"}]},
     {"style": "acc", "role": "接入", "band": true, "label": "接入层", "nodes": [
       {"id": "cdn", "name": "海外 CDN", "sub": "边缘加速", "shape": "cloud"},
@@ -20,7 +19,6 @@
       {"id": "redis", "name": "缓存集群", "sub": "热点数据", "shape": "db"}]}
   ],
   "links": [
-    {"from": "app", "to": "cdn", "kind": "L"},
     {"from": "web", "to": "cdn", "kind": "L"},
     {"from": "cdn", "to": "gw", "kind": "L", "label": "回源"},
     {"from": "gw", "to": "vehicle", "kind": "L"},

@@ -18,6 +18,6 @@
 
 ## 基线与消费
 
-- Portal 形态与 Admin 消费同一设计体系发布包（`@xiaoshitou1997/ui` 一族）与令牌派生产物；模板 react-portal 属待验证项（自真实 Portal 项目提取解锁），提取前 Portal 项目按 Web 基线条款与本文差异面落位，不预设模板结构。
+- Portal 形态与 Admin 统一使用 MUI 基础组件、同一设计令牌与共享默认主题预设 `@xiaoshitou1997/mui-theme`；模板 react-portal 属待验证项（自真实 Portal 项目提取解锁），提取前 Portal 项目按 Web 基线条款与本文差异面落位，不预设模板结构。
 
 本文只立 Portal 形态差异面；工程与路由条款真源在 vite-spa-guide 与 frontend-guide，触点接线清单真源在 frontend-guide。

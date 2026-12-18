@@ -35,19 +35,19 @@ def run_script(script, *args):
 def make_design_project(root, deps=None, main=None, app=None, extra=None):
     pkg_deps = {
         '@xiaoshitou1997/design-tokens': '1.0.0',
+        '@xiaoshitou1997/mui-theme': '0.1.0',
         '@xiaoshitou1997/core': '0.2.0',
-        '@xiaoshitou1997/ui': '0.2.0',
-        '@xiaoshitou1997/app-shell': '0.2.0',
+        '@mui/material': '9.6.0',
+        '@xiaoshitou1997/app-shell': '0.3.0',
     }
     if deps is not None:
         pkg_deps = deps
     write(root, 'package.json', json.dumps({'name': 'fixture-web', 'dependencies': pkg_deps}))
     write(root, 'src/main.tsx', main if main is not None else (
         "import '@xiaoshitou1997/design-tokens/tokens.css';\n"
-        "import '@xiaoshitou1997/ui/ui.css';\n"
         "import '@xiaoshitou1997/app-shell/app-shell.css';\n"
     ))
-    write(root, 'src/App.tsx', app if app is not None else "import { Button } from '@xiaoshitou1997/ui';\nexport default function App() { return <Button>ok</Button>; }\n")
+    write(root, 'src/App.tsx', app if app is not None else "import { Button } from '@mui/material';\nexport default function App() { return <Button>ok</Button>; }\n")
     for rel, content in (extra or {}).items():
         write(root, rel, content)
 
@@ -65,16 +65,23 @@ class DesignUsageCheckTests(unittest.TestCase):
             ('DE1', {'deps': {'@xiaoshitou1997/design-tokens': '1.0.0'}}),
             ('DE1', {'deps': {
                 '@xiaoshitou1997/design-tokens': '1.0.0',
+                '@xiaoshitou1997/mui-theme': '0.1.0',
                 '@xiaoshitou1997/core': '0.2.0',
-                '@xiaoshitou1997/ui': '0.2.0',
+                '@mui/material': '9.6.0',
                 '@xiaoshitou1997/app-shell': '1.0.0-SNAPSHOT'}}),
             ('DE1', {'deps': {
                 '@xiaoshitou1997/design-tokens': '^1.0.0',
+                '@xiaoshitou1997/mui-theme': '0.1.0',
                 '@xiaoshitou1997/core': '0.2.0',
-                '@xiaoshitou1997/ui': '0.2.0',
-                '@xiaoshitou1997/app-shell': '0.2.0'}}),
-            ('DE2', {'main': "import '@xiaoshitou1997/ui/ui.css';\n"}),
-            ('DE2', {'main': "// import '@xiaoshitou1997/design-tokens/tokens.css';\nimport '@xiaoshitou1997/ui/ui.css';\nimport '@xiaoshitou1997/app-shell/app-shell.css';\n"}),
+                '@mui/material': '9.6.0',
+                '@xiaoshitou1997/app-shell': '0.3.0'}}),
+            ('DE1', {'deps': {
+                '@xiaoshitou1997/design-tokens': '1.0.0',
+                '@xiaoshitou1997/core': '0.2.0',
+                '@mui/material': '9.6.0',
+                '@xiaoshitou1997/app-shell': '0.3.0'}}),
+            ('DE2', {'main': "import '@xiaoshitou1997/app-shell/app-shell.css';\n"}),
+            ('DE2', {'main': "// import '@xiaoshitou1997/design-tokens/tokens.css';\nimport '@xiaoshitou1997/app-shell/app-shell.css';\n"}),
             ('DE3', {'extra': {'src/styles.css': '.x { color: #ff0000; }\n'}}),
             ('DE4', {'app': "export default function App() { return <button>raw</button>; }\n"}),
             ('DE5', {'app': "export function Button() { return <div>x</div>; }\n"}),

@@ -1,12 +1,12 @@
 ---
 name: mv-backend-engineering
-description: 编写、修改、重构或审查 Java 后端业务代码时使用，团队基线 Spring Boot + JDK 25（Spring Framework 7、JPA、PostgreSQL），覆盖分层命名、载体与 API 实现形态、入口校验与异常、日志、事务与数据访问、数据库与接口契约实现侧核对、认证与权限（RBAC）、枚举与国际化、配置、集合并发、公共依赖与骨架（-common、starter 公共依赖）及构建期机检脚本集。用户说写或审 Java 代码、定分层、接公共依赖、接公共机制件即触发。前端与跨端写法归 mv-frontend-engineering；测试策略与写法归 mv-testing-engineering；架构与选型应用归 mv-architecture-design，技术栈基线归 mv-engineering-governance。
+description: 编写、修改、重构或审查 Java 后端业务代码时使用，团队基线 Spring Boot + JDK 25（Spring Framework 7、JPA、PostgreSQL），覆盖分层命名、载体与 API 实现形态、入口校验与异常、日志、事务与数据访问、数据库与接口契约实现侧核对、认证与权限（RBAC）、错误码枚举与双语国际化文案、配置、集合并发、公共依赖与骨架（-common、starter 公共依赖）及构建期机检脚本集。用户说写或审 Java 代码、定分层、设计或实现错误码枚举与国际化文案、接公共依赖、接公共机制件即触发。前端网站写法归 mv-frontend-engineering；测试策略与写法归 mv-testing-engineering；架构与选型应用归 mv-architecture-design，技术栈基线归 mv-engineering-governance。
 ---
 
 
 # 后端 Java 工程规范
 
-这是**规范型 Skill**，面向 mv 团队全部项目的 Java 后端编码实现与审查，在 Agent 编码、审查期间引用；条款细则按文末参考清单下沉 references——references 是条款真源，本文件正文各条是其速查快照：回答条款问题、编码或审查涉及某主题时，经正文「判据见『某节』」指针或文末参考清单路由读对应 reference 的对应节作答，不以快照条目替代条款全文，快照与真源不一致时以 reference 为准并同批修快照。前端与跨端写法归 mv-frontend-engineering，测试策略与写法归 mv-testing-engineering，数据库 schema 与迁移归 mv-database-engineering，集成契约归 mv-integration-engineering。不负责编排 Spec/Plan/Tasks，不直接启动、Commit 或部署，不负责构建出包与镜像，不负责搭建 CI 流水线，不写部署验证。
+这是**规范型 Skill**，面向 mv 团队全部项目的 Java 后端编码实现与审查，在 Agent 编码、审查期间引用；条款细则按文末参考清单下沉 references——references 是条款真源，本文件正文各条是其速查快照：回答条款问题、编码或审查涉及某主题时，经正文「判据见『某节』」指针或文末参考清单路由读对应 reference 的对应节作答，不以快照条目替代条款全文，快照与真源不一致时以 reference 为准并同批修快照。前端网站写法归 mv-frontend-engineering，测试策略与写法归 mv-testing-engineering，数据库 schema 与迁移归 mv-database-engineering，集成契约归 mv-integration-engineering。不负责编排 Spec/Plan/Tasks，不直接启动、Commit 或部署，不负责构建出包与镜像，不负责搭建 CI 流水线，不写部署验证。
 
 优先级：用户明确需求和项目已正式采纳的规范 / ADR → 本规范 → 框架默认约定。团队 Java 后端基线为 Spring Boot（见 mv-engineering-governance）：后端通用条款为 Java 通用工程条款，Spring Boot 与 JPA 专属条款按基线栈应用；项目偏离基线时项目规范优先并记录理由。本规范只管编码实现层条款：系统边界、集成与一致性决策归 mv-architecture-design；安全政策、数据分级与威胁建模归 mv-security-engineering。
 
@@ -32,6 +32,14 @@ description: 编写、修改、重构或审查 Java 后端业务代码时使用�
 - 需求、契约基线或 DDL 缺失导致判据无法确定时，阻断受影响范围并记录待确认项，继续不依赖该项的独立工作。
 - 参考文件、构建工具链或机检脚本缺失时，对应检查标记 BLOCKED 并写明缺失项，不以人工目测替代机检结论。
 - 项目既有约定与本规范冲突时记录偏离原因并写入交付说明；未取得项目采纳依据前按本规范执行。
+
+## 最小实施路径与探测停止
+
+1. **环境探测一次定论**：开工读取项目构建文件与现有源码后，最多运行一次项目声明的基线编译（如 `mvn -o -B -DskipTests compile`）确认工具与依赖；成功或缺失结论明确即停止继续探测，不扫描 `~/.m2`、用户目录或公共资产 jar 寻找可拼装构件，不反复尝试不同 Maven/Java 路径。
+2. **环境缺口交工具链管理**：本机缺 JDK/Maven/依赖或需切换版本时，交由 mv-toolchain-manager 处理，或在交付说明标 BLOCKED（缺项、影响范围、解除条件）；本 skill 不安装或切换全局工具链，不修改项目技术基线。
+3. **公共资产按声明消费**：仅在项目构建文件或技术基线已声明公共依赖时按精确版本引用，坐标与状态只读 mv-engineering-governance references/enterprise-assets.md 与项目锁；资产未声明或不可用即标 BLOCKED，不复制公共源码、不扫描本机缓存猜测可用公共 starter。
+4. **先落实现再收尾**：先用 Write/Edit 落盘最小垂直实现（Controller/Service/Repository/DTO/异常/校验/事务及对应测试），再运行机检与项目构建；未产出业务文件前不做多轮环境或仓库扫描。
+5. **交付完成条件**：结束前必须同时落盘实现代码、对应测试与 `docs/backend-delivery-note.md`（含实际命令、退出码、结果标记行、未执行与 BLOCKED 项）；验证受阻时如实记录 BLOCKED，并先完成可写的实现、测试与交付说明，不得因探测或构建重试占满回合而缺少交付物。
 
 ## SKILL_ROOT 与质量检查脚本
 
@@ -180,7 +188,7 @@ description: 编写、修改、重构或审查 Java 后端业务代码时使用�
 
 - 技术栈选型与版本基线归 mv-engineering-governance，需求与验收归 mv-requirements-engineering，系统架构与集成决策归 mv-architecture-design，工程文档与图件归 mv-technical-documentation；出包与镜像构建、部署归 mv-delivery-engineering；安全政策与安全评审归 mv-security-engineering。
 - 跨专业业务开发任务由 mv-application-development 按需编排；独立只读代码审查与阻断判定归 mv-code-review；数据库契约归 mv-database-engineering、接口契约归 mv-integration-engineering。
-- 前端与跨端写法归 mv-frontend-engineering；测试的分层口径、写法与证据归 mv-testing-engineering；schema、迁移与 DDL 工程归 mv-database-engineering；通信契约（包络、错误码公式、幂等键、消息体）归 mv-integration-engineering。
+- 前端网站写法归 mv-frontend-engineering；测试的分层口径、写法与证据归 mv-testing-engineering；schema、迁移与 DDL 工程归 mv-database-engineering；通信契约（包络、错误码公式、幂等键、消息体）归 mv-integration-engineering。
 - 测试的构建期执行通道（CI 步骤、流水线）由项目承担，本规范只定实现内容与底线。
 
 ## 参考清单

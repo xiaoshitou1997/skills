@@ -3,11 +3,11 @@
 """设计令牌与公共组件消费检查（mv-design-system）。
 
 检查前端项目是否按设计体系消费公共资产：
-DE1 依赖声明：package.json 声明 @xiaoshitou1997/design-tokens、core、ui、app-shell（精确版本，禁 SNAPSHOT）；
-DE2 入口接线：src 内导入 design-tokens/tokens.css、ui/ui.css、app-shell/app-shell.css；
+DE1 依赖声明：package.json 声明 @xiaoshitou1997/design-tokens、mui-theme、core、app-shell 与 @mui/material（精确版本，禁 SNAPSHOT）；
+DE2 入口接线：src 内导入 design-tokens/tokens.css、app-shell/app-shell.css；
 DE3 颜色令牌：src 业务代码/样式不含裸颜色字面量（#hex / rgb() / hsl()）；
-DE4 基础控件：src 非测试代码不直接使用原生 button/input/select/table 控件（走 ui 公共组件）；
-DE5 基础件重实现：本地 src 不导出与公共基础组件同名的 Button/Input/Field/Select/DataTable 等基础件。
+DE4 基础控件：src 非测试代码不直接使用原生 button/input/select/table 控件（走 MUI 组件）；
+DE5 基础件重实现：本地 src 不导出与 MUI 基础组件同名的 Button/Input/Field/Select/DataTable 等基础件。
 
 用法：python3 check_design_usage.py <前端项目根>；违例即非零退出。
 """
@@ -20,13 +20,13 @@ SKIP_DIRS = {'node_modules', 'dist', 'build', 'out', '.git', '.idea', 'target', 
 EXACT_VERSION_RE = re.compile(r'^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$')
 REQUIRED_DEPS = (
     '@xiaoshitou1997/design-tokens',
+    '@xiaoshitou1997/mui-theme',
     '@xiaoshitou1997/core',
-    '@xiaoshitou1997/ui',
+    '@mui/material',
     '@xiaoshitou1997/app-shell',
 )
 REQUIRED_IMPORTS = (
     '@xiaoshitou1997/design-tokens/tokens.css',
-    '@xiaoshitou1997/ui/ui.css',
     '@xiaoshitou1997/app-shell/app-shell.css',
 )
 BASE_COMPONENTS = ('Button', 'Input', 'Field', 'Select', 'DataTable', 'Pagination', 'Card', 'Alert', 'Dialog', 'StatusBadge')
@@ -109,9 +109,9 @@ def check_base_controls(root):
         if '.test.' in rel or '.spec.' in rel:
             continue
         for match in markup.finditer(content):
-            violations.append(('DE4', rel, line_of(content, match.start()), '直接使用原生 <%s>——基础控件取公共 ui 包组件' % match.group(1)))
+            violations.append(('DE4', rel, line_of(content, match.start()), '直接使用原生 <%s>——基础控件取 MUI 组件' % match.group(1)))
         for match in export.finditer(content):
-            violations.append(('DE5', rel, line_of(content, match.start()), '本地重实现基础组件 %s——公共基础组件唯一实现通道为 ui 包' % match.group(1)))
+            violations.append(('DE5', rel, line_of(content, match.start()), '本地重实现基础组件 %s——基础组件唯一实现通道为 MUI' % match.group(1)))
 
 
 def main():

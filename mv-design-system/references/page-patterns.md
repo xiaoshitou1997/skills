@@ -6,11 +6,11 @@
 
 | 页面模式 | 结构要求 | 复用与禁止 |
 | --- | --- | --- |
-| 列表页 | 页头（标题/主操作）→ 筛选栏 → 表格 → 分页；筛选条件与页码可回退保持；主操作与权限点一致 | 使用 ui 的 DataTable/Pagination/FilterBar/Button/Field/Alert；不重写基础表格与分页 |
+| 列表页 | 页头（标题/主操作）→ 筛选栏 → 表格 → 分页；筛选条件与页码可回退保持；主操作与权限点一致 | 使用 MUI 表格、分页、筛选、按钮、输入与提示基础组件加项目统一封装；不重写基础表格与分页 |
 | 详情页 | 页头（标题/状态徽章/返回）→ 关键信息分组 → 操作区；版本冲突时展示可操作反馈 | 状态用 StatusBadge；操作按钮分组与危险动作确认按交互基线 |
-| 新建/编辑表单 | 字段分组、必填标识、字段级错误与顶部摘要；提交中禁用重复提交；成功/失败反馈明确 | 使用 ui 的 Field/Input/Select/Button/Alert；表单状态与后端校验对齐 |
+| 新建/编辑表单 | 字段分组、必填标识、字段级错误与顶部摘要；提交中禁用重复提交；成功/失败反馈明确 | 使用 MUI 表单控件（输入、选择、按钮、提示）并接入项目主题；表单状态与后端校验对齐 |
 | 工作台/概览页 | 只读信息卡片与导航入口；不承载业务写操作 | 使用 Card/EmptyState/LoadingState/ErrorState；写操作落业务页面 |
-| 确认与反馈 | 高危动作说明对象与后果，取消不执行，失败保留上下文 | 使用 ui 的 Dialog/Alert/Button；不静默吞错 |
+| 确认与反馈 | 高危动作说明对象与后果，取消不执行，失败保留上下文 | 使用 MUI Dialog/Alert/Button；不静默吞错 |
 
 ## 交互状态闭集（页面级）
 
@@ -26,7 +26,7 @@
 ## 评审判据
 
 - 页面模式与状态齐备，禁止以「页面能打开」代替加载/空/错误/无权限验证；评审记录按 [ui-review-record-template.md](ui-review-record-template.md) 填写，缺项即阻断。
-- 视觉参数引用 tokens 语义键，基础组件来自 `@xiaoshitou1997/ui`（候选/正式状态见 mv-engineering-governance 的 references/enterprise-assets.md），应用壳接线来自 `@xiaoshitou1997/app-shell`。
+- 视觉参数引用 tokens 语义键，基础组件来自 MUI（`@mui/material`，精确版本按治理基线锁定），应用壳接线来自 `@xiaoshitou1997/app-shell`；MUI 主题只经共享默认主题预设 `@xiaoshitou1997/mui-theme` 映射。
 - 业务文案走 i18n 资源，不硬编码用户可见句子；交互细节与可访问性按 mv-interaction-design。
 
 本文件只定义页面模式与页面级交互状态；组件五态闭集、令牌键与业务实现分别见组件契约、令牌参考与 mv-frontend-engineering。

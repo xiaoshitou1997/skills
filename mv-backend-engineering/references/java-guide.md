@@ -34,7 +34,7 @@
 | `-api` | 跨项目契约：服务接口 + DTO | 库；有外部集成方才拆 |
 | `-sdk` | 客户端封装（重试、鉴权、序列化） | 库；对外发布才拆 |
 | `-service` | 可运行后端入口，唯一含 main | 应用 |
-| `-web` / `-mp` / `-mobile` | 浏览器前端 / 小程序 / App | 前端工程，不进后端聚合 pom；两端共用 Web 工程命名 `shop-web`，独立工程带端词（如 `shop-user-web`、`shop-admin-web`、`shop-user-mp`、`shop-user-mobile`） |
+| `-web` | 浏览器前端 | 前端工程，不进后端聚合 pom；两端共用 Web 工程命名 `shop-web`，独立工程带端词（如 `shop-user-web`、`shop-admin-web`） |
 
 切片词 = 端词或域词。端词固定占用 `user`（用户端）、`admin`（管理端）；域词按业务划定（`order`、`member`、`product` 等），不得与端词重合（账号/会员域用 `member`，`user` 留给用户端）。同一层级不混用按端切与按域切。单体后端不切片：`<项目>-service` 一个部署单元服务全部端（切片词的语义是「该模块服务哪个切片」，单体无可标切片）；前端工程按端切片（`shop-user-web`、`shop-admin-web`）或双端共用 `shop-web`。多服务形态不在本规范范围。
 
@@ -47,20 +47,19 @@
 
 后端聚合 POM 模块下限按机制件真源形态取：starter 装配（薄模板，声明 `mv-boot-starter` 依赖）最少一个可运行 `-service`；`-common` 自包含形态最少两个（`-common` 加至少一个可运行 `-service`，判据见上表）；其余模块按上表拆分判据增拆。
 
-单入口——多数项目默认前端按端拆工程（`shop-user-web`、`shop-admin-web`，双端共用时 `shop-web`），后端一个部署单元 `shop-service`；授权按身份域准入、角色与 RBAC 权限点判定（身份域形态见「角色与权限」），异人群双端并存时管理端边界进路径（`/api/v1/admin` 面，判据见下方服务暴露面条款）：
+单入口——多数项目默认前端按端拆工程（`shop-user-web`、`shop-admin-web`，双端共用时 `shop-web`），后端一个部署单元 `shop-service`；授权按身份域准入、角色与 RBAC 权限点判定（身份域形态见「角色与权限」），管理端统一走独立暴露面与路由前缀 `/admin/`（后端端点 `/api/v1/admin/{资源}`、前端页面 `/admin/{页面}`，判据见下方服务暴露面条款与 mv-frontend-engineering frontend-guide 路由条款）：
 
 ```text
-shop-service/            唯一入口：controller/ 平铺，端点按域资源组织
+shop-service/            唯一入口：controller/ 平铺 + controller/admin/ 管理面，端点按域资源组织
 shop-common/
 ```
 
-前端各工程独立构建部署；仅有 H5/小程序时不强制创建用户 Web。
 
-端点统一 `/api/v1/{资源}`：同一资源同一操作是一个端点、按身份域准入、角色或 RBAC 权限点授权（分化档 `@PreAuthorize` 权限点集中在入口层校验，身份域形态见「角色与权限」），数据范围随主体与权限点收敛；不同操作用不同资源词或子资源。异人群双端并存（用户端与管理端同一项目交付、同一后端服务承载）时管理端是独立暴露面：管理端端点 `/api/v1/admin/{资源}`、控制器落 `controller/admin/`（类名不叠面词——包位扛作用域；与前台同名控制器按模块分包条款显式 bean 名消歧）；`/admin` 段是面边界标记——安全配置 matcher、审计、网关与部署规则按面收口，授权判定仍按准入标记与权限点、不因路径段改判；纯管理端项目（无用户端）不设 `/admin` 段——边界判据是异人群双端消歧，同人群团队工具的同一登录入口不按端拆身份域。
+端点统一 `/api/v1/{资源}`：同一资源同一操作是一个端点、按身份域准入、角色或 RBAC 权限点授权（分化档 `@PreAuthorize` 权限点集中在入口层校验，身份域形态见「角色与权限」），数据范围随主体与权限点收敛；不同操作用不同资源词或子资源。管理端是独立暴露面：管理端端点统一 `/api/v1/admin/{资源}`、控制器落 `controller/admin/`（类名不叠面词——包位扛作用域；与前台同名控制器按模块分包条款显式 bean 名消歧）；管理端页面路由统一 `/admin/{页面}`；`/admin/` 段是面边界标记——安全配置 matcher、审计、网关与部署规则按面收口，授权判定仍按准入标记与权限点、不因路径段改判。管理端路由前缀在所有含管理端的项目中一律适用，不因是否与用户端共存或前端是否独立工程而取消。
 
 按端切/按域切的多服务布局形态不在本规范范围。
 
-**服务暴露面与路径前缀**：所有暴露面统一 `/api/v1` 根，资源段取业务语义名词；按消费方分三面。web 面向用户端（浏览器、App、小程序）：`XxxController` 落 `controller/` 平铺，路径 `/api/v1/{资源}`。admin 面向管理端（双端并存时）：`XxxController` 落 `controller/admin/`，路径 `/api/v1/admin/{资源}`，面级匹配（安全配置等）用 `/api/v1/admin/**`。external 面向外部系统开放（按需）：`XxxController` 落 `controller/external/`，端点为 `/api/v1/external/{资源}` 形态（资源段规则同 web 面），面级匹配（安全配置等）用 `/api/v1/external/**`——面子包控制器类名一律不叠面词（包位扛作用域，admin 与 external 同判据）。external 面载体不以面词复制同功能载体——同一功能一个接口，外部最小公开集走同功能变体（`GetUserLiteResp`，见「同一功能一个接口」条款）。internal 面属微服务形态，不在本规范范围。
+**服务暴露面与路径前缀**：所有暴露面统一 `/api/v1` 根，资源段取业务语义名词；按消费方分三面。web 面向用户端（浏览器）：`XxxController` 落 `controller/` 平铺，路径 `/api/v1/{资源}`，不带 `admin` 段。admin 面向管理端：`XxxController` 落 `controller/admin/`，路径 `/api/v1/admin/{资源}`，面级匹配（安全配置等）用 `/api/v1/admin/**`。external 面向外部系统开放（按需）：`XxxController` 落 `controller/external/`，端点为 `/api/v1/external/{资源}` 形态（资源段规则同 web 面），面级匹配（安全配置等）用 `/api/v1/external/**`；会话端点用户面 `/api/v1/sessions*`、管理面 `/api/v1/admin/sessions*`——面子包控制器类名一律不叠面词（包位扛作用域，admin 与 external 同判据）。external 面载体不以面词复制同功能载体——同一功能一个接口，外部最小公开集走同功能变体（`GetUserLiteResp`，见「同一功能一个接口」条款）。internal 面属微服务形态，不在本规范范围。
 
 业务模块包结构固定，一级子包为闭集：`controller/`（含 `admin/`、`external/` 面子包）、`service/`（含 `admin/` 一类模块分包）、`repository/`、`entity/`、`request/`、`response/`、`message/`、`integration/`（三方集成子包）、`config/`、`handler/`、`job/`（定时任务，`XxxJob`）、`listener/`（消息与事件消费）——业务模块包根下的一级子包只在此闭集内，表外一级目录不设立，新职责先修订本闭集再落码；`util/` 不入业务模块闭集，纯工具收敛 `-common` `util/`；子包只挂角色目录之下（互斥子域判据见下条），二级包位各有条款锚定（external 面、模块分包、协议子包）。一级包闭集落构建期机检（「构建期机检」分层与命名组），闭集外包即构建失败。包名一律单数——包名是职责域名词，答「这里是什么角色的件、哪个域」，数量不是包的信息（Spring 包名通体单数：`org.springframework.web.servlet.handler`、`org.springframework.kafka.listener`、`org.springframework.batch.core.job`、`org.springframework.data.repository`）；包名取职责域名词不取技术分类词——`dto` 一类分类词不作包名：`DTO` 已被载体命名条款逐出词表（任意约定类判据落文即闭集，落选词退出词表），退役词不从包名位复活；包名层级须承担结构职责——`request`/`response` 包位承载载体分装机检、机检扫描域锚定与入包资格三个结构位，零结构职责的纯分类嵌套层级（`dto` 父层一类）不设；Spring 框架包名通体角色与机制词（`web`/`http`/`handler`/`converter`），权威样例（Petclinic、spring.io guides）无 dto 包，约定类候选并列时 Spring 既有先例是默认裁决源；本判据域是 Java 包名，前端目录按前端生态惯例（`components/`、`hooks/`）不入此判。
 
@@ -139,7 +138,7 @@ shop-common/
 
 ## 角色与权限
 
-- 身份域与权限模型按服务形态三选一，判据是「管理员与用户是否为同一人群」：**单管理员工具端**（单个部署者、无第二个真实操作者；无人类入口的组件如 MQ 消费者、定时任务不属 RBAC，按其通道形态防护）——`admin_users` 表种子一个管理员账号，无角色体系、不建权限表与权限种子（种子机制见骨架 `AdminInitializer`，入口防护 `hasRole('ADMIN')`）；**同人群团队工具**（部署者与同事/成员为同一人群）——单身份域、单登录入口、单 `users` 表，管理员是权限更高的用户，管理能力在域内以角色/权限区分：仅固定二元粗粒度特权（ADMIN/USER）用 `users.role` 枚举列，出现多角色、细粒度权限矩阵、角色作用域或权限管理界面时升同一身份域内 RBAC（`roles`/`permissions`/`role_permissions` 与用户-角色关联），不另建 `admin_users` 认证域；**异人群双端**（管理操作者与终端用户是完全不相干的两类主体——不是同一角色轴的两个取值：运营人员也可以是消费用户，员工身份与客户身份是独立维度）——必须实现管理面准入区分：管理账号独立表 `admin_users`、与终端用户 `users` 零交集（终端用户表零管理语义，无准入字段、命名空间与注册流程全独立），管理面认证域只查 `admin_users`，双身份操作者（管理账号进管理面、客户账号进用户面）两套凭据独立，管理面入口防护 `hasRole('ADMIN')`，管理面与用户面会话 cookie 独立定名、互不覆盖互不互认，登录失败对账号不存在与凭据错误同态返回 `COMMON_LOGIN_FAILED`（不泄露账号存在性）；用户前台无角色概念（会员等级、实名状态一类 C 端用户差异化是业务属性不是 RBAC 角色，角色体系不延伸到用户前台），RBAC 需求明示时只发生在管理端暴露面。引入/升级判据见 mv-security-engineering「原则」毕业条款：出现第二个真实操作者或权限需要分化即升级——同人群升团队工具（单身份域 `users` 角色/权限），异人群升双身份域（管理面准入，管理端 RBAC 需求明示再升）。
+- 身份域与权限模型按服务形态三选一，判据是「管理员与用户是否为同一人群」：**单管理员工具端**（单个部署者、无第二个真实操作者；无人类入口的组件如 MQ 消费者、定时任务不属 RBAC，按其通道形态防护）——`admin_users` 表种子一个管理员账号，无角色体系、不建权限表与权限种子（种子机制见骨架 `AdminInitializer`，入口防护 `hasRole('ADMIN')`）；**同人群团队工具**（部署者与同事/成员为同一人群）——单身份域、单登录入口、单 `users` 表，管理员是权限更高的用户，管理能力在域内以角色/权限区分：仅固定二元粗粒度特权（ADMIN/USER）用 `users.role` 枚举列，出现多角色、细粒度权限矩阵、角色作用域或权限管理界面时升同一身份域内 RBAC（`roles`/`permissions`/`role_permissions` 与用户-角色关联），不另建 `admin_users` 认证域；管理面页面路由 `/admin/{页面}`、管理端接口 `/api/v1/admin/{资源}` 按 `hasRole('ADMIN')` 准入（固定二元档由 `users.role=ADMIN` 授予 `ROLE_ADMIN`），普通用户访问管理接口返回 403，与用户面共用单登录入口 `/api/v1/sessions` 和会话 cookie；**异人群双端**（管理操作者与终端用户是完全不相干的两类主体——不是同一角色轴的两个取值：运营人员也可以是消费用户，员工身份与客户身份是独立维度）——必须实现管理面准入区分：管理账号独立表 `admin_users`、与终端用户 `users` 零交集（终端用户表零管理语义，无准入字段、命名空间与注册流程全独立），管理面认证域只查 `admin_users`，双身份操作者（管理账号进管理面、客户账号进用户面）两套凭据独立，管理面入口防护 `hasRole('ADMIN')`，管理面与用户面会话 cookie 独立定名、互不覆盖互不互认，登录失败对账号不存在与凭据错误同态返回 `COMMON_LOGIN_FAILED`（不泄露账号存在性）；用户前台无角色概念（会员等级、实名状态一类 C 端用户差异化是业务属性不是 RBAC 角色，角色体系不延伸到用户前台），RBAC 需求明示时只发生在管理端暴露面；异人群双端不设 `roles`/`permissions` 时管理面按 `hasRole('ADMIN')` 准入，管理端会话走 `/api/v1/admin/sessions`。引入/升级判据见 mv-security-engineering「原则」毕业条款：出现第二个真实操作者或权限需要分化即升级——同人群升团队工具（单身份域 `users` 角色/权限），异人群升双身份域（管理面准入，管理端 RBAC 需求明示再升）。
 - **RBAC（分化档）默认不实现**——是否实现完全看用户要求：升档触发是用户需求明示（需求明确要求按角色区分授权、权限矩阵交付物或权限管理界面），用户量、表数量与「可授权操作语义需按角色区分」一类形态推断不是判据，AI 不推断预设、不预建分化档。RBAC 的落位按形态区分：异人群双端只服务管理端（旨在控制后台操作权限），用户前台无 RBAC 需求；同人群团队工具落在同一身份域内，作用于 `users` 与域内入口（固定二元特权的最小档为 `users.role` 枚举，不属分化档；升档后经用户-角色关联接入 `roles`/`permissions`/`role_permissions`，不新建 `admin_users` 域）。**RBAC（分化档）**全套——`permissions` 权限树表、`roles` 表、`role_permissions` 授予关联与种子迁移（码唯一真源，表结构与装载字面见骨架「RBAC 分化档」与「Flyway V2」样例），装载经 `PermissionResolver` 展开角色下全部权限码装配 authorities；异人群双端的管理账号表扩为多行+角色关联；降档不设——已分化权限不回退为角色字段。
 - 功能权限点在入口层用 `@PreAuthorize("hasAuthority('权限标识')")` 统一校验（权限标识即 authority，与 RBAC 种子同源），不散落手写 `if (!hasPerm(...))`，自定义权限注解与集中拦截器不并用——特例按「用户明确需求 → 本规范」偏离链记录；资源归属、数据范围及状态相关授权在 Service 真实业务边界校验，使用当前可信主体与服务端数据。统一功能授权不能替代对象级授权。
 - 权限点按业务操作定义且前后端共用同一权限标识：前端列表页面与后端列表接口是同一个权限点，前端删除按钮与后端删除接口是同一个权限点；页面可见性与接口授权不拆成两个权限分别设计。

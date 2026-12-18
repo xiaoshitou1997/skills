@@ -20,11 +20,11 @@ MV 以一组 Skills 提供软件研发生命周期的流程与工程标准；按
 | `mv-diagram-authoring` | design | 兼容保留 | 工程制图与配图：架构图、组网图、时序图等图源与本地渲染，Markdown/Word/PPT 插图换图与图文核验 |
 | `mv-project-bootstrap` | design | 首发 | 新项目从零初始化：仓库布局、真实版本化公共资产、薄模板与确定性实例化、首迁与种子、env 与 CI 样例、本地验证；既有项目新增端或模块 |
 | `mv-backend-engineering` | impl | 首发 | 后端 Java 工程规范：Spring Boot + JDK 25 基线、公共依赖消费、分层命名、载体与数据库及接口契约实现、错误处理、事务与数据访问、RBAC、i18n、机检脚本集 |
-| `mv-frontend-engineering` | impl | 首发 | 前端工程规范：React/TypeScript 与 Vite SPA、企业组件/应用壳/请求层消费、幂等键生命周期、类型契约、服务层、品牌触点与交互实现；兼容保留 Taro/uni-app 条款 |
+| `mv-frontend-engineering` | impl | 首发 | 前端工程规范：React/TypeScript 与 Vite SPA、MUI 基础组件与设计令牌/应用壳/请求层消费、幂等键生命周期、类型契约、服务层、品牌触点与交互实现 |
 | `mv-database-engineering` | impl | 兼容保留 | 数据库工程：schema 设计判据、迁移与大表在线 DDL、expand–contract、枚举落库与值域封闭 |
 | `mv-integration-engineering` | impl | 兼容保留 | 集成契约：包络与错误码公式、幂等键与重放语义、RESTful 端点形态、消息体契约、第三方防腐层与超时重试 |
 | `mv-testing-engineering` | impl | 首发 | 测试工程：单测/组件/API/集成/业务 E2E 分层与覆盖率、各端测试写法、真实执行证据与缺陷复现纪律 |
-| `mv-design-system` | impl | 首发 | 设计体系标准：自主设计令牌语义层与覆盖、组件规范/视觉契约、页面模式、交互状态、Admin/Portal/H5 Profile、布局断点、UI 评审与视觉回归 |
+| `mv-design-system` | impl | 首发 | 设计体系标准：自主设计令牌语义层与覆盖、组件规范/视觉契约、页面模式、交互状态、Admin/Portal Profile、布局断点、UI 评审与视觉回归 |
 | `mv-interaction-design` | design | 兼容保留 | 交互设计规范：用户流程、信息架构、可用性与可访问性基线、组件交互行为、界面文案与错误反馈体验 |
 | `mv-code-review` | impl | 首发 | 独立只读代码审查：按专业规范审查变更、问题分级（BLOCKER/MAJOR/MINOR/NIT）、阻断判定、证据化审查报告与修复复验 |
 | `mv-delivery-engineering` | delivery | 首发 | 构建与容器交付：构建、制品版本与来源证据、镜像身份核对、Compose 编排、探针与凭据分级；部署入口当前关闭 |
