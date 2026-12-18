@@ -20,6 +20,7 @@ python3 "${SKILL_ROOT}/scripts/doctor.py" --profile toolchain --project . --json
 ```
 
 - 检查命令（git、ssh、gh、gitleaks、trivy、node、java、mvn、gradle、python、npm、pnpm、yarn、uv）是否存在并输出版本摘要，检查项目文件（pom.xml、build.gradle、build.gradle.kts、package.json、.nvmrc、.java-version、.python-version）是否存在，并给出提示（如未安装 gh 仅在需要 PR 工作时提示）。
+- Windows 宿主命中 `.cmd`/`.bat` 包装器时经 `cmd.exe /d /s /c call` 以参数列表执行（不使用 shell 字符串拼接，参数值不触发命令注入）；执行失败或缺命令按 `not available`/`ok: false` 处理。
 - 文本模式输出 `PASS` / `MISSING` 行与 `NOTE:`；`--json` 输出结构化结果。
 - **诊断工具恒定退出 0**，不是门禁，不证明测试通过，不安装或修改环境；`PASS` 仅表示该命令可运行，版本要求是否满足仍需结合项目声明与同会话验证确认。
 
