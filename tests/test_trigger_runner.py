@@ -1,4 +1,6 @@
 """Offline tests for source isolation and trigger verdicts; no model calls."""
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -96,6 +98,74 @@ class TriggerRunnerTests(unittest.TestCase):
             with patch.object(runner.subprocess, 'run', side_effect=mutate):
                 with self.assertRaisesRegex(RuntimeError, '快照被修改'):
                     runner.run_case('claude', '请求', snapshot, hashes)
+
+    def test_environment_preserves_gateway_auth_token_and_local_sentinel(self):
+        with patch.dict(os.environ, {'ANTHROPIC_AUTH_TOKEN': 'gateway-token'}, clear=True):
+            env = runner.isolated_environment(Path('/isolated'))
+        self.assertEqual(env['ANTHROPIC_AUTH_TOKEN'], 'gateway-token')
+        env2 = runner.isolated_environment(Path('/isolated'), 'local-magpie-noauth')
+        self.assertEqual(env2['ANTHROPIC_AUTH_TOKEN'], 'magpie-local')
+
+    def test_acceptance_missing_cli_or_auth_is_blocked_nonzero(self):
+        cases = [
+            (['runner', '--acceptance'], None, None),
+            (['runner', '--acceptance'], 'claude', None),
+        ]
+        for argv, which, auth in cases:
+            with self.subTest(argv=argv):
+                out = io.StringIO()
+                stack = [
+                    patch.object(runner.sys, 'argv', argv),
+                    patch.object(runner.shutil, 'which', return_value=which),
+                    patch.object(runner, 'resolve_auth_source', return_value=auth),
+                    contextlib.redirect_stdout(out),
+                ]
+                with stack[0], stack[1], stack[2], stack[3]:
+                    self.assertEqual(runner.main(), 2)
+                text = out.getvalue()
+                self.assertIn('BLOCKED/NOT_RUN', text)
+                self.assertIn('ACCEPTANCE_RESULT=BLOCKED', text)
+
+    def test_acceptance_model_unavailable_is_blocked_nonzero(self):
+        out = io.StringIO()
+        with patch.object(runner.sys, 'argv', ['runner', '--acceptance', '--model', 'missing/model']), \
+                patch.object(runner.shutil, 'which', return_value='claude'), \
+                patch.object(runner, 'resolve_auth_source', return_value='local-magpie-noauth'), \
+                patch.object(runner, 'local_magpie_available', return_value=(True, 'http://127.0.0.1:3425')), \
+                patch.object(runner, 'local_magpie_models', return_value={'zhipu/glm-5.3-flash'}), \
+                patch.object(runner.subprocess, 'run') as run, contextlib.redirect_stdout(out):
+            self.assertEqual(runner.main(), 2)
+            run.assert_not_called()
+        text = out.getvalue()
+        self.assertIn('BLOCKED/NOT_RUN', text)
+        self.assertIn('模型不可用', text)
+        self.assertIn('ACCEPTANCE_RESULT=BLOCKED', text)
+
+    def test_run_case_passes_model_and_local_magpie_sentinel(self):
+        with tempfile.TemporaryDirectory() as directory:
+            _, snapshot, hashes = self.prepare(Path(directory))
+            seen = {}
+
+            def fake_run(command, **kwargs):
+                seen['command'] = command
+                seen['env'] = kwargs['env']
+                return subprocess.CompletedProcess(command, 0, events(), '')
+
+            with patch.object(runner.subprocess, 'run', side_effect=fake_run):
+                runner.run_case('claude', '请求', snapshot, hashes, model='zhipu/glm-5.3-flash',
+                                auth_source='local-magpie-noauth')
+            self.assertEqual(seen['command'][seen['command'].index('--model') + 1], 'zhipu/glm-5.3-flash')
+            self.assertEqual(seen['env']['ANTHROPIC_AUTH_TOKEN'], 'magpie-local')
+
+    def test_not_logged_in_is_blocked_but_unrecognized_model_warning_on_success_is_accepted(self):
+        with tempfile.TemporaryDirectory() as directory:
+            _, snapshot, hashes = self.prepare(Path(directory))
+            not_logged = json.dumps({'type': 'system', 'subtype': 'init', 'tools': ['Skill'], 'plugins': [], 'mcp_servers': []}) + '\n' + json.dumps({'type': 'result', 'subtype': 'success', 'is_error': True, 'result': 'Not logged in · Please run /login'})
+            with patch.object(runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, not_logged, '')):
+                with self.assertRaises(runner.BlockedError):
+                    runner.run_case('claude', '请求', snapshot, hashes)
+            with patch.object(runner.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, events(), '[claude-code:unrecognized_model] {"model":"zhipu/glm-5.3-flash"}')):
+                self.assertEqual(runner.run_case('claude', '请求', snapshot, hashes), ['mv-git-publisher'])
 
     def test_missing_cli_and_auth_skip_without_running(self):
         with patch.object(runner.sys, 'argv', ['runner']), patch.object(runner.shutil, 'which', return_value=None), patch.object(runner.subprocess, 'run') as run:

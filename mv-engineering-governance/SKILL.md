@@ -8,6 +8,29 @@ description: 团队技术基线与工程政策治理时使用：技术栈基线�
 
 团队工程政策与技术基线的唯一所有者：技术栈基线表（版本矩阵）、依赖引入与升级流程、选型偏离审批、项目版本号契约。先读取当前项目构建配置、README 与已采纳 ADR；新项目选默认栈，既有项目先盘点现状，技术差异不自动触发改造。项目业务与约束的取得按 mv-requirements-engineering 执行。升级是独立决策，先评估影响面再列迁移计划，不搭车业务变更。
 
+## 职责定位
+
+适用：团队级技术栈基线与版本矩阵维护、企业公共资产登记与消费判据、依赖引入/升级评估、选型偏离审批、项目版本号契约、强制条款规则登记与 MUST 条款例外审批。
+
+不适用：单系统架构决策与形态判定、业务需求分析、编码实现、构建与部署、升级迁移操作；这些任务按下方「边界」所列 skill 执行，本 skill 只提供基线、准入政策与登记机制。
+
+## 触发契约
+
+frontmatter 的 `description` 是路由唯一真源；本 skill 接收三类任务模式：基线或资产维护、依赖引入/升级评估与盘点、规则登记/例外审批。用户请求单系统架构或形态判定时转 mv-architecture-design，业务需求建模时转 mv-requirements-engineering，编码实现时转对应实现 skill；仅出现新旧项目技术差异而无基线变更或升级请求时不触发本流程。
+
+## 输入契约
+
+| 任务 | 必需输入 | 缺失处理 |
+| --- | --- | --- |
+| 基线维护 / 选型偏离 | 类别、候选技术或版本、项目构建配置、README、已采纳 ADR、业务或环境约束 | 缺失项标 `待确认` 与责任人；无法确认约束时不出基线与 ADR 结论 |
+| 依赖引入 / 升级评估 | 依赖坐标与精确版本、使用场景、项目 BOM/version catalog、现有版本、License、漏洞与安全扫描输入 | 缺坐标或版本时阻断准入结论；缺扫描输入时记未执行，不写成通过 |
+| 技术栈盘点 | 项目根目录、构建文件、锁文件、模块清单、既有 ADR | 无法读取的模块单列缺口，不推断为团队当前版本 |
+| 规则登记 | 条款正文、owner skill、真源锚点 `path#anchor`、等级、验证绑定、例外政策 | 缺 owner 或锚点不可解析时拒绝登记；MUST 无验证绑定即 BLOCKED |
+| 例外申请 | 规则编号、范围、理由、风险、替代验证、批准人、失效期限；带证据政策时另附证据 | `no-exception` 条款、全局范围 `*`、缺证据或已过期即阻断 |
+| 版本号约定 | 项目当前版本、发布计划与 Git 信息 | 未发布项目首版按 `1.0.0`；时间戳与 SHA 由出包流程生成，不手填编造 |
+
+前置：先读项目构建配置与既有 ADR，再对照本 skill 基线与参考；不把聊天意图直接写进基线或登记表。
+
 ## 技术栈基线
 
 | 类别 | 基线 | 说明 |
@@ -40,6 +63,8 @@ Taro 使用 React 语法开发跨端应用，按目标平台构建小程序与 H
 
 **项目版本号**：项目版本号统一三位语义化版本（`MAJOR.MINOR.PATCH`），首个发布版本 `1.0.0`，不带 `V`/`v` 前缀：Maven `<version>`、构建产物文件名的版本段（`finalName` 为五名同串加版本号，如 `shop-user-service-1.0.0`）、镜像与包 Tag 的版本段一律此形态；镜像与包 Tag 在版本段后接唯一性段（`<git sha 前 12 位>[-dirty]-<UTC 时间戳>`，公式见 mv-delivery-engineering「镜像身份契约」）保证重出包不覆盖；Flyway 脚本版本（`V1__`）是迁移机制语法，不属项目版本号，不受本条约束。
 
+企业公共资产（Java Foundation、React 公共包、设计令牌、Admin 工程模板）的版本坐标、候选/正式状态与消费判据统一登记在 [references/enterprise-assets.md](references/enterprise-assets.md)；其他 Skill 引用该文件，不另维护版本表。
+
 新项目从基线默认选起，偏离基线记录理由并产出简版 ADR；选型决策要点见 [references/baseline-template.md](references/baseline-template.md)，基线未覆盖的类别按同一流程补齐。
 
 ## 依赖引入与升级
@@ -47,13 +72,44 @@ Taro 使用 React 语法开发跨端应用，按目标平台构建小程序与 H
 - 新增依赖版本对齐项目既有依赖管理（BOM / version catalog），不在构建文件散落单点版本号；优先复用已用库的既有能力，引入新库说明理由、维护状态与退出成本，License 与安全核对后再进，供应链扫描与漏洞处置按 mv-security-engineering 执行。
 - 升级安全补丁与 LTS 优先；破坏性升级独立分支，先评估 API、依赖与数据迁移影响并列迁移与回滚计划；升级后按项目管线验证（出包、部署、回归）。
 
-选型产出简版 ADR，盘点产出现状清单，升级产出迁移与回滚计划；基线偏离显式标注理由。
+选型产出简版 ADR，盘点产出现状清单，升级产出迁移与回滚计划；基线偏离显式标注理由。评估记录逐项使用 [references/dependency-evaluation-template.md](references/dependency-evaluation-template.md)，未确认项保留 `待确认`，不省略或编造版本、许可与漏洞结论。
+
+## 执行步骤
+
+1. 判定任务模式（基线/资产维护、依赖评估或盘点、规则登记、例外审批），读取项目构建配置、README、既有 ADR 与相关登记表现状。
+2. 基线或选型任务：按 `baseline-template.md` 盘点项目现状，对照技术栈基线逐类别记录「采纳 / 存量保留 / 偏离」；偏离产出简版 ADR 并写明理由、影响与退出方式。
+3. 依赖引入或升级任务：填 `dependency-evaluation-template.md`，核对既有库能力、版本管理方式、License 与漏洞扫描结果；破坏性升级补迁移与回滚计划；安全与供应链扫描按 mv-security-engineering 执行。
+4. 规则登记或例外任务：新增强制条款同批登记 `registries/rules.yaml`（编号、owner、真源锚点、等级、验证、例外政策）；例外按 `exception-request-template.md` 填七要素并登记 `registries/exemptions.yaml`；不改写已批准条款正文之外的第二套规则。
+5. 登记或基线变更后运行确定性校验，逐项处理 FAIL；输出评估结论、登记变更与校验结果，并说明未执行项。
+6. 升级执行交 mv-software-evolution；本 skill 只产出基线、评估、ADR 与登记变更。
+
+## 输出契约
+
+| 任务 | 产物 | 最小必填内容 |
+| --- | --- | --- |
+| 选型 / 偏离 | 简版 ADR + 项目基线记录 | 背景与约束、决策与边界、备选与放弃原因、影响与回退；偏离理由与批准角色 |
+| 依赖引入 / 升级评估 | 评估记录（依模板） | 坐标与版本、需求与替代、兼容性、安全与供应链、影响面与验证、结论、迁移与回滚 |
+| 技术栈盘点 | 项目现状清单 | 逐类别现状值、版本来源文件、与基线关系、缺口与待确认项 |
+| 规则登记 | `registries/rules.yaml` 变更 | 唯一编号、owner、锚点、等级、验证绑定、例外政策、状态 |
+| 例外审批 | `registries/exemptions.yaml` 变更 | 七要素齐备，带证据政策的证据，批准人，失效期限 |
+| 企业资产更新 | `enterprise-assets.md` 单行/登记变更 | 坐标、版本、状态、来源与消费入口；不另建版本表 |
+
+所有交付说明逐项写出验证命令与结果；未执行的检查写「未执行」，不写成「通过」。文档排版与通用文风按 mv-technical-documentation。
 
 ## 规则登记与例外
 
 强制条款一条一编号，登记在 [registries/rules.yaml](registries/rules.yaml)：唯一编号（域-族-序号）、owner、真源锚点（path#anchor）、等级（MUST/SHOULD/MAY）、验证绑定（机检门或人工评审）、例外政策。新增或修订强制性条款同批改登记，未登记的强制条款视为未立项；登记表由 GOV-REGISTRY 门机检（编号唯一、锚点可解析、MUST 有验证、proposed 规则不得绑现行门禁）。字段语义与登记流程见 [references/registries.md](references/registries.md)。
 
-MUST 条款偏离先登记例外再实施，登记在 [registries/exemptions.yaml](registries/exemptions.yaml)：条款编号、适用范围、理由、风险与替代验证、批准人、失效期限。例外按条款的例外政策走：`no-exception` 条款不接受例外（凭据与密钥类失效即阻塞）；`owner-approval` 须本 skill 批准；`owner-approval-with-evidence` 另附替代验证证据。禁止全局豁免；失效期限到期未复审即机检违例；条件变化或到期即复审，不自动续期。
+MUST 条款偏离先登记例外再实施，登记在 [registries/exemptions.yaml](registries/exemptions.yaml)：条款编号、适用范围、理由、风险与替代验证、批准人、失效期限。例外按条款的例外政策走：`no-exception` 条款不接受例外（凭据与密钥类失效即阻塞）；`owner-approval` 须本 skill 批准；`owner-approval-with-evidence` 另附替代验证证据。禁止全局豁免；失效期限到期未复审即机检违例；条件变化或到期即复审，不自动续期。申请表单与提交前判据见 [references/exception-request-template.md](references/exception-request-template.md)。
+
+## 确定性工具与质量验收
+
+确定性工具：登记表与跨引用由仓库机检 `python3 tests/validate_bundle.py` 校验（GOV-REGISTRY 门：skills 集合与磁盘一致、六张登记表 schema、锚点可解析、例外政策）；依赖与项目基线核验复用项目构建工具及 mv-backend-engineering 既有检查脚本，不新建平行 registry 或第二套版本表。
+
+- 完成：评估/登记产物按输出契约齐备；`python3 tests/validate_bundle.py` 退出码 0 且输出 PASS；涉及项目代码或构建的验证命令在项目内实际执行并记录结果。
+- 失败：validate 输出 `FAIL:` 或任一验证命令非零退出即失败；修正产物或登记后重跑，不以说明代替修复。
+- 阻断：缺少校验脚本、Python 解释器或项目构建验证所需工具时记为 BLOCKED 并写明缺失项；安全必检项（如凭据类条款）无替代验证时不得放行；警告、SKIP 或未执行的检查不记为通过。
+- 例外或基线偏离未经批准、缺少证据或已过期时，该变更处于阻断状态，不实施偏离版本。
 
 ## 边界
 
@@ -61,6 +117,7 @@ MUST 条款偏离先登记例外再实施，登记在 [registries/exemptions.yam
 - 选型偏离与基线未覆盖类别的补齐走本 skill 流程产出简版 ADR；决策的内容判据（边界、一致性、集成模式）归 mv-architecture-design。
 - 升级与迁移的执行归 mv-software-evolution；依赖漏洞处置归 mv-security-engineering；构建与部署归 mv-delivery-engineering。
 - 新项目骨架初始化归 mv-project-bootstrap，按本 skill 基线落位。
+- 唯一真源：技术栈基线表在本 SKILL.md「技术栈基线」；企业资产坐标与消费判据在 `references/enterprise-assets.md`；登记表字段语义在 `references/registries.md`；登记数据在 `registries/`。本 skill 不复制其他专业 skill 的编码条款原文。
 
 规则冲突优先级：用户明确需求 → 本规范 → 工具默认行为。
 
@@ -69,5 +126,8 @@ MUST 条款偏离先登记例外再实施，登记在 [registries/exemptions.yam
 按需读取，不全文加载：
 
 - [references/baseline-template.md](references/baseline-template.md) — 项目基线记录表、填写维护与选型决策要点。
+- [references/dependency-evaluation-template.md](references/dependency-evaluation-template.md) — 依赖引入、公共资产引入与升级评估的可填写记录模板与判定。
+- [references/exception-request-template.md](references/exception-request-template.md) — MUST 条款例外与基线偏离申请表单、审批判据与阻断条件。
+- [references/enterprise-assets.md](references/enterprise-assets.md) — 企业公共资产坐标、版本、候选/正式状态与消费判据（唯一版本登记）。
 - [references/registries.md](references/registries.md) — 治理登记表机制：六表 schema、字段语义、例外判据与登记流程。
 - [registries/](registries/) — 登记数据：capabilities（能力×打包）、gates（门绑定）、rules（规则编号）、exemptions（例外）、profiles（画像）、compatibility（基线兼容）。

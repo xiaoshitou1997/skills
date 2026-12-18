@@ -813,9 +813,12 @@ def generate(spec):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] in ("--help", "-h"):
+    if sys.argv[1:] in (["--help"], ["-h"]):
         print(__doc__)
-        return 2 if len(sys.argv) != 3 else 0
+        return 0
+    if len(sys.argv) != 3:
+        print(__doc__)
+        return 2
     spec = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     html = generate(spec)
     Path(sys.argv[2]).write_text(html, encoding="utf-8")

@@ -7,6 +7,8 @@ description: 宿主出包并上传服务器构建镜像时使用（打镜像、�
 
 本 skill 负责 mv 团队自研应用的容器交付全链路与编排规范：宿主出包并上传服务器构建镜像、镜像身份与包校验、部署/晋级/回滚契约与诊断，以及 Docker Compose 编排文件的编写、审查与整改（含探针、凭据分级、k8s 映射）。宿主只编译二进制包，不安装 Docker，容器操作一律在服务器侧经 SSH 访问；编码与测试写法、交付后稳态运维不归本 skill。references 是契约与判据真源，本文件正文各条是其速查快照——执行出包、部署、编排编写审查等动作前，经正文「见 [xx]」指针或「参考」清单读对应文件对应节，不以快照条目替代全文，不一致以 reference 为准。
 
+本 Skill 不维护公共资产或模板的重复版本表：模板与公共资产坐标、来源及候选/正式状态唯一真源为 mv-engineering-governance 的 [references/enterprise-assets.md](../mv-engineering-governance/references/enterprise-assets.md)；交付时的资产身份核对与验证证据聚合见 [references/asset-and-evidence.md](references/asset-and-evidence.md)。未正式发行资产一律标注本地候选，不得宣称远端正式渠道可用。
+
 **当前 dev/prod 的部署、回滚和状态查询均关闭，目标端 plan 也关闭。** 部署脚本（宿主侧 deploy.sh 与目标侧 target-runner.sh）在参数校验后拒绝执行，不访问远端、不写目标文件、不生成收据。状态查询原会修改目标文件权限和创建目录，因此也不可用。宿主上传会覆盖共享配置，目标端锁无法保护上传；回滚历史排序和记录完整性也未得到保证。修复并验证这些问题后才能重新开放；需要交付时如实报告阻塞，不宣称部署可用。
 
 ## SKILL_ROOT 与工具前提
@@ -28,6 +30,36 @@ description: 宿主出包并上传服务器构建镜像时使用（打镜像、�
 - 意图分流：「打镜像 / 出镜像包」走镜像构建节；「部署 dev / 在容器里跑 / 上生产 / 回滚 / 确认发布状态」走容器交付节（当前关闭）；「写 compose / 定探针 / 定限额 / 管凭证 / 排查编排配置」走 Compose 编排节。
 - 多模块项目：每个模块独立定义、独立出镜像，在目标模块目录执行；默认不建聚合的 `image-build` 模块。
 
+## 输入契约
+
+### 必需信息（按意图分流）
+
+- 镜像构建：项目或模块路径、宿主构建命令与版本、模块内 `Dockerfile.delivery`（或 Node 静态前端模板适用条件）、`.dockerignore`、`FF_BUILD_TARGET`（构建点 `user@host`）、包与镜像命名相关变量（`FF_IMAGE_REPO`、`FF_ARTIFACT`、`FF_RUNTIME_IMAGE`）、前后端环境变量编译期固化核对结果、公共资产与模板身份（`.mv-template.json` 的 `template`/`revision` 与 `baseline.lock.json`）。
+- 容器交付：APP、stack、namespace 等部署目标标识（以用户告知为准，未告知部署前必须询问确认，不得按公式自行决策）、目标环境（dev/prod）、`deploy/` 内 `compose.delivery.yml` 与 `.env.<env>`（未跟踪）、`FF_HEALTH_URL`、SSH 与健康超时配置（变量语义与默认值以 references/configuration.md 为唯一真源）、生产操作所需用户明确授权。当前 dev/prod 部署、回滚、状态查询与 target plan 入口 fail-closed，相关输入只用于预检与阻塞报告，不开启入口。
+- Compose 编排：栈名与目录、服务与基础设施依赖栈清单、端口调用方归属、数据卷形态与挂载、凭据分级与注入方式、healthcheck 与服务履职证据、资源限额与日志轮转基线、是否映射 k3s/k8s。
+- 公共资产与模板版本坐标、候选/正式状态只读 mv-engineering-governance references/enterprise-assets.md；模板与实例化真源在资产仓 mv-foundation，本 skill 不维护版本表。
+
+### 前置条件
+
+- 宿主只编译出包，镜像与容器操作在服务器经 SSH 执行；宿主不安装 Docker，禁止 `wsl.exe`、`\\wsl$` 等旁路通道。
+- 宿主工具链就绪（缺失交 mv-toolchain-manager）；Python 按环境选择 python3、python 或 py -3；依赖缺失按阻断处理。
+- 先读对应真源：镜像构建读 build-contract 与 build-security-model；部署契约读 configuration、deployment-contract、deploy-security-model；编排读 compose-rules、healthcheck-probes、resources-logging、credentials-generation、sop-checklist、k8s-mapping；资产身份与证据读 asset-and-evidence。
+
+### 缺失处理
+
+- 部署目标标识（APP/stack/ns）、生产授权、`.env.<env>`、`compose.delivery.yml`、`Dockerfile.delivery` 或构建身份缺失时，停止对应动作并报告阻塞项与解除条件，不自行补全决策。
+- 必填环境变量、SSH 目标或健康端点缺失时，预检或构建失败并按失败报告；dev 无 `FF_HEALTH_URL` 不产生可晋级收据、prod 直接拒绝（契约判据见 deployment-contract）。
+- 当前部署、回滚、状态查询与目标 plan 入口关闭：收到交付请求时如实报告 fail-closed 阻塞，不宣称部署可用，不生成收据。
+- 工具或依赖缺失（Docker 客户端、SSH、Trivy、Gitleaks、PyYAML 等）时对应检查标记 BLOCKED 或使用脚本已声明的降级路径并如实记录，不以警告、跳过或未执行冒充通过。
+
+## 执行步骤
+
+1. 意图分流与输入核对：按「职责分工与意图分流」确定环节（镜像构建 / 容器交付 / Compose 编排），按「输入契约」核对必需信息、前置条件与授权边界；缺失项按输入契约处理并记录。
+2. 读取对应真源：按意图读取「参考」清单中的对应文件对应节；环境变量语义与默认值只引用 configuration.md，资产状态只引用 enterprise-assets.md，不维护第二套。
+3. 执行：镜像构建按「镜像构建」流程（出包 → SHA-256 上传校验 → 服务器构建 → 镜像身份与包清单）；编排按「Compose 编排」关键规则与 SOP；容器交付入口当前关闭，按「容器交付」如实报告阻塞与未执行的部署、健康验证和业务验证。
+4. 机检与验收：编排变更执行 `python3 "${SKILL_ROOT}/scripts/check_compose.py" <项目根或 compose 文件路径>` 与（适用时）`python3 "${SKILL_ROOT}/scripts/check_k8s.py" <manifest 路径或项目根>`；构建与编排按「质量验收与阻断」判定退出码与结果标记行。
+5. 输出与交接：按「输出契约」填写构建证据与交付说明（模板见 [references/build-evidence-template.md](references/build-evidence-template.md)），记录未执行与 BLOCKED 项，不虚构通过或部署可用。
+
 ## 镜像构建
 
 ### 构建流程
@@ -38,7 +70,7 @@ description: 宿主出包并上传服务器构建镜像时使用（打镜像、�
 4. 生成包版本并上传：出包时按 Tag 公式生成包 Tag（见 [构建契约](references/build-contract.md)），包上传至构建点 `~/.mv/delivery-engineering/packages/<app>/`，上传与构建统一经 SSH（`FF_BUILD_TARGET`）。
 5. 服务器构建镜像：构建点核对上传包 SHA-256 与出包时计算值一致后，按模块 `Dockerfile.delivery` 组装瘦上下文（只含包与 Dockerfile，源码不出宿主）执行 `docker build`；输出 `IMAGE` 与 `IMAGE_ID` 如实转记作为镜像身份证据，并把包名、校验和、镜像引用写入包清单。核对不匹配或构建失败不输出镜像身份。
 6. 出包前可先跑宿主侧检查 `bash "${SKILL_ROOT}/scripts/quality-check.sh" quick` 或 `full`；安全扫描 `bash "${SKILL_ROOT}/scripts/security-scan.sh" source .` 用已有 Gitleaks；`FF_REQUIRE_SECURITY_SCAN=1` 时由构建点侧 Trivy 做镜像门禁，构建点缺 Trivy 即在构建前失败。缺扫描器不能宣称扫描通过。
-编排机检：compose 文件以 mv-delivery-engineering `scripts/check_compose.py`、k8s manifest 以 `scripts/check_k8s.py` 结构化验证（healthcheck/资源限额/日志轮转/restart/凭证明文/.env 凭据文件不入 Git/应用 Tag 公式与双探针分离判据，判据与「资源限额与日志轮转」「k8s-mapping」等条款同源），出包或编排变更后执行。
+编排机检：compose 文件以 `python3 "${SKILL_ROOT}/scripts/check_compose.py" <项目根或 compose 文件路径>`、k8s manifest 以 `python3 "${SKILL_ROOT}/scripts/check_k8s.py" <manifest 路径或项目根>` 结构化验证（healthcheck/资源限额/日志轮转/restart/凭证明文/.env 凭据文件不入 Git/应用 Tag 公式与双探针分离判据，判据与「资源限额与日志轮转」「k8s-mapping」等条款同源）。传入项目根递归发现 compose 文件；传入显式 compose 文件路径只检查该文件并检查其所在目录树的 .env 与 .gitignore。缺 PyYAML 时脚本降级为受限 YAML 子集解析并输出警告，检查结论以退出码与结果标记行为准；输出「通过（未发现 compose 文件）」仅表示该路径无 compose 文件，不构成交付通过依据。出包或编排变更后执行。
 7. 只读诊断：`python3 "${SKILL_ROOT}/scripts/image-doctor.py" --project .`（工具链与基础命令可用性自检）。
 
 一条龙命令（`FF_BUILD_TARGET` 指向构建点 `user@host`，必填）：
@@ -128,11 +160,24 @@ Compose 编排：
 - **项目部署一项目一 stack/ns**：项目业务组件与全部依赖基础设施按项目与环境划分栈，数据库与中间件随项目栈部署，任何环境不跨项目共享。
 - **环境隔离**：项目部署的不同环境使用独立 stack/ns（如 `halo-dev` / `halo-prod`），数据卷、数据库、网络、凭据互不共享，不跨环境连接。
 
-## 输出与边界
+## 输出契约
 
-- 镜像构建输出：Git SHA 与构建输入状态、宿主构建命令与产物路径、包名与 SHA-256、镜像 Tag 与 Image ID、未验证的风险；镜像构建证据写明所用包名与校验和，部署收据按 Image ID 关联镜像与包版本，沿 Tag 与 Image ID 可回溯到包。
-- 编排输出：见「编排输出」小节。
-- 边界：编码写法（含应用侧 readiness/liveness 双探针端点实现、应用内日志规范）归 mv-backend-engineering，测试写法归 mv-testing-engineering；交付后稳态运维（日志聚合、备份演练、巡检、老化重扫）与事故响应归 mv-reliability-engineering；跨栈凭据生命周期、数据保护与安全评审归 mv-security-engineering；宿主工具链准备归 mv-toolchain-manager。运行期故障排查时探针语义与健康日志核验按 Compose 编排规范执行，容器操作本身属容器交付职责。
+- 镜像构建输出：Git SHA 与构建输入状态、宿主构建命令与产物路径、包名与 SHA-256、镜像 Tag 与 Image ID、未验证的风险；镜像构建证据写明所用包名与校验和，部署收据按 Image ID 关联镜像与包版本，沿 Tag 与 Image ID 可回溯到包。按 [references/build-evidence-template.md](references/build-evidence-template.md) 生成构建证据与交付说明。
+- 编排输出：见「编排输出」小节；交付说明列出栈名与目录、逐服务判定记录（端口、探针、卷形态、限额）、偏离项及行内注释位置、凭据生成与落点（不含值）、部署后校验结果与未执行项。
+- 容器交付输出：当前入口关闭时输出阻塞报告与未执行的部署、健康验证和业务验证清单，不输出新收据或部署成功结论。
+- 公共资产与模板身份及验证证据聚合按 [references/asset-and-evidence.md](references/asset-and-evidence.md) 记录。
+
+## 质量验收与阻断
+
+- 完成判定：对应意图的必填输入与前置条件齐备；镜像构建产出 SHA-256 校验一致的包、`IMAGE` 与 `IMAGE_ID` 两行证据并写入包清单；Compose 或 k8s 机检退出码 0 且结果标记行为通过；安全扫描（适用时）无新增阻断项并记录退出码与结果标记行；交付说明模板必填项齐全。
+- 失败判定：构建、上传校验、镜像构建、机检、安全扫描任一非零退出或输出违例，或输出与退出码不一致，均判失败并修复复跑；SHA-256 不匹配按构建失败处理，不静默降级；不通过删除检查或降低安全要求换取通过。
+- 阻断（BLOCKED）：部署目标标识未获用户确认、生产授权缺失、当前部署、回滚、状态查询与 target plan 入口 fail-closed、必需工具（Docker、SSH、扫描器、Python）缺失、`Dockerfile.delivery` 或构建身份缺失、资产状态不可确认时，标记 BLOCKED 并写明缺失项、影响范围与解除条件；警告、跳过、未执行不视为通过，未执行的检查明确写「未执行」。
+- 警告处理：脚本降级警告（如缺 PyYAML）须在交付说明如实记录；「未发现 compose 文件」、缺少 compose 文件或只跑过只读诊断（doctor/preflight）均不构成交付通过依据。
+
+## 协作边界
+
+- 编码写法（含应用侧 readiness/liveness 双探针端点实现、应用内日志规范）归 mv-backend-engineering，测试写法归 mv-testing-engineering；交付后稳态运维（日志聚合、备份演练、巡检、老化重扫）与事故响应归 mv-reliability-engineering；跨栈凭据生命周期、数据保护与安全评审归 mv-security-engineering；宿主工具链准备归 mv-toolchain-manager；项目模板升级与回退流程归 mv-software-evolution；跨专业业务开发按需组合归 mv-application-development；独立只读代码审查归 mv-code-review。运行期故障排查时探针语义与健康日志核验按 Compose 编排规范执行，容器操作本身属容器交付职责。
+- 公共资产与模板版本坐标、候选/正式状态唯一真源为 mv-engineering-governance references/enterprise-assets.md；部署入口 fail-closed 与生产授权边界以本 skill 硬约束与 references/deployment-contract.md 为准；本 skill 不重复其他 skill 的契约真源。
 
 ## 参考
 
@@ -150,3 +195,5 @@ Compose 编排：
 - [references/k8s-mapping.md](references/k8s-mapping.md)：compose 规则到 k3s/k8s 的映射与差异点。
 - [references/resources-logging.md](references/resources-logging.md)：资源限额表与日志轮转参数。
 - [references/sop-checklist.md](references/sop-checklist.md)：新增栈 SOP 与部署后校验清单。
+- [references/asset-and-evidence.md](references/asset-and-evidence.md)：公共资产/模板身份核对、交付验证证据清单与 BLOCKED 判据。
+- [references/build-evidence-template.md](references/build-evidence-template.md)：镜像构建证据、编排证据与交付状态说明模板。

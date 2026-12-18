@@ -16,13 +16,11 @@
 
 ## 基线与消费
 
-- 企业前端资产（`@xiaoshitou1997/app-shell`、`@xiaoshitou1997/ui`、design-tokens 派生产物）在包注册表可用后，Admin 项目基线=企业资产起步，shadcn-admin 降为研究参考（见附录）；资产可用性判据与切换流程见 vite-spa-guide「后台基线」——该文件是基线判定真源，本文不复制切换条款。
+- Admin 首发标准工程从企业 Admin 模板实例化并消费 `@xiaoshitou1997/app-shell`、`@xiaoshitou1997/ui`、`@xiaoshitou1997/design-tokens` 派生产物（版本坐标、候选/正式状态见 mv-engineering-governance 的 references/enterprise-assets.md）；资产未正式发行前标注本地候选。既有项目过渡与基线判定见 vite-spa-guide「后台基线」——该文件是基线判定真源，本文不复制切换条款。
 - 视觉还原以令牌语义层与组件契约为准；设计稿与体系冲突时回设计侧确认，不在页面内私改键值。
 
-## 附录：研究参考清单（非规范性）
+## 附录：研究参考边界（非规范性）
 
-以下外部产品仅作布局与信息架构研究参考，**非规范性**：不进令牌键名、组件契约命名、包依赖、模板文件与规范条款（外部产品边界判据见 SKILL.md 硬约束）。
-
-- shadcn-admin（https://github.com/satnaing/shadcn-admin）——布局与信息架构研究参考；企业资产可用前它同时是现行工程基线（工程基线判据见 vite-spa-guide，与本研究参考身份并行不混用：资产可用后仅存研究参考身份）。
+外部设计产品不进体系：不进令牌键名、组件契约命名、包依赖、模板文件与规范条款（外部产品边界判据见 SKILL.md 硬约束）。布局与信息架构研究以内部设计说明、企业 Admin 模板与参照应用基线为准，不引用第三方 UI 产品名称、链接或专有资产；过渡基线判据见 vite-spa-guide「后台基线」。
 
 本文只立 Admin 形态差异面；工程基线与切换判据真源在 vite-spa-guide「后台基线」。

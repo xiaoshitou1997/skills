@@ -1,7 +1,10 @@
 """layout_gen.py 的离线用例：确定性、断言、走线规则。"""
 
+import contextlib
 import importlib.util
+import io
 import json
+import sys
 import unittest
 from pathlib import Path
 
@@ -279,6 +282,18 @@ class LayoutGenTest(unittest.TestCase):
         spec["styles"] = {"core": ["#FFFFFF", "#000000", "重名"]}
         with self.assertRaises(SystemExit):
             layout_gen.generate(spec)
+
+    def test_help_exits_zero_and_missing_args_exits_two(self):
+        old = sys.argv
+        try:
+            sys.argv = ['layout_gen.py', '--help']
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(layout_gen.main(), 0)
+            sys.argv = ['layout_gen.py']
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(layout_gen.main(), 2)
+        finally:
+            sys.argv = old
 
     def test_undeclared_style_fails(self):
         spec = topology_spec([])

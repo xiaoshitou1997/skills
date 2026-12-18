@@ -10,11 +10,13 @@ from pathlib import Path
 
 from registry_io import RegistryFormatError, load_registry
 from validate_bundle import (
+    capability_registry_errors,
     compatibility_registry_errors,
     exemption_registry_errors,
     gate_registry_errors,
     profile_registry_errors,
     rule_registry_errors,
+    skill_lifecycle_errors,
 )
 
 SKILLS = {'mv-owner-skill', 'mv-other-skill'}
@@ -270,12 +272,48 @@ class ProfileAndCompatibilityTests(unittest.TestCase):
         self.assertTrue(violations(errors, 'status 取值非法'))
 
 
-class ShippedRegistriesTests(unittest.TestCase):
-    """仓内六张登记表是正例全集：解析、交叉解析与规模逐项数命中。"""
+class CapabilityRegistryTests(unittest.TestCase):
+    """能力域与打包映射：声明与实际一致，不以固定数量做校验。"""
 
-    def test_shipped_registries_resolve_and_counts(self):
+    def test_valid_mapping_and_lifecycle(self):
+        skills = {'mv-owner-skill', 'mv-other-skill'}
+        entries = [
+            {'id': 'owner-capability', 'targets': ['mv-owner-skill']},
+            {'id': 'other-capability', 'targets': ['mv-other-skill']},
+        ]
+        self.assertEqual(capability_registry_errors(skills, entries), [])
+        self.assertEqual(skill_lifecycle_errors({'mv-owner-skill': 'first-release', 'mv-other-skill': 'compatibility'}), [])
+
+    def test_rejects_bad_mapping_declarations(self):
+        skills = {'mv-owner-skill', 'mv-other-skill'}
+        duplicate = [
+            {'id': 'cap-a', 'targets': ['mv-owner-skill']},
+            {'id': 'cap-a', 'targets': ['mv-other-skill']},
+        ]
+        self.assertTrue(violations(capability_registry_errors(skills, duplicate), '能力域 ID 缺失或重复'))
+        empty = [{'id': 'cap-a', 'targets': []}]
+        self.assertTrue(violations(capability_registry_errors(skills, empty), 'targets 须为非空列表'))
+        unknown = [{'id': 'cap-a', 'targets': ['mv-missing-skill']}]
+        self.assertTrue(violations(capability_registry_errors(skills, unknown), '未解析到已注册 skill'))
+        bad_prefix = [{'id': 'cap-a', 'targets': ['other-skill']}]
+        self.assertTrue(violations(capability_registry_errors(skills, bad_prefix), '须为 mv- 前缀'))
+        repeated = [{'id': 'cap-a', 'targets': ['mv-owner-skill', 'mv-owner-skill']}]
+        self.assertTrue(violations(capability_registry_errors(skills, repeated), 'targets 含重复项'))
+        uncovered = [{'id': 'cap-a', 'targets': ['mv-owner-skill']}]
+        self.assertTrue(violations(capability_registry_errors(skills, uncovered), 'skill 未映射到任何能力域'))
+        self.assertTrue(violations(skill_lifecycle_errors({'mv-owner-skill': 'unknown'}), 'lifecycle 须'))
+        self.assertTrue(violations(skill_lifecycle_errors({}), '至少需声明'))
+
+
+class ShippedRegistriesTests(unittest.TestCase):
+    """仓内六张登记表是正例全集：声明与实际资产一致，能力/技能数量不硬编码。"""
+
+    def test_shipped_registries_resolve_and_match_assets(self):
         repo_root = Path(__file__).resolve().parents[1]
         import validate_bundle
+        actual_skills = {p.name for p in repo_root.iterdir() if p.is_dir() and (p / 'SKILL.md').is_file()}
+        self.assertEqual(set(validate_bundle.SKILLS), actual_skills)
+        self.assertEqual(set(validate_bundle.LIFECYCLES), actual_skills)
         gates_errors, gates = gate_registry_errors(repo_root, validate_bundle.SKILLS)
         self.assertEqual(gates_errors, [])
         rules_errors, rules = rule_registry_errors(repo_root, validate_bundle.SKILLS, gates)
@@ -283,8 +321,9 @@ class ShippedRegistriesTests(unittest.TestCase):
         self.assertEqual(exemption_registry_errors(repo_root, rules, TODAY), [])
         self.assertEqual(profile_registry_errors(repo_root, validate_bundle.SKILLS), [])
         self.assertEqual(compatibility_registry_errors(repo_root), [])
-        self.assertEqual(len(validate_bundle.SKILLS), 21)
-        self.assertEqual(len(validate_bundle.CAPABILITIES), 19)
+        self.assertGreater(len(validate_bundle.CAPABILITIES), 0)
+        self.assertTrue(any(v == 'first-release' for v in validate_bundle.LIFECYCLES.values()))
+        self.assertTrue(any(v == 'compatibility' for v in validate_bundle.LIFECYCLES.values()))
         self.assertEqual(len(gates), 20)
         self.assertEqual(sum(1 for g in gates.values() if g['status'] == 'active'), 5)
         self.assertEqual(len(rules), 9)

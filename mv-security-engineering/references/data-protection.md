@@ -1,6 +1,6 @@
 # 数据分级与保护
 
-配合 mv-security-engineering 使用。数据分级由项目按行业合规与业务事实确定；本文件给默认分级与工程控制，不替代法务/合规结论。
+适用范围：数据分级、展示脱敏、传输与存储、日志、测试数据、留存删除与租户隔离的工程控制。优先级：用户明确需求与项目合规要求 → 本规范 → 框架默认。数据分级由项目按行业合规与业务事实确定；本文件给默认分级与工程控制，不替代法务/合规结论。
 
 ## 分级
 
@@ -25,4 +25,4 @@
 
 ## 边界
 
-认证授权实现归 mv-backend-engineering，前端展示与输入处理归 mv-frontend-engineering；备份与恢复归 mv-reliability-engineering；合规结论由项目与法务确认。
+本文只定义数据分级与工程控制判据；认证授权实现归 mv-backend-engineering，前端展示与输入处理归 mv-frontend-engineering；备份与恢复归 mv-reliability-engineering；合规结论由项目与法务确认。

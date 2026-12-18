@@ -1,6 +1,6 @@
 ---
 name: mv-backend-engineering
-description: 编写、修改、重构或审查 Java 后端业务代码时使用，团队基线 Spring Boot + JDK 25（Spring Framework 7、JPA、PostgreSQL），覆盖分层命名、载体与 API 实现形态、入口校验与异常、日志、事务与数据访问、认证与权限（RBAC）、枚举与国际化、配置、集合并发、公共骨架（-common 固定件）与构建期机检脚本集。用户说写或审 Java 代码、定分层、接公共机制件即触发。前端与跨端写法归 mv-frontend-engineering；测试策略与写法归 mv-testing-engineering；架构与选型应用归 mv-architecture-design，技术栈基线归 mv-engineering-governance。
+description: 编写、修改、重构或审查 Java 后端业务代码时使用，团队基线 Spring Boot + JDK 25（Spring Framework 7、JPA、PostgreSQL），覆盖分层命名、载体与 API 实现形态、入口校验与异常、日志、事务与数据访问、数据库与接口契约实现侧核对、认证与权限（RBAC）、枚举与国际化、配置、集合并发、公共依赖与骨架（-common、starter 公共依赖）及构建期机检脚本集。用户说写或审 Java 代码、定分层、接公共依赖、接公共机制件即触发。前端与跨端写法归 mv-frontend-engineering；测试策略与写法归 mv-testing-engineering；架构与选型应用归 mv-architecture-design，技术栈基线归 mv-engineering-governance。
 ---
 
 
@@ -10,13 +10,42 @@ description: 编写、修改、重构或审查 Java 后端业务代码时使用�
 
 优先级：用户明确需求和项目已正式采纳的规范 / ADR → 本规范 → 框架默认约定。团队 Java 后端基线为 Spring Boot（见 mv-engineering-governance）：后端通用条款为 Java 通用工程条款，Spring Boot 与 JPA 专属条款按基线栈应用；项目偏离基线时项目规范优先并记录理由。本规范只管编码实现层条款：系统边界、集成与一致性决策归 mv-architecture-design；安全政策、数据分级与威胁建模归 mv-security-engineering。
 
-## 开始前确认
+公共 Java 资产（`mv-parent`、`mv-boot-starter` 等公共依赖）的版本坐标、来源与候选/正式状态唯一真源为 mv-engineering-governance 的 [references/enterprise-assets.md](../mv-engineering-governance/references/enterprise-assets.md)；本 Skill 不维护重复版本表。项目以精确版本引用公共依赖并经锁文件/构建校验，不复制公共运行时代码、不重实现既有 Foundation 能力；装配顺序见 mv-project-bootstrap 的薄模板制。数据库 schema/迁移真源归 mv-database-engineering，接口契约（包络、错误码、幂等键）真源归 mv-integration-engineering，本域负责实现侧遵循与 `backend-checks` 机检核对。
 
-- 后端：确认本次业务范围、需求来源、版本及优先级，不默认原型、旧文档或现有代码永远权威。代码用于说明当前实现；与已确认需求不一致时记录差距，不反向改写需求。涉及表或接口设计先核对当前 DDL、迁移与契约基线，保留必要语义增量，避免并行修改覆盖彼此决策。业务规则、验收口径与业务术语按 mv-requirements-engineering 读取或补齐，类与方法命名复用已确认业务术语，不另造同义词；规模、网络、部署等约束只在影响本次实现决策且尚未确认时补充确认，不阻塞无关的独立工作。
+## 输入契约（开始前确认）
+
+### 必需信息
+
+- 任务类型：编写、修改、重构或审查，以及本次业务范围、需求来源、版本与优先级。
+- 需求与验收口径：业务规则、验收标准与业务术语按 mv-requirements-engineering 读取或补齐；类与方法命名复用已确认业务术语，不另造同义词。
+- 基线与契约：当前 DDL、迁移基线与接口契约（包络、错误码、幂等键）基线；项目技术栈基线与公共依赖版本基线（只读 mv-engineering-governance references/enterprise-assets.md）。
+- 变更落点：目标模块、已有分层与构建命令、既有测试与机检配置。
+
+### 前置条件
+
+- 代码用于说明当前实现；与已确认需求不一致时记录差距，不反向改写需求，不默认原型、旧文档或现有代码永远权威。
+- 涉及表或接口设计先核对当前 DDL、迁移与契约基线，保留必要语义增量，避免并行修改覆盖彼此决策。
+- 按本次涉及主题读取 java-guide / spring-guide / readability-refactoring 对应节；规模、网络、部署等约束只在影响本次实现决策且尚未确认时补充确认，不阻塞无关的独立工作。
+
+### 缺失处理
+
+- 需求、契约基线或 DDL 缺失导致判据无法确定时，阻断受影响范围并记录待确认项，继续不依赖该项的独立工作。
+- 参考文件、构建工具链或机检脚本缺失时，对应检查标记 BLOCKED 并写明缺失项，不以人工目测替代机检结论。
+- 项目既有约定与本规范冲突时记录偏离原因并写入交付说明；未取得项目采纳依据前按本规范执行。
 
 ## SKILL_ROOT 与质量检查脚本
 
 `SKILL_ROOT` 指向本 skill 目录，Agent 不保证自动提供，使用前显式赋值（如 `SKILL_ROOT="<本 skill 目录绝对路径>"`），从加载的 SKILL.md 定位；展开后的路径恒加引号；工作目录保持为用户项目，不切换到 skill 目录。项目级质量检查脚本用法：交付前执行 `"${SKILL_ROOT}/scripts/quality-check.sh" quick`，深入验证用 `full`。该脚本按项目类型执行项目级检查（package.json 走探测到的包管理器与既有脚本，pom.xml、build.gradle 走对应构建命令）；项目已有等价检查时优先项目检查并说明；需要模块或测试范围验证时直接使用项目已有命令，并报告验证范围与既有失败，不因脚本缺少范围参数扩大整改。静态规范和自动检查不能互相替代。骨架内置机检脚本集 `scripts/backend-checks/`（载体契约/包结构/注解与语句/资源与配置/依赖闸/骨架符合度六模块）：项目初始化随骨架复制进项目、CI 构建期首步执行 `python3 run_checks.py <项目根>`，存量项目对齐改造期直接对仓内目录执行；判据与 [references/java-guide.md](references/java-guide.md)「构建期机检」条款同源，细则见 scripts/backend-checks/README.md。
+
+## 执行步骤
+
+1. 核对输入契约与前置基线；按任务类型确定变更范围与验收口径。
+2. 按涉及主题读取条款真源：java-guide 对应节、spring-guide 对应节，以及 [readability-refactoring.md](references/readability-refactoring.md)；不只凭正文速查快照作答。
+3. 落码或审查：按分层与命名、API 契约与错误、输入校验与异常、日志、数据访问与事务、认证与权限、枚举与国际化、配置、集合与并发、集成组件边界逐项执行；契约与数据库细则引用 mv-integration-engineering 与 mv-database-engineering 真源，不复制第二套。
+4. 同步文档与测试：涉及契约、数据库、升级或不兼容 API 时更新对应文档和迁移建议；业务逻辑与行为改动同批补单元/集成测试（分层与写法见 mv-testing-engineering backend-testing）。
+5. 执行机检与构建验证：随骨架复制或既有项目的 `python3 <backend-checks>/run_checks.py <项目根>`；项目级检查执行 `"${SKILL_ROOT}/scripts/quality-check.sh" quick|full` 或项目既有等价命令；显式取得退出码与结果标记行。
+6. 可读性修剪：对本次变更直接影响范围按 readability-refactoring 逐条判定结构信号，记录修剪点与未修剪原因，修剪后复跑受影响检查。
+7. 逐项核对 java-guide「交付自查清单」，并按任务类型填写 [references/delivery-note-template.md](references/delivery-note-template.md) 或 [references/implementation-review-template.md](references/implementation-review-template.md)。
 
 ## 后端 Java（Spring Boot 基线）
 
@@ -128,18 +157,29 @@ description: 编写、修改、重构或审查 Java 后端业务代码时使用�
 - **外部返回的成功标志不替代本方执行结果的确认；外部传入的标识与取值不直接用作授权、资金等敏感决策依据。**
 - **请求/响应载体与 API Contract 不直接泄露持久层 Entity。**
 
-## 输出
+## 输出契约
 
+- 代码与测试变更（最小必要变更，未使用 import 与死代码已清理）。
+- 交付说明按 [references/delivery-note-template.md](references/delivery-note-template.md) 输出，至少包含：变更范围、关键规范决策、针对本次变更的遵循/偏离原因、实际应用的框架条款与执行的验证结果、验证命令与显式退出码及结果标记行、`run_checks.py` 机检结果、测试结果与覆盖范围、可读性修剪记录、未执行检查与原因、BLOCKED 项及解除条件。
+- 独立审查任务按 [references/implementation-review-template.md](references/implementation-review-template.md) 输出评审记录（发现清单、证据位置、结论与阻断项）。
 - 后端交付前按 java-guide「交付自查清单」逐项核对本次变更直接影响范围；未修改代码不追溯达标，兼容性未应用条款与历史问题分别如实报告。
 - 交付前对本次变更范围执行 [references/readability-refactoring.md](references/readability-refactoring.md) 的可读性修剪：结构信号逐条判定，记录修剪点与未修剪原因；修剪保持行为等价并复跑受影响检查。
 - 交付说明列出关键规范决策、针对本次变更的遵循/偏离原因、实际应用的框架条款与执行的验证结果；未执行的检查明确写「未执行」，不虚构通过。
 - 验证与门禁命令以退出码为成败判据：执行后显式取退出码（`cmd > log 2>&1; code=$?` 形态或 `set -o pipefail`），不以 `cmd | tail`、`cmd && echo` 一类管道或链式形态下「通过」结论——管道退出码取末段命令、`&&` 后续命令无条件执行，失败被伪装成通过（实测：24 个 lint 违例时 `npm run lint | tail` 照常打印通过标记）；声称通过时同时出示退出码与结果标记行（`BUILD SUCCESS`、`Tests run`、零 problems 一类命令自身判定），输出与退出码不一致时以失败侧为准。
 
-## 边界
+## 质量验收与阻断
+
+- 完成判定：适用条款均已核对；`run_checks.py` 退出码 0 且输出「骨架机检：全部通过」；项目级 quick/full 或项目既有等价检查退出码 0 并出示结果标记行；受影响测试通过且结果标记行可核对；可读性修剪完成并记录；契约、数据库、迁移等同步要求在适用时完成。
+- 失败判定：任一适用机检出现违例、构建或测试退出码非零、输出与退出码不一致均判失败，按失败修复并复跑受影响检查；禁止以下降口径、删除检查或忽略违例换取通过。
+- 阻断（BLOCKED）：参考文件、构建工具链、测试环境或机检脚本缺失，必需契约/DDL 基线未确认，或框架/数据库等外部依赖不可用时，标记 BLOCKED 并写明阻塞范围、未执行项与解除条件；警告、跳过与未运行不视为通过；未执行的检查明确写「未执行」，不虚构通过。
+- 验证命令的退出码必须显式取得（见「输出契约」退出码判据），仅看输出日志不作通过依据。
+
+## 协作边界
 
 本规范是项目规范的补充，供编码、自检与审查时引用；静态规范和自动检查不能互相替代。项目已有约定与本规范冲突时项目优先，偏离记录进交付说明。
 
 - 技术栈选型与版本基线归 mv-engineering-governance，需求与验收归 mv-requirements-engineering，系统架构与集成决策归 mv-architecture-design，工程文档与图件归 mv-technical-documentation；出包与镜像构建、部署归 mv-delivery-engineering；安全政策与安全评审归 mv-security-engineering。
+- 跨专业业务开发任务由 mv-application-development 按需编排；独立只读代码审查与阻断判定归 mv-code-review；数据库契约归 mv-database-engineering、接口契约归 mv-integration-engineering。
 - 前端与跨端写法归 mv-frontend-engineering；测试的分层口径、写法与证据归 mv-testing-engineering；schema、迁移与 DDL 工程归 mv-database-engineering；通信契约（包络、错误码公式、幂等键、消息体）归 mv-integration-engineering。
 - 测试的构建期执行通道（CI 步骤、流水线）由项目承担，本规范只定实现内容与底线。
 
@@ -148,3 +188,6 @@ description: 编写、修改、重构或审查 Java 后端业务代码时使用�
 - [references/java-guide.md](references/java-guide.md) — Java 后端通用工程条款：模块分层与命名、集合并发、API 错误码、RBAC、认证会话、验证码机制、限流与失败锁定、审计机制、外部调用、导出机制、枚举与值域建模、数据库事务、构建期机检清单与交付自查清单
 - [references/spring-guide.md](references/spring-guide.md) — Spring Boot 专属条款：事务、Web 校验、认证配置、国际化、配置绑定、JPA 数据访问、健康探测、LLM 集成
 - [references/readability-refactoring.md](references/readability-refactoring.md) — 交付前可读性修剪：结构信号判定标准、修剪流程与反目标
+- [references/delivery-note-template.md](references/delivery-note-template.md) — 后端交付说明模板：变更范围、规范应用与偏离、机械检查与构建证据、可读性修剪、自查清单、未执行与阻断。
+- [references/implementation-review-template.md](references/implementation-review-template.md) — 后端实现审查记录模板：审查范围、发现清单、机械检查核对、可读性修剪核对与结论。
+- 公共依赖与资产坐标见 [mv-engineering-governance references/enterprise-assets.md](../mv-engineering-governance/references/enterprise-assets.md)；数据库与接口契约分别见 mv-database-engineering 与 mv-integration-engineering。

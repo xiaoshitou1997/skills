@@ -1,0 +1,3 @@
+interface:
+  display_name: "代码审查"
+  short_description: "独立只读代码审查：按专业规范检查变更、按 BLOCKER/MAJOR/MINOR/NIT 分级、给出阻断判定与复验要求；不修改代码、不发布。"

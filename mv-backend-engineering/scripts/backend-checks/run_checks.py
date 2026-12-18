@@ -25,7 +25,7 @@ MODULES = [
 
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
-    failed = []
+    failed, blocked = [], []
     for mod in MODULES:
         script = os.path.join(HERE, mod)
         result = subprocess.run([sys.executable, '-I', script, root],
@@ -35,13 +35,16 @@ def main():
                 print(line)
             elif line and not line.endswith('零违例）'):
                 print('%s: %s' % (mod, line))
-        if result.returncode not in (0,):
-            failed.append(mod)
-            if result.returncode == 2:
-                print('%s: %s' % (mod, result.stderr.strip()), file=sys.stderr)
-        elif result.returncode == 2:
+        if result.returncode == 2:
+            blocked.append(mod)
             print('%s: %s' % (mod, result.stderr.strip()), file=sys.stderr)
+        elif result.returncode != 0:
             failed.append(mod)
+    if blocked:
+        print('骨架机检：BLOCKED（%s）' % ', '.join(blocked))
+        if failed:
+            print('骨架机检：同时存在违例（%s）' % ', '.join(failed))
+        sys.exit(2)
     if failed:
         print('骨架机检：未通过（%s）' % ', '.join(failed))
         sys.exit(1)

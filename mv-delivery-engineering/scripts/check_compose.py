@@ -97,7 +97,7 @@ def check_service(name, svc, rel):
 
 
 def find_compose_files(path):
-    if os.path.isfile(path) and os.path.basename(path) in COMPOSE_NAMES:
+    if os.path.isfile(path):
         return [path]
     found = []
     for dp, dns, fns in os.walk(path):
@@ -139,13 +139,13 @@ def main():
     if not os.path.exists(path):
         print('路径不存在：%s' % path, file=sys.stderr)
         sys.exit(2)
-    files = find_compose_files(path if os.path.isdir(path) else os.path.dirname(path))
+    files = find_compose_files(path)
     if not HAS_YAML:
         print('PyYAML 缺失——降级受限 YAML 子集解析（compose 常用形态；锚点/多文档不支持）', file=sys.stderr)
     check_env_gitignore(path if os.path.isdir(path) else os.path.dirname(path))
     if not files and not violations:
-        print('compose 编排机检：通过（未发现 compose 文件）')
-        return
+        print('compose 编排机检：NOT_RUN（未发现 compose 文件，不构成通过）')
+        sys.exit(2)
     for p in files:
         rel = os.path.relpath(p, path if os.path.isdir(path) else os.path.dirname(p))
         doc = parse_compose(load(p))

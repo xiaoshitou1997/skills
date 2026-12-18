@@ -7,6 +7,24 @@ description: 绘制工程图并本地渲染交付时使用：架构图、物理/
 
 面向 MV 团队的工程制图与文档配图：可编辑图源与本地渲染成品图片，图本身即交付物，不管图最终进不进文档；图进文档时负责放置与核验。references 是判据与做法真源，正文流程条目内「按 [xx]」指针是执行路由——交付图件前按涉及模式读对应文件对应节，不以正文摘要替代全文，不一致以 reference 为准。
 
+## 职责定位
+
+适用：架构图、物理/逻辑组网图、机架连线图、时序图、流程图、状态图、ER 图、类图、页面示意的图源编写、本地渲染成品，以及把图放入 Markdown/Word/PPT 并按图文一致核验。
+
+不适用：需求事实建模、架构方案与决策、网络方案设计、文档正文写作与评审、业务数据图表（统计图、仪表盘）、代码/镜像/部署。图只承载已确认方案的事实，不替用户设计组件与连接。
+
+## 触发契约
+
+frontmatter 的 `description` 是路由唯一真源。用户说画图、出一张图、换图、插图进入对应模式：从零绘制或重新生成走制图模式，修补文档内图片与位置走插图编排模式；Markdown 正文内联 Mermaid 块由写作侧直接撰写，不进入插图编排模式。需求事实归 mv-requirements-engineering，方案与架构决策归 mv-architecture-design，文档正文写作归 mv-technical-documentation；缺少已确认方案时先停在方案定稿，不边画边定方案。
+
+## 输入契约
+
+| 模式 | 必需输入 | 缺失处理 |
+| --- | --- | --- |
+| 制图 | 图的目的与受众、图种、已确认的要素资料（设备型号/数量、位置分区、链路两端与端口、带宽/网段、组件与调用方向、交互顺序等）、目标项目路径 | 按 diagram-elements.md 逐项核对；缺要素的标「待确认」并说明缺什么，不编造端口、IP、带宽、网段；资料内部矛盾时暂停该部分并询问用户 |
+| 插图编排 | 目标文档与格式（Markdown/Word/PPT）、成品图或可生成图已就绪、插入/替换位置与目标、图注编号责任方 | 成品图缺失先走制图模式；目标不唯一或锚点无法确定时停止，不猜「图注前最近一张图」 |
+| 换图 | 保留的图源、目标文档位置与现有图标识（drawing ID/名称或唯一锚点） | 目标图不唯一、含裁切/旋转/组合无法安全替换时停止并改用文档制作工具 |
+
 ## 脚本位置
 
 `SKILL_ROOT` 必须显式设为本次加载的 skill 目录，不能假设环境已提供；脚本路径恒加引号。命令从用户项目目录执行，不在 skill 目录内产生运行时文件。
@@ -17,6 +35,23 @@ python3 "$SKILL_ROOT/scripts/layout_gen.py" --help
 bash "$SKILL_ROOT/scripts/render_diagram.sh" --help
 python3 "$SKILL_ROOT/scripts/office_figures.py" --help
 ```
+
+### 失败阻断
+
+- `layout_gen.py` 断言失败（文字超宽、直落不在目标框内、扇入放不下、未声明 style/tone、镜像派生重复）即失败：按报错回改 spec 重跑，不绕过断言、不手改产物坐标、不把失败当已生成。
+- `layout_gen.py` 非零退出（包括 spec JSON 解析错误）时保留报错与 spec，不交付残缺 HTML。
+- `render_diagram.sh` 退出码 3（输入不存在、无本机 Chrome/Edge、浏览器渲染失败、未产出 PNG）即 BLOCKED：如实报告缺失，保留图源并注明未渲染，不虚构成品；`--width`/`--height` 必须与画布一致。
+- `mmdc` 等工具缺失时保留图源并注明未渲染；时序图可改用 layout_gen 的 sequence 模板，不隐式联网安装依赖。
+- `office_figures.py` 拒绝执行（目标不唯一、PNG/Office 包无效、匹配多处、不支持的绘图类型）即失败：停止并在新路径输出，不覆盖原文件。
+
+## 执行步骤
+
+1. 判定任务模式（制图或插图编排）与图种，按输入契约核对来源要素，缺项列「待确认」；缺已确认方案时回到 mv-architecture-design，不自行设计。
+2. 制图任务：按 `spec-templates.md` 选取图源骨架，依据图种与要素清单写 spec 或 Mermaid/PlantUML 图源；精确摆放图先写 spec 再运行 `layout_gen.py` 生成自包含图源。
+3. 渲染成品：优先使用当前会话已配置的浏览器预览/截图能力；无该能力时运行 `render_diagram.sh` 发现本机 Chrome/Edge 无头渲染，窗口尺寸与图源画布一致，评审与文档用图倍率 ≥2x。
+4. 核验：按 diagram-elements.md 与 visual-grammar.md 打开成品核对文字不溢出、连线不穿节点、图例完整、方向一致、黑白可辨，并逐项回对来源事实；不通过回到图源修改后重渲染。
+5. 插图编排任务：按 rendering.md 判定嵌入形式，按 office-figures.md 对 Word/PPT 列出目标、选择唯一锚点或 ID 后插入/替换到**不同输出路径**，写出后复查图文一致与文件可打开性。
+6. 交付：按输出契约写出交付说明与核验结果，未执行检查如实标注。
 
 ## 制图模式
 
@@ -30,7 +65,7 @@ python3 "$SKILL_ROOT/scripts/office_figures.py" --help
 工作流：
 
 1. 判定图种与要素：明确图的用途与受众（评审、HLD 附件、汇报、交付档案），按 [图种与要素清单](references/diagram-elements.md) 判定图种，并对照该图种必备要素逐项核对来源资料——设备与型号、位置分区、链路两端与端口、带宽、网段、组件与调用方向、交互顺序等。缺的要素先向用户与项目资料取得，取得不了的按「待确认」标注并说明缺什么，不编造取值。
-2. 选图源：需要精确摆放的图（组网图、机架连线图、架构分层图、页面示意）用 HTML+内联 SVG，坐标由 layout_gen 从 spec 生成；时序、状态、ER、类图与结构简单的流程图用 Mermaid，需要特定 UML 语法时选 PlantUML。画法判定（通道分配、对称、布局取舍）按 [图面语法](references/visual-grammar.md)，画法与渲染细节按需读取 [SVG 图源与渲染](references/svg-diagrams.md)。
+2. 选图源：需要精确摆放的图（组网图、机架连线图、架构分层图、页面示意）用 HTML+内联 SVG，坐标由 layout_gen 从 spec 生成；时序、状态、ER、类图与结构简单的流程图用 Mermaid，需要特定 UML 语法时选 PlantUML。画法判定（通道分配、对称、布局取舍）按 [图面语法](references/visual-grammar.md)，画法与渲染细节按需读取 [SVG 图源与渲染](references/svg-diagrams.md)，结构骨架取 [图源模板](references/spec-templates.md)。
 3. 绘制图源：精确摆放的图先写 spec（JSON，格式见 `layout_gen.py --help`），运行 `python3 "${SKILL_ROOT}/scripts/layout_gen.py" spec.json "fig-src/<图名>.html"` 生成自包含图源；本机无 mermaid CLI 时时序图用 layout_gen 的 sequence 模板。生成器断言失败（文字超宽、直落不在目标框内等）按报错回改 spec 重跑，不绕过；生成器未覆盖的局部才在产物上手调，手调不破坏网格与间距。图源不引用外网资源，组件与链路命名与用户资料术语一致。修改先改 spec 或图源。
 4. 渲染成图：优先使用当前会话已配置的浏览器预览/截图能力；无该能力时用 `render_diagram.sh` 发现本机 Chrome/Edge 无头渲染，窗口尺寸与图源画布一致，倍率按目标用途设定（评审与文档用图 ≥2x）。浏览器缺失时如实报告缺失，保留图源并注明未渲染，不虚构成品。
 5. 核验交付：打开成品核对文字不溢出、连线不穿节点、图例完整、方向一致，并逐项回对来源事实；交付说明写出图源与图片位置、依据哪些资料、待确认要素清单、渲染方式与核验结果。
@@ -51,6 +86,24 @@ python3 "$SKILL_ROOT/scripts/office_figures.py" --help
 
 写文档需要配图时，写作侧编排内容并核对图文事实：先由制图模式产出可编辑图源与渲染成品，再由插图编排模式插入并核验；Markdown 正文中的内联 Mermaid 块属于正文写作，由写作侧直接撰写，不由本模式代写正文。
 
+## 输出契约
+
+| 产物 | 位置与命名 | 最小必填内容 |
+| --- | --- | --- |
+| 可编辑图源 | 目标项目 `fig-src/<图名>.html` 或 `.mmd`（及 spec JSON） | 自包含、无外网资源、可由 spec 再生成；生成器断言通过 |
+| 成品图片 | 目标项目 `fig-out/<图名>.png` | 由对应图源本地渲染；尺寸/倍率与用途匹配；若未渲染则无此文件并注明 |
+| 交付说明 | 回复或交付记录 | 图源与图片位置、依据资料清单、待确认要素清单、渲染方式与倍率、核验结果、未执行检查（明确写「未执行」） |
+| 文档内图件 | 目标文档的新输出路径 | 使用唯一锚点或 ID 插入/替换；图注编号与正文对应；原文件不被覆盖；复查记录齐全 |
+
+验证结果如实记录：未执行的检查明确写「未执行」，不写成「通过」；只有 PNG 的图不称可编辑图源。
+
+## 质量验收
+
+- 完成：图源与成品图对应且均存在；生成器断言与渲染命令退出码 0；按 diagram-elements.md 逐项回对来源并写出待确认清单；图面检查通过（无溢出、不穿节点、图例完整、方向一致、黑白可辨）；插图任务完成图文一致与文件打开性核验。
+- 失败：`layout_gen.py` 断言失败或渲染退出码非 0、成品核验不通过、图文事实不一致即失败；回到 spec/图源修正后重渲染，不直接改成品图。
+- 阻断：本机无 Chrome/Edge、无 `mmdc`、无目标文档制作能力或必需要素资料缺失时记为 BLOCKED 并写明缺失项；保留图源与已确认内容，不虚构成品、不用在线渲染服务绕过本地约束。
+- 脚本非零退出、警告、SKIP、只完成 ZIP/XML 检查而未做视觉检查均不记为通过；未执行项必须显式写出。
+
 ## 硬约束
 
 - **先要素后画图**：组件、连接与标注必须来自用户确认的资料；缺要素的链路标「待确认」并说明缺什么，不编造端口、IP、带宽、网段。
@@ -60,7 +113,7 @@ python3 "$SKILL_ROOT/scripts/office_figures.py" --help
 - **本地渲染**：不把含真实组网信息的图源上传在线渲染服务；不使用隐式联网安装依赖的 `npx`。
 - **披露最小化**：内网地址、设备型号按用户披露范围呈现，不向图外扩散；产物只写在用户项目内。
 - 换图先换保留的图源并重渲染（制图模式的渲染流程），不直接修改成品图；真实页面截图保持来源与时间可追溯。发现成品图与正文事实不一致时停下核对来源，不为版面美观补造或修改图的内容。
-- 处理含敏感信息的图不上传在线服务。依赖缺失时报告缺失，不默默调用会联网安装依赖的 `npx`。
+- 处理含敏感信息的图不上传在线服务。依赖缺失时报告缺失，不调用会联网安装依赖的 `npx`。
 - 保持目标格式可用。Office 文件只能向**不同的输出路径**写入；先预览定位候选项，目标不唯一时停止，绝不以“图注前最近一张图”自动修改。
 - Word/PPT 替换只改变被选中的一张图；即便几处共用同一媒体文件，也不能覆写原媒体使其他位置一起变化。
 - 不把 Markdown 的 Mermaid 块直接当作 Word/PPT 图片交付；图源、图片、目标文档三者均应存在且对应。
@@ -70,15 +123,16 @@ python3 "$SKILL_ROOT/scripts/office_figures.py" --help
 
 制图与插图编排产物在其小节内写明；验证结果如实记录，未执行的检查明确写「未执行」，不写成「通过」。
 
-跨 skill 边界：图的事实来源与业务约定归 mv-requirements-engineering，架构决策归 mv-architecture-design，文档正文写作与评审归 mv-technical-documentation；本 skill 不定方案、不写正文、不造组件。业务代码、镜像构建与部署、Git 短文本各归其 skill。数据图表（统计图、仪表盘）与网络方案设计不归本 skill。
+跨 skill 边界：图的事实来源与业务约定归 mv-requirements-engineering，架构决策归 mv-architecture-design，文档正文写作与评审归 mv-technical-documentation；本 skill 不定方案、不写正文、不造组件。业务代码、镜像构建与部署、Git 短文本各归其 skill。数据图表（统计图、仪表盘）与网络方案设计不归本 skill。唯一真源：图种要素在 diagram-elements.md，画法在 visual-grammar.md，spec 字段与渲染在 svg-diagrams.md 与 spec-templates.md，文档侧嵌入在 rendering.md，Office 操作在 office-figures.md。
 
 ## 参考
 
-按需读取，不全文加载——参考文件是判据与做法的真源，正文条目内「按 [xx]」指针是执行路由，交付前按涉及模式读对应文件对应节作答，不以正文摘要替代：
+按需读取，不全文加载——参考文件是判据与做法的真源，正文条目内按 [xx] 指针是执行路由，交付前按涉及模式读对应文件对应节作答，不以正文摘要替代：
 
 - [references/diagram-elements.md](references/diagram-elements.md) — 各图种的判定边界、必备要素与图例标注约定，画前核对与画后回对以此为准。
 - [references/visual-grammar.md](references/visual-grammar.md) — 四层画法理论（一图一问、位置编码结构、通道分配表、图例=承诺清单），决定图怎么画得可读。
 - [references/svg-diagrams.md](references/svg-diagrams.md) — layout_gen spec 用法、表达层通道字段、HTML/SVG 图源规范、Mermaid 适用边界与本地渲染命令。
+- [references/spec-templates.md](references/spec-templates.md) — 目录命名约定与 layout_gen 分层/时序、Mermaid 的可复制结构骨架。
 - [references/rendering.md](references/rendering.md) — 文档侧嵌入判定与图片核验。
 - [references/office-figures.md](references/office-figures.md) — Word/PPT 插入与替换命令、定位和文档核验。
 - `fig-demo/` — layout_gen 演示图集（spec 与成品对照样例），作 spec 书写参照。

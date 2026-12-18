@@ -1,6 +1,6 @@
 # API 契约
 
-前后端与系统间通信的契约层真源：统一包络、HTTP 状态映射、错误码语义与编号公式、通用错误域、RESTful 端点形态、写接口幂等键。本文件是契约唯一真源；Java 实现形态（错误码枚举定型、LocaleKeys 派生公式、ServiceException 与 Asserts、全局异常处理器接线、脱敏序列化）归 mv-backend-engineering java-guide「API 与错误」；前端消费实现归 mv-frontend-engineering。回答契约问题按本文件对应节作答，不以其他文件概要替代。
+前后端与系统间通信的契约层真源：统一包络、HTTP 状态映射、错误码语义与编号公式、通用错误域、RESTful 端点形态、写接口幂等键。本文件是契约唯一真源；Java 实现形态（错误码枚举定型、LocaleKeys 派生公式、ServiceException 与 Asserts、全局异常处理器接线、脱敏序列化）归 mv-backend-engineering java-guide「API 与错误」；前端消费实现归 mv-frontend-engineering。回答契约问题按本文件对应节作答，不以其他文件概要替代。优先级：用户明确需求与项目已采纳契约 → 本文件 → 工具默认。契约变更流程见 [contract-change.md](contract-change.md)；变更记录与评审记录模板见 [api-change-template.md](api-change-template.md) 与 [contract-review-template.md](contract-review-template.md)。
 
 ## 统一包络与响应形态
 
@@ -49,3 +49,44 @@
 ## 写接口幂等键
 
 - 写接口幂等键：创建类 POST 与动作子路径端点必须携带客户端生成的 `Idempotency-Key` header（意图标识——同一意图的多次请求携带同一键，键从哪来由客户端定），缺键 400 拒绝；PUT 全量更新、DELETE、GET 天然幂等豁免（HTTP 语义），multipart 上传豁免（大 body 不进缓存域）。服务端按「键+主体+请求指纹」联合校验（不同主体同键不冲突），重放语义三分：同键同指纹已完成→直接返回原响应（不重执行），同键执行中→409，同键不同指纹→409（同键不同请求=客户端缺陷）；记录 TTL 24h 基线（项目可上调不下调），过期后键可安全复用。机制收敛在 `-common` 幂等机制件（Filter+记录表，骨架字面见 common-skeleton「idempotency/」），第二份幂等实现即设计错误。
+
+## 限流响应
+
+- 入口与关键下游限流命中时返回 HTTP `429` 与包络码 `COMMON_TOO_MANY_REQUESTS`（`100010`），并设置响应头 `Retry-After`（窗口剩余秒数）；重发间隔未到的验证码场景归 `COMMON_OTP_RESEND_TOO_FREQUENT`（`100017`，`429`）。
+- 客户端收到 `429` 按 `Retry-After` 等待，不在同一请求链路立即重试；服务端限流实现（Filter/网关/机制件）与阈值来源归 mv-backend-engineering 与容量评估，本文件只定响应契约。
+
+## 异步消息与 Webhook 契约（最小场景）
+
+异步通道不做预设立法，真实场景出现时按以下最小方法执行，不虚构本域提供消息运行时或 Webhook 框架：
+
+1. 确认通道与载体：明确 broker/渠道（团队技术栈基线 RabbitMQ 或经 mv-engineering-governance 依赖流程批准的中间件）、生产方与消费方边界、是否跨系统。业务同步/异步选型归 mv-architecture-design。
+2. 定义消息体与公共包络：异步消息体为命名类型（`message/` 包落位与代码形态归 mv-backend-engineering），必带 `eventId`（`UUID`，生产方按事件生成全局唯一值）与 `occurredAt`（`Instant`，事件发生时刻），业务字段随消息类型声明；不得用 `Map<String, Object>` 等动态容器承载业务消息。机检 `check_structure.py` F5 校验消息体同时具备 `eventId` 与 `occurredAt`，缺任一字段即违例。
+3. 定义幂等与重放语义：生产方投递与重试按至少一次语义设计；消费方以 `eventId` 去重，将去重记录与本地业务副作用置于同一事务，重复投递只执行一次业务副作用；不宣称恰好一次。解析容忍未知字段、不放过缺失必填字段。消息格式破坏性变更走新事件类型或显式版本共存窗口，变更单按 [contract-change.md](contract-change.md) 登记。
+4. Webhook 入站回调：回调端点落本方对外面（external 面路由与实现归 mv-backend-engineering），按第三方签名校验规则验签（凭据与签名材料归 mv-security-engineering 与外部集成契约），以外部事件 id 作为去重键写入幂等记录，回调业务只执行一次；第三方重放与超时重试按至少一次处理，不依赖第三方保证只投一次。
+5. 验证与留档：消息包络以 F5 机检为自动化判据；幂等、重放、签名与回调去重目前无专用机检，按 [contract-review-template.md](contract-review-template.md) 人工评审并附测试或联调证据（测试执行归 mv-testing-engineering）。缺失机检/测试环境时记录未执行或 BLOCKED，不声称已验证。
+
+## 第三方集成契约（防腐层、超时与重试）
+
+- 边界契约：每个外部系统一段 `integration/{系统}/`，三方协议线格式件与外部 SDK 类型不越出防腐层，业务层只依赖本方命名类型与集成出口门面；落位与实现形态见 mv-backend-engineering java-guide「外部调用与外部数据」，集成模式（Outbox、Saga、熔断限流）见 mv-architecture-design integration-patterns。本域要求在变更记录中登记该集成的契约面。
+- 每次第三方集成在 [contract-review-template.md](contract-review-template.md) 逐项登记：提供方与接口、鉴权与签名方式（凭据引用不写明文）、连接/读取/整体超时预算及与上游请求超时的关系、重试分类（未送达的连接失败/连接超时可重试；读取超时送达未知需幂等保护；4xx 语义拒绝不重试）、尝试上限与退避、`429`/`5xx` 处理（含 `Retry-After`）、外部错误到本方错误码的映射、降级或兜底响应、回调验签与去重、日志脱敏。具体默认超时数值、退避实现与重试上限以 mv-backend-engineering java-guide「外部调用与外部数据」为真源，本文件不另立第二套数值。
+- 外部返回的成功标志不替代本方执行结果确认；外部关键标识不直接作为授权或资金等敏感决策依据（通用外部输入判据见 mv-testing-engineering / mv-security-engineering 对应条款）。
+- 外部契约变更按 [contract-change.md](contract-change.md) 判定兼容性并记录消费方影响；防腐层必须有契约测试或测试环境联调证据，证据缺失时标未执行或 BLOCKED。
+
+## 契约机检与人工判据
+
+机检复用 mv-backend-engineering `scripts/backend-checks/`，不另造第二套检查器；判据与条款同源，机检映射与局限见该目录 README：
+
+| 判据范围 | 检查器与编码 | 覆盖内容 |
+| --- | --- | --- |
+| 载体形态与命名 | `check_contracts.py` A1-A7 / B1-B4 / C1-C5 / E1-E4 | 载体类名与文件一致、条目三态与方向一致性、嵌套中性命名、单字段直通包装、Page 族止步 Service、集成层不消费本方契约载体、字段形态与投影、Req/Resp 词形；不验证运行期行为 |
+| 错误码与校验 | `check_resources.py` R6 / R11 / R13 | 错误码枚举唯一性与同枚举高三位同段、校验消息矩阵完备、校验容量与迁移列容量一致 |
+| 消息包络 | `check_structure.py` F5 及载体包规则 | 异步消息体必带 `eventId` 与 `occurredAt`；消息体落位与字段形态 |
+| 统一入口 | `run_checks.py <项目根>` | 依次执行后端六模块，任一非零即整体非零；项目未携带脚本时以仓库真源 mv-backend-engineering `scripts/backend-checks/` 对项目根只读执行 |
+
+执行方式：`python3 <项目根>/scripts/backend-checks/run_checks.py <项目根>`（单模块可执行 `check_contracts.py <项目根>`），显式取退出码并记录结果标记行；缺失脚本或未执行记 BLOCKED，不以警告充当通过。
+
+人工判据（文本机检不覆盖，按 [contract-review-template.md](contract-review-template.md) 逐项评审）：包络字段与响应结构、HTTP 状态映射、错误码业务语义唯一且域分配表已更新、RESTful 端点形态与动作命名、分页与排序契约、写接口幂等键与重放三分语义、限流 429/Retry-After、第三方超时重试与错误映射、异步消息幂等与 Webhook 去重、契约兼容性分级。评审结论记录证据与未验证项。
+
+## 边界
+
+本文件是契约层唯一真源：定义包络、HTTP 状态映射、错误码语义与编号公式、通用错误域、RESTful 端点形态、写接口幂等、限流响应、异步消息与 Webhook 最小契约、第三方集成契约面及机检/人工判据。服务端实现、机制件接线与防腐层代码写法归 mv-backend-engineering；前端消费实现归 mv-frontend-engineering；同步/异步选型与集成模式归 mv-architecture-design；凭据与签名材料安全政策归 mv-security-engineering；契约变更流程见 contract-change.md，跨版本退役与消费方迁移执行归 mv-software-evolution。

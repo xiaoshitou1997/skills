@@ -1,6 +1,6 @@
 # H5 Profile（移动 H5）
 
-适用范围：移动 H5 形态的设计体系落位——本形态在白名单内的差异面与形态专属判据。移动 H5 现态载体为 uni-app（Android+iOS App 与内嵌 H5 同源构建）；React H5、Taro 按运行时形态登记表按项目确认。体系总则见 SKILL.md「体系总览」；本文只写 H5 差异面。
+适用范围：移动 H5 形态的设计体系落位——本形态在白名单内的差异面与形态专属判据。移动 H5 现态载体为 uni-app（Android+iOS App 与内嵌 H5 同源构建）；React H5、Taro 按运行时形态登记表按项目确认。体系总则见 SKILL.md「体系总览」；本文只写 H5 差异面。**首发范围**：Admin Profile 为 P2 首发验收范围；本 Profile 保留兼容支持，H5/Portal 扩展延期至后续阶段。
 
 ## 白名单差异面
 

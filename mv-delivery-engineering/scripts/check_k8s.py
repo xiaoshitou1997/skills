@@ -198,8 +198,8 @@ def main():
     if not HAS_YAML:
         print('PyYAML 缺失——降级受限 YAML 子集解析（锚点不支持）', file=sys.stderr)
     if not files:
-        print('k8s manifest 机检：通过（未发现 manifest）')
-        return
+        print('k8s manifest 机检：NOT_RUN（未发现 manifest，不构成通过）')
+        sys.exit(2)
     for p in files:
         rel = os.path.relpath(p, path if os.path.isdir(path) else os.path.dirname(p))
         for doc in parse_yaml(load(p)):

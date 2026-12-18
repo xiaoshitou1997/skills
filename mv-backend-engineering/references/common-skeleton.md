@@ -2439,3 +2439,5 @@ class UserApiIntegrationTest {
     }
 }
 ```
+
+边界：本文件是 `-common` 机制固定件的字面定义；行为判据与条款解释见 [java-guide.md](java-guide.md) 与 [spring-guide.md](spring-guide.md)，骨架符合度机检见 `scripts/backend-checks/`。

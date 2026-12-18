@@ -11,7 +11,7 @@ skills 的编写、立法与校验规则；新建或重构 skill 时逐项核对
 3. 写正文：定位语、SKILL_ROOT 段、任务步骤、硬约束、输出（「正文（SKILL.md）」与「章节骨架与句式」）。
 4. 超出正文的细节下沉 references，单主题一文件（「正文（SKILL.md）」）。
 5. 有脚本时按脚本纪律编写，运行时状态落点按「运行时目录」约定（「脚本」「运行时目录」）。
-6. 注册：`tests/validate_bundle.py` 的 `SKILLS` 集合、`README.md` 表格；改名或移除时加同步脚本 STALE 清单（「校验与同步点」第 2 条）。
+6. 注册：任务真源 `mv-engineering-governance/registries/capabilities.yaml` 的 `skills`（阶段、生命周期）与 `capabilities`（能力域→skill 映射）登记、`README.md` 表格；`tests/validate_bundle.py` 消费登记表并校验声明与磁盘目录一致；改名或移除时加同步脚本 STALE 清单（「校验与同步点」第 2 条）。
 7. 全量过一遍「校验与同步点」。
 8. 为 description 加触发正反例并实测（「触发契约评测」）。
 9. 核对与其他 skill 的边界句式：职责归属清楚，允许同一任务按阶段合理协作（「章节骨架与句式」）。
@@ -103,7 +103,7 @@ skills 的编写、立法与校验规则；新建或重构 skill 时逐项核对
 改动后必须全部过一遍：
 
 1. `python3 tests/validate_bundle.py`：skill 集合；frontmatter 标量子集结构、字段唯一、必填元数据、名称格式/限长及目录一致；description 非空/限长；SKILL.md 正文行数（不含 frontmatter）；所有 Markdown 的显式本地链接目标存在性（不验证锚点）；skill 正文与 README 纯文本提及的 `mv-*` 名称解析到已发布 skill（改名漂移兜底，docs/ 的抽象占位不在扫描范围）；正文脚本/模板路径与 SKILL_ROOT 声明；复制脚本一致性；`agents/openai.yaml` 存在时 `display_name` 与 `short_description` 非空引号字符串且短描述 ≤200 字符（弱校验，不比对与 description 的措辞一致，SKILL.md description 为准）；治理登记表六张（capabilities/gates/rules/exemptions/profiles/compatibility）schema 与交叉解析；Bash/Python 语法。
-2. 新增/改名 skill → `mv-engineering-governance/registries/capabilities.yaml` 的 skills 表（阶段归属）与 capabilities 表（能力映射）、`README.md` 表格、相关引用及同步脚本的 STALE 清单；改名涉及运行时子目录时同步脚本常量与文档，并给出一次性迁移命令。
+2. 新增/改名 skill → `mv-engineering-governance/registries/capabilities.yaml` 的 skills 表（阶段归属与 `first-release`/`compatibility` 生命周期）与 capabilities 表（能力域→skill 映射）、`README.md` 表格、相关引用及同步脚本的 STALE 清单；改名涉及运行时子目录时同步脚本常量与文档，并给出一次性迁移命令。
 3. 新增/修订强制性条款或批准例外 → 同批登记 `mv-engineering-governance/registries/rules.yaml`（唯一编号、owner、真源锚点、等级、验证绑定、例外政策）或 `registries/exemptions.yaml`（例外七要素）；登记由 validate 的 GOV-REGISTRY 门机检，未登记的强制条款视为未立项。
 4. 行为类改动 → `tests/test_workflows.py`、`tests/test_enhancements.py`，必要时补离线用例（假 docker/假 ssh stub 风格）；`test_workflows.py` 直接运行默认并行，支持 `-k <子串>` 筛选（可多次、任一命中），日常按改动精准跑对应用例，全套留给发布前。
 5. description 或触发边界改动 → `python3 tests/run_trigger_evals.py <skill>` 在隔离环境评测该 skill 正反例；CLI 或凭据缺失时明确记为未执行，并按 `tests/trigger_cases.py` 人工核对，不能把人工核对写成真实路由通过。

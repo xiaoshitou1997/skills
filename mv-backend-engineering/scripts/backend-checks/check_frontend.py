@@ -169,11 +169,16 @@ def check_locale_parity(root):
             for km in re.finditer(r"^\s*(?:['\"]?)([\w.]+)(?:['\"]?)\s*:", content, re.M):
                 key_sets.setdefault(lang, set()).add(km.group(1))
                 file_of[lang] = rel
-    if {'zh', 'en'} <= set(key_sets):
-        for k in sorted(key_sets['zh'] - key_sets['en']):
-            violations.append(('FE5', file_of['zh'], 1, '文案 key %s 缺 en-US 双语' % k))
-        for k in sorted(key_sets['en'] - key_sets['zh']):
-            violations.append(('FE5', file_of['en'], 1, '文案 key %s 缺 zh-CN 双语' % k))
+    if key_sets:
+        for lang, label in (('zh', 'zh-CN'), ('en', 'en-US')):
+            if lang not in key_sets:
+                other = 'en' if lang == 'zh' else 'zh'
+                violations.append(('FE5', file_of.get(other, '<locale>'), 1, '缺少 %s 文案资源（双语资源须同时存在）' % label))
+        if {'zh', 'en'} <= set(key_sets):
+            for k in sorted(key_sets['zh'] - key_sets['en']):
+                violations.append(('FE5', file_of['zh'], 1, '文案 key %s 缺 en-US 双语' % k))
+            for k in sorted(key_sets['en'] - key_sets['zh']):
+                violations.append(('FE5', file_of['en'], 1, '文案 key %s 缺 zh-CN 双语' % k))
 
 
 def check_client_storage_secrets(root):
@@ -217,6 +222,9 @@ def main():
         print('项目根不存在：%s' % root, file=sys.stderr)
         sys.exit(2)
     root = os.path.abspath(root)
+    if not (os.path.isfile(os.path.join(root, 'package.json')) or os.path.isdir(os.path.join(root, 'src'))):
+        print('不是前端项目根（缺 package.json 与 src/）：%s' % root, file=sys.stderr)
+        sys.exit(2)
 
     check_ts_contract(root)
     check_dangerous_html(root)

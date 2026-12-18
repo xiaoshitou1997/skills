@@ -4,7 +4,7 @@
 
 ## 后端
 
-0. 企业 Java 资产可用性判定先行：资产仓 mv-foundation 的 java-service 薄模板有可用版本时，后端骨架从模板实例化起步（复制 + 改名映射，见模板 README；模板自带 CI 工作流与机检步，机检脚本由第 3 条装位）；模板已承载的装配件——横切骨架固定件（包络/列表容器/全局异常处理/机制件/安全双链，运行时以 `mv-boot-starter` 依赖获得）、探针接线、JSONB FormatMapper、首迁机制表与访问控制表——不重写，第二真源即漂移。资产不可用期跳过本条，按 1-8 手工装配。
+0. 公共 Java 资产可用性判定先行：先读 mv-engineering-governance references/enterprise-assets.md 确认 Java Foundation 与模板的版本、候选/正式状态；可用时在资产仓 mv-foundation 检出用 `node templates/bootstrap.mjs --template admin-fullstack ... --target <目标目录>`（仅后端用 `java-service`）确定性实例化，`--dry-run` 预览，重复执行幂等跳过，模板生成文件被修改即冲突退出码 2 且不覆盖，拒绝符号链接穿越。模板已承载的装配件——横切骨架固定件（包络/列表容器/全局异常处理/机制件/安全双链，运行时以 `mv-boot-starter` 版本化依赖获得）、探针接线、JSONB FormatMapper、幂等重放元数据迁移、首迁机制表与访问控制表、CI 守卫接线——不重写，第二真源即漂移；业务件与机检脚本（第 3 条）按清单落位。资产不可用时记录阻塞，按项目确认的手工装配范围落位，不复制公共运行时代码。
 1. 聚合 POM：Maven + mvnw，模块按布局判据划分，版本对齐基线（Spring Boot 4.0.x、JDK 25）。
 2. 依赖纳栈：基础设施依赖不跨项目共享，按项目范围把 PostgreSQL、Redis、RabbitMQ、RustFS 或 SFTPGo 纳入项目部署栈（一项目一 stack/ns，编排、healthcheck、凭据注入按 mv-delivery-engineering 的 compose 条款）；数据库使用 Flyway（`V1__init.sql`）。
 3. 横切骨架：统一包络类 `Result`（code/message/data）与统一列表容器 `PageResp<E>`（pageNumber/pageSize/total/items，分页全字段、非分页单页全集）、列表入参基类 `PageReq`（pageNumber/pageSize + 常量与归一 setter）、全局异常处理器（`GlobalExceptionHandler`）、错误码枚举包、双语资源文件（`messages_zh_CN`/`messages_en_US`）、SLF4J 日志配置、`@ConfigurationProperties` 配置类骨架、机检脚本集（mv-backend-engineering `scripts/backend-checks/` 整体复制进项目 CI，构建期首步 `run_checks.py`）。
@@ -15,9 +15,9 @@
 
 ## 运营管理后台
 
-1. 起步基线按 mv-frontend-engineering vite-spa-guide「后台基线」判定落位：企业前端资产可用时从企业资产起步；资产未可用期间以 shadcn-admin（github.com/satnaing/shadcn-admin）直接二开为基准起步：Vite + React SPA + TypeScript strict + shadcn-ui（TailwindCSS + RadixUI）+ TanStack Router（栈细节以 shadcn-admin 为权威）。
-2. 衍生裁剪：与当前项目无关的元素删干净——模板演示数据、示例页面（tasks/users/charts 一类模板自带页面）、无关菜单项与按钮全部移除，侧栏导航数据裁剪到只剩当前项目菜单，删除不用的示例路由并清理路由树；认证布局壳保留、模板自带第三方认证示例随裁剪移除，认证层替换为项目认证。
-3. 接入骨架：服务层封装（统一 base URL、包络解析、超时与取消）、双语文案骨架、错误码映射、RBAC 权限标识消费（多用户系统）。
+1. 首发标准工程从企业 Admin 薄模板实例化（`admin-fullstack` 的 `app-web` 或 `react-admin`），按 mv-engineering-governance references/enterprise-assets.md 消费版本化 `@xiaoshitou1997/design-tokens`、`core`、`ui`、`app-shell`、`test-support`（未正式发行标注本地候选）；不接受未经批准的第三方后台模板替代首发标准工程。既有项目或资产未可用且经项目确认时，按 mv-frontend-engineering vite-spa-guide「后台基线」的过渡基线（Vite + React SPA + TypeScript strict + 企业自建主题令牌与组件源文件通道 + 类型化路由，栈细节以项目确认的过渡基线模板为准）处理。
+2. 衍生裁剪：仅对过渡基线模板执行——与当前项目无关的元素删干净（模板演示数据、示例页面、无关菜单项与按钮全部移除，侧栏导航裁剪到只剩当前项目菜单，删除不用的示例路由并清理路由树）；认证布局壳保留、模板自带第三方认证示例随裁剪移除，认证层替换为项目认证。企业 Admin 模板只保留与实际功能对应的页面与菜单，按公共包消费条款接线。
+3. 接入骨架：服务层统一使用公共 `@xiaoshitou1997/core`（包络解析、超时与取消、幂等键工具）与 `@xiaoshitou1997/app-shell`（应用壳、会话、CSRF、请求层接线，含显式幂等键生命周期）；企业 Admin 模板已承载这些装配，不重新实现；双语文案骨架、错误码映射、RBAC 权限标识消费（多用户系统）按 mv-frontend-engineering 落位。
 4. 验收：dev server 启动；已确认认证范围时验证对接后端的真实登录，已确认真实列表及权限范围时验证列表包络与权限点。未确认的认证或列表不构造业务功能；记录对应验收未执行及原因，不声称通过。
 
 ## 用户端网页
@@ -41,7 +41,7 @@
 2. `docs/` 与 `deploy/`：两目录必建并以 `.gitkeep` 占位入库；`docs/` 此后只放工程文档（PRD、HLD、LLD、ADR、API 文档等），`deploy/` 落 `compose.delivery.yml` 与交付用 `.env.<env>`（本地准备、未跟踪），编排编写按 mv-delivery-engineering 的 compose 条款执行。
 3. `.gitignore` 忽略 `.env*`、`node_modules`、构建产物目录，并以 `!.env.example` 放行不含真实密钥的样例；确认各模块样例可被 Git 跟踪、真实 env 文件仍被忽略。
 4. CI 样例入仓（见 repo-layout CI 条款）。
-5. 全端收尾：宿主前台直启逐端验证并记录证据。
+5. 全端收尾：宿主前台直启逐端验证并记录证据；本地验证收尾按项目类型复用资产仓验收入口（acceptance.mjs）、外部 PostgreSQL 冒烟（连接信息经环境变量注入）与业务 E2E（测试账号、浏览器路径经环境变量注入），证据目录放项目外临时目录，不提交凭据或证据。
 
 ## 项目 README
 

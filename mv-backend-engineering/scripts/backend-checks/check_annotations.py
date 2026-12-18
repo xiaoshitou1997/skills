@@ -332,8 +332,11 @@ def check_collaborator_field_names(root):
     协作对象）名字必须=类型名小驼峰——「功能即类型整体语义时名字与类型名重合，可机械核对」（L83 本体）；
     功能特化/同类型多实例的例外须经 @Qualifier 对应（L83 原文要求）——名字不重合且注入点无 @Qualifier
     即拦，不给改名建议以外的第三条路。集合类型字段豁免（集合与分页变量的语义，L83 明文）；
-    标量/包装类型字段不在协作对象域。"""
+    标量/包装类型字段不在协作对象域；enum 常量字段（如 ErrorCodeEnum 的 HttpStatus/int 数据字段）不是容器注入协作者，豁免本判据。"""
     for p, rel, content in java_tree(root):
+        # 只豁免真实 enum 声明文件（行首声明），字符串/注释里的 enum token 不构成豁免
+        if re.search(r'(?m)^\s*(?:(?:public|protected|private|abstract|final|static|sealed|non-sealed)\s+)*enum\s+\w+', content):
+            continue
         for m in re.finditer(r'private\s+final\s+([\w.<>,\s]+?)\s+(\w+)\s*;', content):
             type_name = m.group(1).strip()
             name = m.group(2)

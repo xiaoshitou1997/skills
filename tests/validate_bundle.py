@@ -21,23 +21,23 @@ from registry_io import RegistryFormatError, load_registry
 
 ROOT = Path(sys.argv[1]).expanduser().resolve() if __name__ == '__main__' and len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
 REGISTRY_SUBDIR = Path('mv-engineering-governance') / 'registries'
-CAPABILITY_COUNT = 19
-PACKAGED_TARGET_COUNT = 21
 STAGE_VALUES = {'design', 'impl', 'build', 'delivery', 'operate', 'cross-cutting'}
+LIFECYCLE_VALUES = {'first-release', 'compatibility'}
 RULE_LEVELS = {'MUST', 'SHOULD', 'MAY'}
 RULE_STATUSES = {'proposed', 'approved', 'deprecated', 'retired'}
 EXCEPTION_POLICIES = {'no-exception', 'owner-approval', 'owner-approval-with-evidence'}
 
 
 def _load_capabilities_registry():
-    """skills 阶段归属与能力→打包映射的唯一数据源是 capabilities.yaml。"""
+    """skills 阶段/生命周期归属与能力→打包映射的唯一数据源是 capabilities.yaml。"""
     data = load_registry(ROOT / REGISTRY_SUBDIR / 'capabilities.yaml')
     stages = {entry['id']: entry['stage'] for entry in data.get('skills', [])}
+    lifecycles = {entry['id']: entry.get('lifecycle', '') for entry in data.get('skills', [])}
     capabilities = {entry['id']: list(entry.get('targets', [])) for entry in data.get('capabilities', [])}
-    return stages, capabilities
+    return stages, lifecycles, capabilities
 
 
-STAGES, CAPABILITIES = _load_capabilities_registry()
+STAGES, LIFECYCLES, CAPABILITIES = _load_capabilities_registry()
 SKILLS = set(STAGES)
 
 # Scripts shipped verbatim in several skills so each installs independently;
@@ -172,7 +172,7 @@ def cross_reference_errors(root, skills):
     namespace owned by the asset registry, not the skill registry — prefix
     carve-out keeps rename drift detection on the skill namespace only.
     """
-    artifacts = ('mv-boot-starter', 'mv-parent', 'mv-foundation', 'mv-templates', 'mv-react-kit')
+    artifacts = ('mv-boot-starter', 'mv-parent', 'mv-foundation', 'mv-templates', 'mv-react-kit', 'mv-template')
     errors = []
     pattern = re.compile(r'\bmv-[a-z0-9]+(?:-[a-z0-9]+)*\b')
     targets = [root / 'README.md']
@@ -193,7 +193,7 @@ def cross_reference_errors(root, skills):
 
 
 REGISTRY_ENTRY_KEYS = {
-    'skills': {'id', 'stage'},
+    'skills': {'id', 'stage', 'lifecycle'},
     'capabilities': {'id', 'targets'},
     'gates': {'id', 'owner', 'verifies', 'executor', 'status'},
     'rules': {'id', 'owner', 'source', 'level', 'title', 'applies_to', 'verification', 'exception_policy', 'introduced_in', 'status'},
@@ -224,6 +224,44 @@ def anchored_source_errors(root, ref, label):
     if anchor in headings or ('**%s**' % anchor) in text:
         return []
     return ['%s: 真源锚点不可解析: %s' % (label, ref)]
+
+
+def skill_lifecycle_errors(lifecycles):
+    errors = []
+    for skill_id, lifecycle in sorted(lifecycles.items()):
+        if lifecycle not in LIFECYCLE_VALUES:
+            errors.append('capabilities.yaml skills: %s: lifecycle 须 first-release/compatibility: %s' % (skill_id, lifecycle))
+    if not any(v == 'first-release' for v in lifecycles.values()):
+        errors.append('capabilities.yaml skills: 至少需声明一个 first-release skill')
+    return errors
+
+
+def capability_registry_errors(skill_ids, entries):
+    """能力域登记：ID 唯一、目标非空且解析到已注册 skill、无重复目标、每个 skill 至少归属一个能力域。"""
+    errors, seen, covered = [], set(), set()
+    for entry in entries:
+        label = 'capabilities.yaml capabilities: %s' % entry.get('id', '?')
+        errors.extend(_unknown_keys(entry, REGISTRY_ENTRY_KEYS['capabilities'], label))
+        capability_id = entry.get('id', '')
+        if not capability_id or capability_id in seen:
+            errors.append('%s: 能力域 ID 缺失或重复' % label)
+        seen.add(capability_id)
+        targets = entry.get('targets')
+        if not isinstance(targets, list) or not targets:
+            errors.append('%s: targets 须为非空列表' % label)
+            continue
+        if len(set(targets)) != len(targets):
+            errors.append('%s: targets 含重复项' % label)
+        for target in targets:
+            if not target.startswith('mv-'):
+                errors.append('%s: 能力目标须为 mv- 前缀 skill id: %s' % (label, target))
+            elif target not in skill_ids:
+                errors.append('%s: 能力目标未解析到已注册 skill: %s' % (label, target))
+            else:
+                covered.add(target)
+    for skill_id in sorted(skill_ids - covered):
+        errors.append('capabilities.yaml: skill 未映射到任何能力域: %s' % skill_id)
+    return errors
 
 
 def _load_list(root, name, key):
@@ -448,20 +486,38 @@ def validate():
     bad_stages = sorted({v for v in STAGES.values()} - STAGE_VALUES)
     if bad_stages:
         error(f'unknown stage values: {bad_stages}')
-    if len(CAPABILITIES) != CAPABILITY_COUNT:
-        error(f'capability registry must hold exactly {CAPABILITY_COUNT} capabilities, found {len(CAPABILITIES)}')
-    targets = sorted({t for ids in CAPABILITIES.values() for t in ids})
-    if len(targets) != PACKAGED_TARGET_COUNT:
-        error(f'capability map must cover exactly {PACKAGED_TARGET_COUNT} packaged skill targets, found {len(targets)}: {targets}')
-    bad_targets = sorted(t for t in targets if not t.startswith('mv-'))
-    if bad_targets:
-        error(f'capability targets must be mv-prefixed skill ids: {bad_targets}')
-    pending = sorted(t for t in targets if t not in SKILLS)
-    if pending:
-        print('INFO: capability targets pending materialization (R2-R4 splits/renames): ' + ', '.join(pending))
-    carriers = sorted(SKILLS - set(targets))
-    if carriers:
-        print('INFO: current carriers pending split/rename (R2-R4): ' + ', '.join(carriers))
+    try:
+        capability_data = load_registry(ROOT / REGISTRY_SUBDIR / 'capabilities.yaml')
+    except (RegistryFormatError, OSError) as exc:
+        error('capabilities.yaml: %s' % exc)
+        capability_data = {}
+    skill_entries = capability_data.get('skills', [])
+    capability_entries = capability_data.get('capabilities', [])
+    if not isinstance(skill_entries, list) or not isinstance(capability_entries, list):
+        error('capabilities.yaml: skills/capabilities 须为列表')
+    else:
+        seen_skills = set()
+        for entry in skill_entries:
+            label = 'capabilities.yaml skills: %s' % entry.get('id', '?')
+            errors.extend(_unknown_keys(entry, REGISTRY_ENTRY_KEYS['skills'], label))
+            skill_id = entry.get('id', '')
+            if not re.fullmatch(r'mv-[a-z0-9]+(?:-[a-z0-9]+)*', skill_id):
+                error('%s: skill id 须 mv- kebab 形态: %s' % (label, skill_id))
+            if skill_id in seen_skills:
+                error('%s: skill ID 重复' % label)
+            seen_skills.add(skill_id)
+            if entry.get('stage') not in STAGE_VALUES:
+                error('%s: stage 取值非法: %s' % (label, entry.get('stage')))
+        for message in skill_lifecycle_errors(LIFECYCLES):
+            error(message)
+        for message in capability_registry_errors(SKILLS, capability_entries):
+            error(message)
+        targets = sorted({t for ids in CAPABILITIES.values() for t in ids})
+        readme_path = ROOT / 'README.md'
+        readme_text = readme_path.read_text(encoding='utf-8') if readme_path.is_file() else ''
+        for skill_id in sorted(SKILLS):
+            if ('`%s`' % skill_id) not in readme_text:
+                error('README.md 未列出已注册 skill: %s' % skill_id)
     for name in sorted(SKILLS & found):
         path = ROOT / name / 'SKILL.md'
         data = path.read_text(encoding='utf-8')
@@ -532,7 +588,7 @@ def validate():
     for message in errors:
         print('FAIL:', message)
     if not errors:
-        print(f'PASS: {len(SKILLS)} skills / {len(CAPABILITIES)} capabilities -> {len(targets)} packaged targets; metadata limits; local links; cross-skill mentions; capability map; registries (gates/rules/exemptions/profiles/compatibility); scripts; duplicates; agent manifests; Python + shell syntax')
+        print(f'PASS: {len(SKILLS)} skills / {len(CAPABILITIES)} capabilities -> {len(targets)} packaged targets; declared/assets consistency; lifecycle; metadata limits; local links; cross-skill mentions; registries (gates/rules/exemptions/profiles/compatibility); scripts; duplicates; agent manifests; Python + shell syntax')
     return int(bool(errors))
 
 

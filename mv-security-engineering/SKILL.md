@@ -13,9 +13,38 @@ description: 做应用安全评审、威胁建模、数据分级与保护、凭�
 
 安全是默认要求，不是上线前补丁。涉及新入口、新数据流、新第三方集成、多租户或高敏数据的变更，先做威胁建模与安全评审，再进入实现。
 
+## 职责与适用
+
+适用：应用安全政策与基线、威胁建模与信任边界、数据分级与工程控制、凭据与密钥治理、依赖与供应链漏洞处置、安全评审清单、安全测试规划与漏洞响应口径。
+
+不适用：后端认证、会话、RBAC、限流与审计等具体代码与配置归 mv-backend-engineering；前端 XSS/CSP、输入渲染与前端密钥边界归 mv-frontend-engineering；测试分层与用例组织归 mv-testing-engineering；镜像构建扫描执行、上传控制、生产部署授权与回滚归 mv-delivery-engineering；备份、告警与事故响应流程归 mv-reliability-engineering；依赖选型与版本基线、系统边界与架构决策归 mv-engineering-governance 与 mv-architecture-design；独立只读代码审查归 mv-code-review（其安全观察清单引用本 skill 真源）。本 skill 不替代法务合规结论、渗透测试执行或未经验证的运行时防护能力。
+
 ## 开始前确认
 
 开始前确认：数据敏感级别与合规要求（行业、地域、等保/GDPR 等）、用户角色与外部暴露面、部署环境与信任边界、第三方集成与回调、可接受的风险与整改期限。未确认先问，不默认「内部系统无需安全」。
+
+## 输入契约
+
+必需要素：
+
+1. 变更/系统范围与版本：系统或变更名称、提交/版本、涉及模块与服务、部署环境。
+2. 数据与合规：数据清单或字段范围、敏感级别、行业/地域合规要求及其来源与确认状态、留存期限要求。
+3. 角色与暴露面：用户角色、外部入口（Web/API/管理端/回调/文件上传/消息消费/定时任务）、租户模型。
+4. 信任边界与集成：部署拓扑、网络边界、服务间调用、第三方集成与回调、身份提供方。
+5. 既有证据与现状：现有配置、架构/接口文档、扫描与测试报告、已知漏洞与未关闭整改项、可选择的风险接受责任人与期限。
+6. 授权边界：允许执行的测试环境与命令范围；生产测试、外部扫描、数据访问须明确授权。
+
+缺失处理：合规要求、数据级别、信任边界或暴露面缺失时先向用户确认并列为待确认项，不把「内部系统无需安全」当默认；单个非阻塞信息缺失时记录假设并继续独立评审项；安全扫描工具、环境或测试账号缺失时把对应检查标未执行或 BLOCKED 并交接风险，不虚构通过；纯实现问题转交对应专业 Skill，不由本 Skill 直接改写代码。
+
+## 执行步骤
+
+1. **确认范围与输入**：固定评审或建模对象、版本、环境与数据范围，读取需求、设计、接口与部署配置；按上方输入契约列出缺失项与待确认项。
+2. **威胁建模**：按 [威胁建模](references/threat-modeling.md) 画数据流并标注信任边界，识别资产与 STRIDE 威胁；每条威胁有控制措施或明确风险接受（责任人、期限、复核日期），按 [威胁模型模板](references/threat-model-template.md) 记录并回填 HLD/LLD 安全章节与 ADR。
+3. **数据与凭据基线**：按 [数据分级与保护](references/data-protection.md) 与 [数据分级与保护清单模板](references/data-protection-template.md) 建立数据清单与工程控制；按 [凭据与密钥管理](references/credentials.md) 与 [凭据清单与轮换记录模板](references/credentials-template.md) 核对凭据注入、隔离、轮换与泄露处置；凭据不得明文进入仓库、日志或报告。
+4. **供应链核对**：按 [依赖与供应链安全](references/supply-chain.md) 与 [供应链漏洞与例外登记模板](references/supply-chain-template.md) 核对依赖准入、扫描证据、漏洞处置、例外审批与构建链；依赖准入与版本基线引用 mv-engineering-governance，镜像构建扫描执行引用 mv-delivery-engineering。
+5. **安全评审与测试**：上线前或重大变更按 [安全评审与安全测试](references/security-review.md) 逐项记录结果、依据、问题、整改、责任人与期限，按 [安全评审记录模板](references/security-review-template.md) 输出；认证授权、注入与输入、敏感信息、依赖与镜像、动态扫描与渗透测试按适用性执行并记录证据，未执行写「未执行」或「BLOCKED」。
+6. **整改、复验与结论**：对不通过与未执行项登记处置、责任人、期限与复验方式；未确定责任人或期限标待确认；有不通过项时结论为不通过，有未执行或未完成整改时不得写通过，由项目有权负责人决定是否有条件通过并记录范围、原因与复核日期，未获决定时记录待决；整改后复测并更新证据。
+7. **留痕与交接**：评审记录、威胁模型、数据清单、扫描与测试证据保存到项目既有评审位置（位置不存在先询问项目约定），不含凭据与敏感数据原文；把结论与未关闭事项交给发布流程与项目责任人。
 
 ## 关键规则
 
@@ -34,13 +63,40 @@ description: 做应用安全评审、威胁建模、数据分级与保护、凭�
 13. **合规边界**：本 skill 只给工程控制；合规结论、数据出境、保留期限由项目与法务确认，不把工程措施写成合规承诺。
 14. **评审留痕**：上线前按 [安全评审与安全测试](references/security-review.md) 逐项记录结果、证据、整改与结论；新增入口、数据流或第三方集成时更新威胁模型与数据清单。
 
-## 输出
+## 确定性工具
 
-安全产出：威胁模型与威胁登记表、数据分级清单、安全评审记录（结论、整改项、责任人、期限）、扫描与安全测试证据、未处置风险与接受理由。未执行的检查明确写「未执行」，不虚构通过。
+本 Skill 不另造扫描器；确定性检查复用既有入口与执行所有者：
+
+- 后端机检：`python3 mv-backend-engineering/scripts/backend-checks/run_checks.py <项目根>`，其中依赖闸、环境占位符与凭据字面、配置断言等资源扫描模块按该机检 README 与模块源码判据执行；零违例退出 0，违例非零。
+- 前端机检：`python3 mv-backend-engineering/scripts/backend-checks/check_frontend.py <前端根>`，覆盖前端密钥边界与环境变量引用等模块判据（以该脚本输出为准）。
+- 暂存区审计：`python3 mv-git-publisher/scripts/stage_audit.py`，只读检查暂存区敏感路径与疑似凭据并输出疑似项，存在疑似项时非零退出；提交前流程归 mv-git-publisher。
+- 交付侧安全扫描与镜像扫描执行：执行器与命令形态归 mv-delivery-engineering（该 skill 的 scripts/ 与文档为准）；本 Skill 只保留扫描判据、处置窗口与例外登记，不宣称未读取或未执行的扫描结果。
+
+任一工具缺失、无法联网、运行时不可用或返回非零时，如实记录「未执行」或「BLOCKED」、退出码与影响范围，不把警告、跳过或口头说明记为通过；扫描结果只覆盖其实际检测项，不据此宣称系统不存在未检测漏洞。
+
+## 输出契约
+
+安全产出：威胁模型与威胁登记表（按 [威胁模型模板](references/threat-model-template.md)）、数据分级清单（按 [数据分级与保护清单模板](references/data-protection-template.md)）、凭据清单与轮换/泄露处置记录（按 [凭据清单与轮换记录模板](references/credentials-template.md)）、供应链扫描证据/漏洞处置/例外登记（按 [供应链漏洞与例外登记模板](references/supply-chain-template.md)）、安全评审记录（按 [安全评审记录模板](references/security-review-template.md)，含结论通过/有条件通过/不通过/待决、整改项、责任人、期限）、安全测试与扫描证据、未处置风险与接受理由。状态取值只用通过 / 不通过 / 未执行 / 不适用 / BLOCKED；未执行的检查明确写「未执行」，被阻塞项写「BLOCKED」，未确定责任人或期限标待确认，不虚构通过。
+
+## 质量验收与阻断
+
+完成条件：输入范围与数据级别已记录；涉及新入口/数据流/第三方集成时威胁模型已更新且每条威胁有控制或风险接受；数据清单、凭据清单与供应链登记表按需齐备；评审清单逐项有结果与依据（不适用写原因、未执行写阻塞）；安全问题有编号、整改、责任人、期限与复验；结论与结果一致；未执行项与剩余风险已交接。
+
+失败条件：评审结论写通过但存在不通过项、未执行项或未完成整改；凭据或敏感数据原文进入报告、日志或仓库；已执行扫描返回非零却被记为通过；未执行扫描以口头说明代替；未经验证的能力被写成已生效；缺威胁控制或风险接受记录；严重级别或风险接受责任人与期限缺失。任一命中即判定安全验收未通过。
+
+阻断条件：缺少数据敏感级别、合规要求、暴露面或信任边界等关键输入；必需扫描工具、测试环境、账号或执行权限缺失；存在未修复的 Critical 或项目策略规定的阻断级 High 漏洞且无已批准处置。命中时标 BLOCKED 或未执行，不弱化 fail-closed 与凭据边界，不宣称通过；警告与跳过不算通过，由项目发布责任人对剩余风险作决定。
+
+## 工件模板
+
+- [references/threat-model-template.md](references/threat-model-template.md) — 数据流与信任边界、资产清单、威胁登记与评审结论。
+- [references/security-review-template.md](references/security-review-template.md) — 安全评审清单核对、安全测试、问题整改与结论记录。
+- [references/data-protection-template.md](references/data-protection-template.md) — 数据清单、日志/测试/导出核对与删除留存验证。
+- [references/credentials-template.md](references/credentials-template.md) — 凭据清单、轮换记录与泄露处置记录。
+- [references/supply-chain-template.md](references/supply-chain-template.md) — 扫描证据、漏洞处置表、例外记录与构建链核对。
 
 ## 边界
 
-认证、会话、RBAC 的具体代码与配置归 mv-backend-engineering；前端 XSS/CSP、输入渲染与前端密钥边界归 mv-frontend-engineering；测试分层与用例组织归 mv-testing-engineering；镜像构建扫描与上传控制、生产部署授权与回滚归 mv-delivery-engineering；备份、告警与事故响应流程归 mv-reliability-engineering；依赖选型与版本升级、系统边界与架构决策归 mv-architecture-design。
+本 Skill 是应用安全政策、判据、登记表与评审清单的唯一真源。认证、会话、RBAC 的具体代码与配置归 mv-backend-engineering；前端 XSS/CSP、输入渲染与前端密钥边界归 mv-frontend-engineering；测试分层与用例组织归 mv-testing-engineering；镜像构建扫描与上传控制、生产部署授权与回滚归 mv-delivery-engineering；备份、告警与事故响应流程归 mv-reliability-engineering；依赖选型与版本升级、系统边界与架构决策归 mv-engineering-governance 与 mv-architecture-design；mv-code-review 仅执行审查观察清单并引用本 Skill 判据；跨专业业务开发由 mv-application-development 按需组合安全评审。
 
 ## 参考
 
@@ -51,3 +107,4 @@ description: 做应用安全评审、威胁建模、数据分级与保护、凭�
 - [references/credentials.md](references/credentials.md)：凭据生成、注入、轮换与泄露处置。
 - [references/supply-chain.md](references/supply-chain.md)：依赖引入、漏洞扫描、处置窗口与构建链。
 - [references/security-review.md](references/security-review.md)：上线前评审清单与安全测试矩阵。
+- 工件模板清单见「工件模板」节，字段与本 skill 参考判据同源。

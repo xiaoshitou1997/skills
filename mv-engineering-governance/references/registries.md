@@ -6,7 +6,7 @@
 
 | 文件 | 内容 | 机检要点 |
 | --- | --- | --- |
-| `capabilities.yaml` | 19 能力 × 21 打包 skill 映射、skill 阶段归属 | 集合与磁盘目录一致；阶段取值合法；能力数与目标数精确；目标全部落地 |
+| `capabilities.yaml` | 能力域 × skill 映射、skill 阶段与生命周期（first-release / compatibility）归属 | skills 集合与磁盘目录一致；阶段/生命周期取值合法；能力目标全部解析到已注册 skill；每个 skill 至少归属一个能力域；不硬编码能力域或 skill 数量 |
 | `gates.yaml` | 逻辑门 ID ↔ owner ↔ 执行器绑定 | owner 解析到已发布 skill；active 门绑仓内真实执行器路径；planned 门不绑执行器 |
 | `rules.yaml` | 强制条款唯一编号登记 | 编号唯一；owner/真源锚点可解析；MUST 有验证；automated 只绑 active 门；proposed 不绑现行门禁 |
 | `exemptions.yaml` | MUST 条款例外审批记录 | 六要素齐备；条款已登记且可豁免；禁全局豁免；期限未过期 |
@@ -43,7 +43,7 @@
 
 ## 门禁绑定（gates.yaml）
 
-逻辑门 ID 是验证矩阵的稳定词形（大写词与连字符，不带 mv- 前缀）；owner 是该门验证内容的责任 skill。`executor` 是仓内执行器文件路径——一个门可绑多个执行器，一个执行器可服务多条规则，但规则 owner 唯一。执行器尚未建的门登记 `planned`、不绑路径：门先立账，执行器落地同批改绑，不让"计划中"冒充"已在卡"。
+逻辑门 ID 是验证矩阵的稳定词形（大写词与连字符，不带 mv- 前缀）；owner 是该门验证内容的责任 skill。`executor` 是仓内执行器文件路径——一个门可绑多个执行器，一个执行器可服务多条规则，但规则 owner 唯一。执行器尚未建的门登记 `planned`、不绑路径：门先立账，执行器落地同批改绑，不让"计划中"冒充"已在卡"。`active` 只表示执行器已接线；执行结果仍按 PASS / FAIL / BLOCKED / NOT_RUN 判定，缺环境、认证或工具时保留 BLOCKED / NOT_RUN，不以 `active` 冒充已验证通过；只做工件结构或文本前置检查的脚本不替代专业内容评审，也不因存在脚本而把未覆盖语义的门标为 `active`。
 
 ## 登记流程
 

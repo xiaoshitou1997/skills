@@ -13,10 +13,32 @@ description: 编写或评审工程文档时使用：PRD、HLD、LLD、RFC、API 
 - **重写（Rewrite）**：用户明确要求全文重写或规范化时，把既有草稿整体整理为可评审的工程文档。
 - **评审（Review）**：识别缺陷、歧义、缺失决策、前后矛盾、不可验证的论断和运维缺口。
 
-### 核心流程
+## 职责定位
+
+适用：PRD、HLD、LLD、RFC、API 文档、生产变更 MOP、Runbook、故障复盘、实施计划等工程文档的撰写、局部修订、重写与评审；ADR 作为交付文档时的结构、模板填写与文风；文档质量规则与交付前最终质量门。
+
+不适用：需求分析与业务规则建模、架构决策内容（边界、一致性、集成模式）、工程制图与配图、Git commit/PR 短文本、业务代码实现。对应去向见「边界」。
+
+## 触发契约
+
+frontmatter 的 `description` 是路由唯一真源。任务模式按用户意图与上节自判：用户说写/补/改某类文档进入写作模式，说评审/审查文档进入评审模式，只说"改得规范一点"或要求全文重写进入重写模式。需求事实从 mv-requirements-engineering 取得，架构内容从 mv-architecture-design 取得，图件由 mv-diagram-authoring 产出；只梳理需求不产出文档时归 mv-requirements-engineering。
+
+## 输入契约
+
+| 任务 | 必需输入 | 缺失处理 |
+| --- | --- | --- |
+| 新建 / 重写 | 文档类型、目标读者与用途、来源材料（需求、代码、接口、配置、实测、会议纪要）、范围与非范围、项目文档落点约定 | 来源未覆盖处写 `TBD`、`Assumption` 或 `Open Question`；完全无来源支撑的论断不允许编造，关键事实缺失时 § 标阻塞并列出所需材料 |
+| 局部修订 | 目标文档、修改目标、直接受影响范围（引用、表格、示例、图） | 影响范围无法确定时先定位目标与引用关系；不明确处标 `Open Question`，不扩写无关章节 |
+| 评审 | 被评审文档、文档类型、评审范围与依据（需求、设计、契约、项目约定） | 无文档或无法读取即 BLOCKED；依据缺失的论断标「不可验证」，不推断正确或有罪 |
+| MOP | 目标系统、源/目标版本、环境、变更窗口、物料与权限、备份、回滚方式、验证标准、责任人 | 按 mop-guide.md 最小信息集逐项核对，未知项标 `TBD`；缺失项不得声称完成或可回滚 |
+| 配图文档 | 图源与成品图位置、图注编号、正文引用位置 | 图件缺失时按 mv-diagram-authoring 补图或标未执行；正文不虚构组件与协议 |
+
+前置：先读取项目已有文档目录约定与同主题文档；写作前对输入按 Fact / Requirement / Decision / Assumption / Open Question / Discussion 分类。
+
+## 执行步骤
 
 1. 确定任务模式：新建、局部修订、重写、评审（判据见上）。
-2. 从用户意图判断文档类型，适用时优先按 PRD、HLD、LLD、RFC、API 或 MOP 处理。
+2. 从用户意图判断文档类型，适用时优先按 PRD、HLD、LLD、RFC、API 或 MOP 处理；按输入契约核对输入，缺口列入开放问题。
 3. 起草前先对输入语句分类：
    - Fact（事实）：已确认的系统行为、数据、代码、配置、接口或实测结果。
    - Requirement（需求）：明确要求的行为或约束。
@@ -24,9 +46,11 @@ description: 编写或评审工程文档时使用：PRD、HLD、LLD、RFC、API 
    - Assumption（假设）：设计所需但未经验证的条件。
    - Open Question（开放问题）：未决的决策或缺失的输入。
    - Discussion（讨论）：探索性内容，不得静默升级为需求。
-4. 仅从 `references/document-types.md` 加载与本次相关的结构。生产升级/部署流程类任务同时加载 `references/mop-guide.md`。
-5. 起草过程遵循 `references/quality-rules.md`。
-6. 交付前执行 `references/self-check.md` 的最终检查。
+4. 仅从 `references/document-types.md` 加载与本次相关的结构。生产升级/部署流程类任务同时加载 `references/mop-guide.md`。现有模板：PRD、HLD、LLD、RFC、API、MOP 的结构块在 document-types.md 对应节；ADR 用 `references/adr-template.md`；评审输出用 `references/review-report-template.md`，不另建重复模板。
+5. 起草过程遵循 `references/quality-rules.md`；局部修订、重写与评审分别按对应节执行，不改变已确认语义。
+6. 交付前执行 `references/self-check.md` 的最终检查，并运行 `check_document.py`（见下节）记录退出码与结果。
+7. 按输出契约交付文档、开放问题清单与检查记录；需要渲染产物时先定内容与结构再生成目标格式。
+8. 未执行或阻断的检查如实列出，不写成通过。
 
 只要能安全产出有用的草稿，就不为缺失细节反复追问；用 `TBD`、`Assumption`、`Open Question` 或显式占位符代替编造取值。
 
@@ -51,7 +75,7 @@ description: 编写或评审工程文档时使用：PRD、HLD、LLD、RFC、API 
 - 同一概念全文使用同一个稳定术语。
 - 需求与实现选择分开；决策与备选方案、未决问题分开。
 - 关键论断在有证据（代码、配置、接口、需求、数据、日志或正式引用）时可追溯到证据。
-- 宁可显式标注未知，不用看似合理的补全。
+- 宁可显式标注未知，不用看似可信的补全。
 - 设计决策有明显成本或风险时给出权衡。
 - 范围可能被扩大时给出 `In Scope` 与 `Out of Scope`。
 - 不为“看起来完整”添加空洞章节。
@@ -84,7 +108,7 @@ description: 编写或评审工程文档时使用：PRD、HLD、LLD、RFC、API 
 
 ##### RFC
 
-让决策过程显式化。包含问题、目标/非目标、方案、已考虑的备选、理由、影响/权衡、兼容性/迁移、风险和未决问题。决策未定时写 `Decision: TBD`。
+让决策过程显式化。包含问题、目标/非目标、方案、备选方案、理由、影响/权衡、兼容性/迁移、风险和未决问题。决策未定时写 `Decision: TBD`。
 
 ##### API 文档
 
@@ -103,7 +127,7 @@ description: 编写或评审工程文档时使用：PRD、HLD、LLD、RFC、API 
 - 起草前确定修改目标及直接影响范围，沿用既有章节、编号、术语与文风，保持已确认的需求、设计与接口语义。
 - 文档类型模板用于检查本次内容的必要信息，不要求旧文档补齐所有章节、重新编号或统一全文格式；不因修改某一节而重写其他章节。
 - 同步修改直接受影响的字段说明、交叉引用、示例与图表，确保修订内容可独立理解并与关联内容一致。
-- 质量规则与最终检查按修订内容及其直接影响范围应用；新建与明确要求全文重写时检查整个交付物。无关历史问题单列建议，不自动修订。
+- 质量规则与最终检查按修订内容及其直接影响范围应用；新建与明确要求全文重写时检查整个交付物。无关历史问题单列待办记录，不自动修订。
 - 例如新增一个 API 响应字段时，同步该字段的定义与响应示例，不顺带替换 API 文档结构或补写无来源的认证与版本策略。修复相关矛盾必须扩大范围时，先说明影响并确认范围。
 
 ### 重写行为
@@ -124,11 +148,42 @@ description: 编写或评审工程文档时使用：PRD、HLD、LLD、RFC、API 
 - Major：缺失决策、前后矛盾、责任/边界歧义、关键论断不可验证、回滚或失败处理不完整。
 - Minor：术语、格式、措辞、局部可读性或可维护性问题。
 
-每条发现说明问题、影响和具体修改建议。不为展示修改能力而虚构项目事实。
+每条发现说明问题、影响和具体修改动作。不为展示修改能力而虚构项目事实。评审报告使用 [references/review-report-template.md](references/review-report-template.md) 的结构交付。
 
 ### 产物组合
 
 用户明确要求 DOCX、PDF、幻灯片等渲染产物时，先由写作模式确定内容与结构，再用相应的能力生成目标文件格式。写文档需要配图时：先由 mv-diagram-authoring 的制图模式产出可编辑图源与渲染成品，再由其插图编排模式插入并核验，写作侧核对图文事实与图注编号；Markdown 正文中的内联 Mermaid 块属于正文写作，由写作模式直接撰写。上游业务梳理（端到端业务流程、规则与验证场景）按「需求分析」节执行，依据当前项目材料与确认记录产出；材料缺失处按 `TBD` 与 `Open Question` 标注，不自行编造业务流程。
+
+## 脚本与确定性检查
+
+`SKILL_ROOT` 必须显式设为本次加载的 skill 目录，不能假设环境已提供；脚本路径恒加引号，工作目录保持为用户项目。
+
+```bash
+SKILL_ROOT="/实际绝对路径/mv-technical-documentation"
+python3 "$SKILL_ROOT/scripts/check_document.py" --type mop docs/mop-order-1.0.0.md
+python3 "$SKILL_ROOT/scripts/check_document.py" docs/prd-login.md   # 按文件名前缀推断类型
+```
+
+`check_document.py` 零依赖只读，检查：标题层级跳级、空章节、代码块围栏、本地相对链接目标、禁用表述（对话痕迹、无依据夸饰、TODO/FIXME 占位）；不强制 document-types 的全部默认章节（不增加信息的章节按该文件规则省略）。退出码 0=PASS、1=存在违例、2=用法或读取错误（BLOCKED）。该脚本只承载可机械判定部分，语义判断与章节必要性仍由质量规则、self-check 与评审承载。
+
+## 输出契约
+
+| 任务 | 产物 | 最小必填内容 |
+| --- | --- | --- |
+| 新建 / 重写 | 工程文档 | 文件落 `docs/` 平铺并按 document-types.md 命名；文档类型、章节结构、来源与追溯、`TBD`/`Open Question` 清单齐全；文风与质量规则通过 |
+| 局部修订 | 修订后的文档 | 修改目标、影响范围、同步更新的字段/引用/示例/图表；无关历史问题不混入 |
+| 评审 | 评审报告 | 按 review-report-template.md：元信息、结论、Critical/Major/Minor 发现（位置/问题/影响/修改动作/证据）、未核验项、检查结果 |
+| MOP | 生产变更 MOP | 前置条件、变更范围、准备项、备份、逐步动作、检查点、成功标准、回滚触发条件与步骤、变更后验证、责任人 |
+| 渲染产物 | 目标格式文件 + 内容稿 | 先有结构与内容稿再生成格式；未验证项单列 |
+
+交付说明必须写出实际执行的检查与结果：`check_document.py` 退出码、self-check 结论、图文一致检查、未执行项及原因。
+
+## 质量验收
+
+- 完成：`references/self-check.md` 无未关闭的 Critical/Major；`check_document.py` 退出码 0 且输出 `PASS`；文档、表格与图事实一致；未执行检查与开放问题已如实列出。
+- 失败：`check_document.py` 退出码 1（存在违例）或 self-check 存在 Critical/Major 未关闭即失败；按违例清单修订后重跑，不以说明代替修复。
+- 阻断：缺少 `check_document.py`、Python 解释器或必需来源材料时，受影响交付记为 BLOCKED 并写明缺失项与需要补充的材料；MOP 回滚不可定义或不可逆缺口未显式说明时阻断交付；渲染能力缺失时保留内容稿与图源并标「未渲染」，不写成渲染通过。
+- 警告、`TBD` 残留、未执行检查与脚本 SKIP 均不视为通过；只有退出码 0 与完整结果记录才算通过。
 
 ## 硬约束
 
@@ -140,6 +195,7 @@ description: 编写或评审工程文档时使用：PRD、HLD、LLD、RFC、API 
 - 需求分析、业务规则与验收建模归 mv-requirements-engineering，本 skill 消费其结果组织文档；架构决策内容归 mv-architecture-design，ADR 的决策判据归其架构域，本 skill 承载 ADR 模板与填写要求。
 - 工程制图、本地渲染与文档配图归 mv-diagram-authoring；Git 提交信息与 PR 描述等短文本归 mv-git-publisher。
 - 通用 Word/PPT 正文排版与幻灯片制作不归本 skill（渲染产物场景按产物组合节执行）。
+- 唯一真源：文档类型结构与默认模板在 `references/document-types.md`；质量规则在 `references/quality-rules.md`；MOP 最小信息集在 `references/mop-guide.md`；最终质量门在 `references/self-check.md`；ADR 模板在 `references/adr-template.md`。本 skill 不复制需求、架构或制图规范正文。
 
 规则冲突优先级：用户明确需求 → 本规范 → 工具默认行为。
 
@@ -151,4 +207,6 @@ description: 编写或评审工程文档时使用：PRD、HLD、LLD、RFC、API 
 - [references/quality-rules.md](references/quality-rules.md) — 反虚构、可追溯、术语、文风与 Markdown 规则。
 - [references/mop-guide.md](references/mop-guide.md) — 生产 MOP 的最小信息集、检查点、回滚与变更后验证规则。
 - [references/adr-template.md](references/adr-template.md) — ADR 模板与填写要求。
+- [references/review-report-template.md](references/review-report-template.md) — 只评审不重写时的评审报告模板与分级记录。
 - [references/self-check.md](references/self-check.md) — 交付前的最终质量门。
+- `scripts/check_document.py` — 文档标题层级、空章节、围栏、本地链接与禁用表述的零依赖机检（不强制默认章节齐全）。

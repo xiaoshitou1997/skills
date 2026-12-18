@@ -153,3 +153,5 @@ JPA 为团队持久层基线，新项目与新模块默认采用；通用数据�
 - 模型接线统一用 OpenAI 兼容 starter（`spring-ai-starter-model-openai`）指向网关或各家 OpenAI 兼容端点，不引入 provider 专属 starter 或 SDK（如 ollama、dashscope）；换模型只改配置（base-url、model、api-key），不改代码。
 - 连接信息（baseUrl、apiKey 等）按「配置绑定与多环境」经配置文件注入，不硬编码；模型与参数随配置切换，不写死在代码。
 - 模型响应按外部系统对待：结构校验不过按业务失败处理并记日志，不静默降级。
+
+边界：本文只覆盖 Spring Boot 框架专属条款；Java 通用条款见 [java-guide.md](java-guide.md)，数据库迁移与接口契约真源分别归 mv-database-engineering 与 mv-integration-engineering。

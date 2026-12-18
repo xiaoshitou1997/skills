@@ -1,85 +1,120 @@
-# 能力与打包登记表——19 能力 × 21 打包 skill 的唯一登记（validate_bundle 消费）。
-# 新增/改名 skill 与能力映射在此登记；机检：集合与磁盘目录一致、阶段词表合法、
-# 能力数与打包目标数精确、目标 mv- 前缀且全部落地。
+# 能力与打包登记表——23 个工程能力域 × 23 个打包 skill 的映射与生命周期登记（validate_bundle 消费）。
+# 能力域是规范归属地图，Skill 是打包分发单元；数量不互相绑定，机检只验证声明与实际资产一致：
+# skills 集合与磁盘目录一致、阶段/生命周期取值合法、能力目标全部解析到已注册 skill、每个 skill 至少归属一个能力域。
 skills:
   - id: mv-engineering-governance
     stage: cross-cutting
+    lifecycle: compatibility
   - id: mv-interaction-design
     stage: design
+    lifecycle: compatibility
   - id: mv-requirements-engineering
     stage: design
+    lifecycle: first-release
   - id: mv-architecture-design
     stage: design
+    lifecycle: first-release
+  - id: mv-application-development
+    stage: impl
+    lifecycle: first-release
   - id: mv-technical-documentation
     stage: design
+    lifecycle: compatibility
   - id: mv-diagram-authoring
     stage: design
+    lifecycle: compatibility
   - id: mv-project-bootstrap
     stage: design
+    lifecycle: first-release
   - id: mv-backend-engineering
     stage: impl
+    lifecycle: first-release
   - id: mv-frontend-engineering
     stage: impl
+    lifecycle: first-release
   - id: mv-database-engineering
     stage: impl
+    lifecycle: compatibility
   - id: mv-integration-engineering
     stage: impl
+    lifecycle: compatibility
   - id: mv-testing-engineering
     stage: impl
+    lifecycle: first-release
   - id: mv-design-system
     stage: impl
+    lifecycle: first-release
+  - id: mv-code-review
+    stage: impl
+    lifecycle: first-release
   - id: mv-delivery-engineering
     stage: delivery
+    lifecycle: first-release
   - id: mv-reliability-engineering
     stage: operate
+    lifecycle: compatibility
   - id: mv-git-publisher
     stage: cross-cutting
+    lifecycle: compatibility
   - id: mv-toolchain-manager
     stage: cross-cutting
+    lifecycle: compatibility
   - id: mv-security-engineering
     stage: cross-cutting
+    lifecycle: compatibility
   - id: mv-performance-engineering
     stage: cross-cutting
+    lifecycle: compatibility
   - id: mv-software-evolution
     stage: cross-cutting
+    lifecycle: first-release
   - id: mv-platform-engineering
     stage: cross-cutting
+    lifecycle: compatibility
 capabilities:
   - id: engineering-governance
     targets: [mv-engineering-governance]
   - id: project-bootstrap
     targets: [mv-project-bootstrap]
-  - id: development-workflow
-    targets: [mv-toolchain-manager, mv-git-publisher]
+  - id: toolchain-management
+    targets: [mv-toolchain-manager]
+  - id: source-control
+    targets: [mv-git-publisher]
   - id: requirements-engineering
     targets: [mv-requirements-engineering]
   - id: architecture-design
     targets: [mv-architecture-design]
+  - id: application-development
+    targets: [mv-application-development]
   - id: technical-documentation
-    targets: [mv-technical-documentation, mv-diagram-authoring]
-  - id: integration-engineering
-    targets: [mv-integration-engineering]
+    targets: [mv-technical-documentation]
+  - id: diagram-authoring
+    targets: [mv-diagram-authoring]
   - id: backend-engineering
     targets: [mv-backend-engineering]
-  - id: database-engineering
-    targets: [mv-database-engineering]
   - id: frontend-engineering
     targets: [mv-frontend-engineering]
-  - id: design-system
-    targets: [mv-design-system]
+  - id: database-engineering
+    targets: [mv-database-engineering]
+  - id: integration-engineering
+    targets: [mv-integration-engineering]
   - id: interaction-design
     targets: [mv-interaction-design]
+  - id: design-system
+    targets: [mv-design-system]
   - id: testing-engineering
     targets: [mv-testing-engineering]
+  - id: code-review
+    targets: [mv-code-review]
   - id: security-engineering
     targets: [mv-security-engineering]
   - id: performance-engineering
     targets: [mv-performance-engineering]
-  - id: software-evolution
-    targets: [mv-software-evolution]
   - id: platform-engineering
     targets: [mv-platform-engineering]
   - id: delivery-engineering
     targets: [mv-delivery-engineering]
   - id: reliability-engineering
     targets: [mv-reliability-engineering]
+  - id: software-evolution
+    targets: [mv-software-evolution]

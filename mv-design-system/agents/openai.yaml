@@ -1,3 +1,3 @@
 interface:
   display_name: "设计体系标准"
-  short_description: "设计令牌语义层与项目覆盖、组件视觉契约、Admin/Portal/H5 Profile、UI 评审与视觉回归、AI 生成页面契约约束。"
+  short_description: "自主 Website UI Engineering Standard：设计令牌语义层与项目覆盖、组件视觉契约、页面模式与交互状态、Admin/Portal/H5 Profile、UI 评审与视觉回归、AI 生成页面契约约束。"

@@ -1,6 +1,6 @@
 # 事故响应
 
-配合 mv-reliability-engineering 使用。目标是最小化业务影响、保持信息透明、留下可复盘的事实。事故响应不替代根因修复与变更管理。
+配合 mv-reliability-engineering 使用。目标是最小化业务影响、保持信息透明、留下可复盘的事实。事故响应不替代根因修复与变更管理。优先级：用户明确需求与项目既定运维约定 → 本文件 → 默认。记录格式使用 [ops-record-templates.md](ops-record-templates.md) 的事故记录与告警处置记录。
 
 ## 分级
 
@@ -50,6 +50,6 @@
 
 ## 证据记录
 
-事故记录至少包含：分级、开始/恢复时间、影响范围、发现方式、时间线、止损动作、根因结论或待确认项、改进项与链接。未执行的检查与未确认的结论明确标注。
+事故记录至少包含：分级、开始/恢复时间、影响范围、发现方式、时间线、止损动作、根因结论或待确认项、改进项与链接。未执行的检查与未确认的结论明确标注；记录模板见 [ops-record-templates.md](ops-record-templates.md)。
 
 本文只管事故响应流程；部署回滚归 mv-delivery-engineering，安全事件控制归 mv-security-engineering，复盘文档格式归 mv-technical-documentation。

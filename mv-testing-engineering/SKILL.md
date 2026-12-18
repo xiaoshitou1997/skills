@@ -1,6 +1,6 @@
 ---
 name: mv-testing-engineering
-description: 规划、编写、审查或补齐软件测试时使用，覆盖单测/组件/集成/API/业务 E2E 测试分层与各层范围、覆盖率口径、必测场景、缺陷复现纪律，及 JUnit/Testcontainers、Vitest/Testing Library、Playwright、Taro 端各端测试写法。用户说定测试分层、写测试、补用例、定覆盖率口径、写 E2E 即触发。产品代码规范归 mv-backend-engineering 与 mv-frontend-engineering；性能预算与压测方案设计归 mv-performance-engineering。
+description: 规划、编写、审查或补齐软件测试时使用，覆盖单测/组件/集成/API/业务 E2E 测试分层与各层范围、覆盖率口径、必测场景、缺陷复现纪律、test-support 公共测试资产消费与真实证据账本，及 JUnit/Testcontainers、Vitest/Testing Library、Playwright、Taro 端各端测试写法。用户说定测试分层、写测试、补用例、定覆盖率口径、写 E2E、记测试证据即触发。产品代码规范归 mv-backend-engineering 与 mv-frontend-engineering；性能预算与压测方案设计归 mv-performance-engineering。
 ---
 
 
@@ -10,7 +10,29 @@ description: 规划、编写、审查或补齐软件测试时使用，覆盖单�
 
 优先级：用户明确需求和项目已正式采纳的规范 / ADR → 本规范 → 框架默认约定。业务规则与验收标准取自 mv-requirements-engineering 的当前项目确认结果，不由测试用例反向定义需求。
 
-## 开始前确认
+公共测试资产 `@xiaoshitou1997/test-support` 与公共依赖坐标、候选/正式状态唯一真源见 mv-engineering-governance 的 [references/enterprise-assets.md](../mv-engineering-governance/references/enterprise-assets.md)，本 Skill 不维护重复版本表；真实证据账本与缺失工具 BLOCKED 判据见 [references/evidence-and-assets.md](references/evidence-and-assets.md)。
+
+## 职责与适用
+
+适用：测试分层规划、用例编写与评审、缺陷复现用例、各端测试代码写法、测试执行与证据记录、覆盖率口径与豁免偏离记录。
+
+不适用：后端与前端产品代码写法归 mv-backend-engineering / mv-frontend-engineering；数据库 schema 与迁移归 mv-database-engineering；接口契约归 mv-integration-engineering；性能预算、容量与压测方案设计归 mv-performance-engineering；安全测试政策与评审清单归 mv-security-engineering；独立只读代码审查与阻断判定归 mv-code-review；CI 流水线与构建期执行通道归项目与 mv-delivery-engineering。
+
+## 输入契约
+
+### 必需要素
+
+1. 需求与验收依据：需求条目、验收条件、业务规则来源与版本；不由测试用例反向定义需求。
+2. 变更与缺陷信息：变更范围与类型（新增功能、修缺陷、重构）、受影响端与模块；修缺陷场景附可复现路径与预期结果。
+3. 项目测试现状：既有测试资产、测试框架与配置、既有覆盖口径与覆盖率门槛（如已配置）、测试数据构造约定。
+4. 运行环境与依赖：可用的隔离数据库、测试服务器、浏览器、容器运行时、测试环境地址类别、账号权限与凭据注入方式（不要求在对话中发送秘密）。
+5. 验收证据要求：需要记录的层次、提交 SHA、工作区状态与文件指纹，以及发布前的回归范围。
+
+### 缺失处理
+
+关键验收依据或可复现路径缺失时，暂停依赖该依据的用例编写并把缺口标记待确认，继续不依赖该依据的测试；环境、依赖或工具缺失时，把受影响层次标记 BLOCKED 或未执行，写明缺失资源、影响范围与待补验证，不改为 mock 结果冒充真实执行；不重复索取资料中已有的信息；纯产品实现任务转交 mv-backend-engineering / mv-frontend-engineering，纯审查转交 mv-code-review。
+
+### 开始前确认
 
 - 后端：确认本次业务范围、需求来源、版本及优先级，不默认原型、旧文档或现有代码永远权威。代码用于说明当前实现；与已确认需求不一致时记录差距，不反向改写需求。涉及表或接口设计先核对当前 DDL、迁移与契约基线，保留必要语义增量，避免并行修改覆盖彼此决策。业务规则、验收口径与业务术语按 mv-requirements-engineering 读取或补齐，类与方法命名复用已确认业务术语，不另造同义词；规模、网络、部署等约束只在影响本次实现决策且尚未确认时补充确认，不阻塞无关的独立工作。
 - 测试：业务规则与验收标准取自 mv-requirements-engineering 的当前项目确认结果，不由测试用例反向定义需求。确认变更范围与类型（新增功能、修缺陷、重构）、项目已有测试资产与既有覆盖口径、涉及端（后端、admin、user、H5/小程序）。修缺陷场景先确认可复现路径。
@@ -38,11 +60,15 @@ description: 规划、编写、审查或补齐软件测试时使用，覆盖单�
 ### 用例设计与执行
 
 1. 读取本次需求、验收标准、设计及受影响代码和现有测试；按需求或缺陷编号列出要验证的行为，资料冲突或预期结果未确认时标记待确认，不按当前代码猜测业务结果。
-2. 每个场景写明前置条件与数据、执行动作、可观察预期和测试层次；按适用范围覆盖正常、边界、失败，以及权限、重复与并发等分支。已有用例已覆盖时引用并运行，不重复创建等价用例。
+2. 按 [测试用例模板](references/test-case-template.md) 为每个场景写明编号、需求/验收依据、前置条件与数据、执行步骤、可观察预期和测试层次；按适用范围覆盖正常、边界、失败，以及权限、重复与并发等分支。已有用例已覆盖时引用并运行，不重复创建等价用例。
 3. 根据被验证的行为选择单测、组件、API、集成测试或业务 E2E；需验证真实依赖语义时先确认隔离目标及权限，测试资源缺失则记录该层未执行，继续运行不依赖该资源的用例。
-4. 默认依次执行适用的单测/组件、API、集成和业务 E2E；不适用的层记录裁剪依据。执行后逐层记录命令、目标环境、通过与失败结果；失败保留复现步骤和证据，区分产品缺陷、环境阻塞和尚未定位的问题。未运行的场景记录原因，不把测试计划当作执行结果。
+4. 默认依次执行适用的单测/组件、API、集成和业务 E2E；不适用的层记录裁剪依据。执行后逐层记录命令、目标环境、显式退出码、命令自身结果标记行与通过与失败结果；失败保留复现步骤和证据，区分产品缺陷、环境阻塞和尚未定位的问题。未运行的场景记录原因，不把测试计划当作执行结果。
+5. 按 [真实证据账本](references/evidence-and-assets.md) 记录每层证据字段（测试层、命令与工作目录、执行时间、目标环境、结果、报告位置、状态、身份依据）；证据指纹与提交 SHA 在需求、设计、代码、配置或环境变化后复核受影响范围，无法确认对应当前内容时重新执行受影响检查。
+6. 收尾汇总用例清单、逐层状态、覆盖率数字（已配置门槛时）、豁免偏离项与未关闭缺陷，交由项目责任人作发布判断；阻塞项与未执行项单独列出，状态为 BLOCKED 的必需验证不记为通过。
 
-测试参考：后端测试写法见 [references/backend-testing.md](references/backend-testing.md)；前端测试写法见 [references/frontend-testing.md](references/frontend-testing.md)；性能与负载测试见 [references/performance-testing.md](references/performance-testing.md)。
+## 确定性工具
+
+本 Skill 不新建通用 test runner；确定性验证复用项目构建与测试入口及既有检查脚本：后端机检 `mv-backend-engineering/scripts/backend-checks/run_checks.py <项目根>`、前端机检 `mv-backend-engineering/scripts/backend-checks/check_frontend.py <前端根>`、项目构建文件声明的测试命令（如 `mvn -B verify`、`vitest run`、`playwright test`）；测试命令与证据以显式退出码和命令自身结果标记行判定，不以管道或链式形态吞退出码。覆盖率经项目既有覆盖率插件产出，门槛以项目 CI 实际配置为准。工具、运行时、浏览器、隔离数据库或测试环境不可用时标 BLOCKED 并写明缺失项，不以人工说明或警告替代退出码。
 
 ## 硬约束
 
@@ -57,14 +83,23 @@ description: 规划、编写、审查或补齐软件测试时使用，覆盖单�
 - **`VITE_*`、`TARO_APP_*`、`NEXT_PUBLIC_*` 等前端前缀变量会被打进产物，不放环境差异配置、密钥或分环境 API 地址。**
 - **验证查询、映射、约束、事务与并发语义时必须用真实隔离数据库，不以 mock 结果代替。**
 - **真实业务 E2E 必须连接测试环境中的实际后端服务，全 Mock 不算真实 E2E；不以替身结果冒充执行结果。**
-- **未实际运行的检查与测试明确写「未执行」，不虚构通过。**
+- **未实际运行的检查与测试明确写「未执行」，不虚构通过；缺失必需工具或环境标 BLOCKED，警告不算通过。**
 
-## 输出
+## 输出契约
 
-- 交付说明列出关键规范决策、针对本次变更的遵循/偏离原因、实际应用的框架条款与执行的验证结果；未执行的检查明确写「未执行」，不虚构通过。
-- 验证与门禁命令以退出码为成败判据：执行后显式取退出码（`cmd > log 2>&1; code=$?` 形态或 `set -o pipefail`），不以 `cmd | tail`、`cmd && echo` 一类管道或链式形态下「通过」结论——管道退出码取末段命令、`&&` 后续命令无条件执行，失败被伪装成通过（实测：24 个 lint 违例时 `npm run lint | tail` 照常打印通过标记）；声称通过时同时出示退出码与结果标记行（`BUILD SUCCESS`、`Tests run`、零 problems 一类命令自身判定），输出与退出码不一致时以失败侧为准。
-- 测试证据分别记录编译、单测/组件、API、集成测试和业务 E2E；每项记录执行命令、时间、目标环境、结果或退出码及报告位置，区分通过、失败、跳过与未执行并说明原因。记录提交 SHA、工作区是否有未提交改动，并对验证范围内的文件记录内容指纹或其他足以识别内容的依据；不记录秘密。需求、设计、代码、配置或环境变化后检查证据受影响范围；无法判定影响时执行覆盖变更范围的完整检查，无法确认原证据对应当前内容时重新验证。按项目风险关联需求或变更编号、验收标准、测试或人工验收证据、未关闭缺陷及风险，交由项目责任人作发布判断；健康检查不等于业务验收。执行性能测试时另记负载模型、环境、数据量、阈值与结果。
-- 测试交付说明列出新增用例清单、覆盖率数字（配置了门槛时）与豁免偏离项。
+交付内容：测试用例清单（按 [测试用例模板](references/test-case-template.md)，含编号、依据、层次、分支与预期）、分层执行证据账本（按 [真实证据账本](references/evidence-and-assets.md) 的字段与状态取值：通过 / 失败 / 跳过 / 未执行 / BLOCKED）、覆盖率数字与门槛核对、豁免或偏离项、未关闭缺陷与阻塞项、测试环境与身份依据。交付说明列出关键规范决策、针对本次变更的遵循/偏离原因、实际应用的框架条款与执行的验证结果；未执行的检查明确写「未执行」，不虚构通过。
+
+验证与门禁命令以退出码为成败判据：执行后显式取退出码（`cmd > log 2>&1; code=$?` 形态或 `set -o pipefail`），不以 `cmd | tail`、`cmd && echo` 一类管道或链式形态下「通过」结论——管道退出码取末段命令、`&&` 后续命令无条件执行，失败被伪装成通过（实测：24 个 lint 违例时 `npm run lint | tail` 照常打印通过标记）；声称通过时同时出示退出码与结果标记行（`BUILD SUCCESS`、`Tests run`、零 problems 一类命令自身判定），输出与退出码不一致时以失败侧为准。
+
+测试证据分别记录编译、单测/组件、API、集成测试和业务 E2E；每项记录执行命令、时间、目标环境、结果或退出码及报告位置，区分通过、失败、跳过与未执行并说明原因。记录提交 SHA、工作区是否有未提交改动，并对验证范围内的文件记录内容指纹或其他足以识别内容的依据；不记录秘密。需求、设计、代码、配置或环境变化后检查证据受影响范围；无法判定影响时执行覆盖变更范围的完整检查，无法确认原证据对应当前内容时重新验证。按项目风险关联需求或变更编号、验收标准、测试或人工验收证据、未关闭缺陷及风险，交由项目责任人作发布判断；健康检查不等于业务验收。执行性能测试时另记负载模型、环境、数据量、阈值与结果。测试交付说明列出新增用例清单、覆盖率数字（配置了门槛时）与豁免偏离项。
+
+## 质量验收与阻断
+
+完成条件：适用的测试层次按用例清单执行并记录证据；每项通过有显式退出码 0 与命令自身结果标记行；业务 E2E 连接测试环境实际后端并验证业务结果；覆盖率门槛已核对或记录项目未配置；未执行、跳过、失败与 BLOCKED 项均写明原因与待补验证；缺陷修复有对应复现用例转绿记录。
+
+失败条件：存在失败用例未定位或未记录；已写通过但缺退出码或结果标记行；全 Mock 结果被记为真实业务 E2E；以替身或计划替代执行结果；必需验证被写成通过；覆盖率低于项目门槛且无 ADR 记录偏离。任一命中即判定测试未通过，不得宣称验收完成。
+
+阻断条件：缺少需求验收依据或缺陷复现路径导致对应用例无法确定预期；缺少隔离数据库、真实测试环境、浏览器、测试运行时或必需检查工具；测试环境或凭据不可用。命中时标 BLOCKED 并写明缺失资源与受影响层次，继续不依赖该资源的测试，不把 BLOCKED 项写成通过；警告、跳过与口头说明不算通过。
 
 ## 边界
 
@@ -73,9 +108,12 @@ description: 规划、编写、审查或补齐软件测试时使用，覆盖单�
 - 后端产品代码规范归 mv-backend-engineering；前端与跨端产品代码规范归 mv-frontend-engineering；schema 与迁移归 mv-database-engineering；集成契约归 mv-integration-engineering。
 - 性能预算、容量、压测方案设计与瓶颈分析归 mv-performance-engineering；本域承接其方案下的测试执行、证据记录与回归口径。
 - 安全测试的评审清单与必测项见 mv-security-engineering；架构与集成方式对测试范围的影响见 mv-architecture-design；测试的构建期执行通道由项目承担。
+- 跨专业业务开发任务由 mv-application-development 按需组合测试；独立只读代码审查与阻断判定归 mv-code-review；测试环境与资产升级见 mv-software-evolution。
 
 ## 参考清单
 
 - [references/backend-testing.md](references/backend-testing.md) — 后端测试写法：JUnit 5、Web 层切片、Testcontainers 集成与覆盖率执行
 - [references/frontend-testing.md](references/frontend-testing.md) — 前端测试写法：Vitest、Testing Library、Playwright 冒烟与 Taro 端
 - [references/performance-testing.md](references/performance-testing.md) — 性能与负载测试：负载模型、阈值、环境、场景与证据记录
+- [references/evidence-and-assets.md](references/evidence-and-assets.md) — test-support 公共测试资产消费、真实证据账本与 BLOCKED 判据
+- [references/test-case-template.md](references/test-case-template.md) — 测试用例、执行记录与批次汇总模板

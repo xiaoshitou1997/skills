@@ -65,13 +65,13 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | FE1-FE7 | 前端七判据（TS any/危险 HTML/硬编码文案/直连数据获取/双语齐备/浏览器存储凭据/环境变量引用） | frontend-guide「构建期机检」 |
 | FE8 | 概览/仪表盘域服务层写动词 import 禁令（行动价值准入判据；locale/theme 偏好词根豁免锚同 G34 特化豁免款） | vite-spa-guide「后台基线」概览页判据；ux-interaction-guide「布局与信息层级」概览只读条款 |
 | F10 | 一资源一控制器（同类级 @RequestMapping 路径多类即拦；单复数近名对即拦） | 「构建期机检」分层与命名组（同一功能一个接口条款） |
-| F11 | Service 公有出参白名单（controller 与 -common 之外主代码 public 方法：载体/固定结构/标量与 Optional/Void 四族，实体禁出） | java-guide「Service 公有签名」条款 |
+| F11 | Service 公有出参白名单（controller 与 -common 之外主代码 public 方法：载体/固定结构/标量与 Optional/Void 四族，实体禁出；Controller 注解/类名、@Entity/@Embeddable/@MappedSuperclass 与 entity 包、enum 与 ErrorCode 实现类豁免） | java-guide「Service 公有签名」条款 |
 | F12 | 实体字段禁原生浮点类型（double/float/Double/Float） | java-guide「数据库与事务」精确小数条款 |
 | G29 | ChatClient/ChatModel 在 integration 包外出现即拦 | spring-guide「LLM 集成」（消费止步 LlmClient 门面） |
 | G30 | CORS 通配来源与 allowCredentials(true) 同文件并存即拦 | spring-guide「认证配置」（不放开 * 与凭据并用） |
 | G31 | request 包格式词字段（phone/mobile/email/url）必带 @Pattern——选填不豁免 | java-guide「API 与错误」格式字段全形态；frontend-guide「表单与校验」双端同校验 |
 | G32 | request 包凡约束注解（两源机械可导）无 message="{...}" 键插值即拦（自定义约束声明默认键承任） | java-guide「API 与错误」（message="{...}" 标准插值键） |
-| G34 | 协作对象字段名重合校验：私有 final 引用字段名必须=类型小驼峰，特化例外须 @Qualifier 对应——通用形态判据非枚举（零共享词形态同拦） | 「协作对象变量」条款（可机械核对+@Qualifier 对应，本体落脚本） |
+| G34 | 协作对象字段名重合校验：私有 final 引用字段名必须=类型小驼峰，特化例外须 @Qualifier 对应——通用形态判据非枚举（零共享词形态同拦）；集合类型字段、标量/包装类型字段与 enum 声明文件整体豁免 | 「协作对象变量」条款（可机械核对+@Qualifier 对应，本体落脚本） |
 | G35 | 导出第二份实现禁令：业务模块直用 POI Workbook（XSSF/SXSSF/HSSF/WorkbookFactory）或手写 text/csv 媒体类型即拦——导出走 -common CsvExporter 机制件，Excel 分化在机制内扩展，-common 路径豁免 | java-guide「导出」统一机制件条款（本体落脚本） |
 | G36 | 主代码 mock 词形禁令：src/main 出现 mock 词形（类名/字段名/方法名/字符串，case-insensitive，按文件单次）即拦——替身只存在于网络边界外（第三方桩服务）与测试代码，src/test 豁免 | backend-testing「外部依赖替身」mock 纪律条款（本体落脚本） |
 | R10 | actuator exposure include 通配放开即拦 | spring-guide「健康探测」（最小化放开） |

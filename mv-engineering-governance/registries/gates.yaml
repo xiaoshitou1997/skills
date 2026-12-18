@@ -14,7 +14,7 @@ gates:
     status: planned
   - id: GOV-TRIGGER
     owner: mv-engineering-governance
-    verifies: 真实目标 Host 任务触发、负例、协作集合
+    verifies: 真实目标 Host 任务触发、负例、协作集合（--acceptance 缺 CLI/认证/模型返回 BLOCKED/NOT_RUN 非 0）
     executor: [tests/run_trigger_evals.py]
     status: active
   - id: DEV-CHANGE
@@ -39,7 +39,7 @@ gates:
     status: planned
   - id: BE-QUALITY
     owner: mv-backend-engineering
-    verifies: 编译、规范、架构、公共能力消费
+    verifies: 后端静态机检（载体/包结构/注解语句/资源/依赖闸/骨架符合度）；编译与测试由项目构建命令执行
     executor: [mv-backend-engineering/scripts/backend-checks/run_checks.py]
     status: active
   - id: DB-MIGRATION
@@ -48,7 +48,7 @@ gates:
     status: planned
   - id: FE-QUALITY
     owner: mv-frontend-engineering
-    verifies: 类型、构建、依赖边界与公共包消费
+    verifies: 前端文本级机检（TS 契约/危险 HTML/硬编码文案/服务层/双语/存储/环境变量/概览写操作）；类型/构建/依赖由项目工具链执行
     executor: [mv-backend-engineering/scripts/backend-checks/check_frontend.py]
     status: active
   - id: UI-DESIGN
@@ -81,7 +81,7 @@ gates:
     status: planned
   - id: DELIVERY-PROVENANCE
     owner: mv-delivery-engineering
-    verifies: 构建、制品、部署/发布、验证 SHA
+    verifies: compose/k8s 编排机检与配置文件凭据不落明文；构建/制品 SHA 与部署发布证据由交付命令与人工核验
     executor: [mv-delivery-engineering/scripts/check_compose.py, mv-delivery-engineering/scripts/check_k8s.py]
     status: active
   - id: RELIABILITY-READY

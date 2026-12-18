@@ -10,30 +10,33 @@ MV 以一组 Skills 提供软件研发生命周期的流程与工程标准；按
 
 ## Skills 职责
 
-| Skill | 阶段 | 范围 |
-| --- | --- | --- |
-| `mv-engineering-governance` | 横切 | 工程治理：技术栈基线与版本矩阵、依赖引入与升级评估、技术栈盘点、选型偏离审批、版本号契约、规则登记与例外审批 |
-| `mv-requirements-engineering` | design | 需求工程：需求分析、业务规则与状态流转建模、验收标准、需求变更评审、存量项目上下文读取 |
-| `mv-architecture-design` | design | 架构设计：形态判定、服务边界与一致性、架构评审、ADR 决策内容、集成模式选型 |
-| `mv-technical-documentation` | design | 工程文档：PRD/HLD/LLD/RFC/API/MOP 结构与章节、ADR 模板、文档质量规则与最终质量门、评审分级 |
-| `mv-diagram-authoring` | design | 工程制图与配图：架构图、组网图、时序图等图源与本地渲染，Markdown/Word/PPT 插图换图与图文核验 |
-| `mv-project-bootstrap` | design | 新项目从零初始化骨架：仓库布局、后端与各端工程、首迁与种子、env 与 CI 样例、本地验证；既有项目新增端或模块 |
-| `mv-backend-engineering` | impl | 后端 Java 工程规范：Spring Boot + JDK 25 基线、分层命名、载体与错误码、事务与数据访问、RBAC、i18n、公共骨架与构建期机检脚本集 |
-| `mv-frontend-engineering` | impl | 前端与跨端工程规范：React/Vite SPA（shadcn-admin 后台基线）、Taro、uni-app、组件分层、类型契约、服务层、品牌触点、交互体验基线 |
-| `mv-database-engineering` | impl | 数据库工程：schema 设计判据、迁移与大表在线 DDL、expand–contract、枚举落库与值域封闭 |
-| `mv-integration-engineering` | impl | 集成契约：包络与错误码公式、幂等键、RESTful 端点形态、消息体契约、第三方防腐层与超时重试 |
-| `mv-testing-engineering` | impl | 测试工程：分层口径与覆盖率、后端/前端/跨端测试写法、E2E 风险裁剪、替身与测试数据纪律、性能与负载测试执行 |
-| `mv-design-system` | impl | 设计体系标准：设计令牌语义层与项目覆盖、组件视觉契约、Admin/Portal/H5 Profile、布局断点与兼容矩阵、UI 交付评审与视觉回归、AI 生成页面契约约束 |
-| `mv-delivery-engineering` | delivery | 镜像构建与容器交付：宿主出包、服务器构建瘦镜像、交付契约与部署诊断（部署/晋级/回滚入口当前关闭）、Compose 编排规范、探针与凭据分级 |
-| `mv-git-publisher` | 横切 | 按逻辑变更提交并推送、创建与检查 GitHub PR；纯起草/评审 commit 与 PR 短文本时只输出文稿 |
-| `mv-reliability-engineering` | operate | 交付后稳态运维：日志轮转、Actuator/Micrometer 指标、告警判据、数据库备份与恢复演练、镜像老化重扫、例行巡检与事故响应 |
-| `mv-security-engineering` | 横切 | 应用安全与数据保护基线：威胁建模、认证授权原则、数据分级与脱敏、凭据与供应链、安全评审与测试、漏洞响应 |
-| `mv-toolchain-manager` | 横切 | JDK、Node.js、Python、Maven、Gradle、npm、pnpm、yarn、uv 的项目检测与便携准备，优先 wrapper 和项目内分发 |
-| `mv-performance-engineering` | 横切 | 性能与容量工程：性能预算、负载模型与压测方案、容量评估、瓶颈定位与优化评审（登记待真场景首轮立法） |
-| `mv-software-evolution` | 横切 | 软件演进：基线与依赖升级、API 兼容迁移、重构计划、技术债治理、遗留接入评估与系统退役（登记待真场景首轮立法） |
-| `mv-platform-engineering` | 横切 | 平台工程：环境分层与资源边界、服务器初始化、容器平台、共享服务设施、基础设施即代码（登记待真场景首轮立法） |
+| Skill | 阶段 | 生命周期 | 范围 |
+| --- | --- | --- | --- |
+| `mv-engineering-governance` | 横切 | 兼容保留 | 工程治理：技术栈基线与版本矩阵、依赖引入与升级评估、技术栈盘点、选型偏离审批、版本号契约、规则登记与例外审批、企业公共资产基线登记 |
+| `mv-requirements-engineering` | design | 首发 | 需求工程：需求规格、需求分析、业务流程与领域术语、业务规则与状态机、验收条件、需求变更评审、存量项目上下文读取 |
+| `mv-architecture-design` | design | 首发 | 架构设计：模块边界、形态判定、服务边界与一致性、HLD、固定格式 LLD、ADR、架构评审与集成模式选型 |
+| `mv-application-development` | impl | 首发 | 跨专业业务开发协同：完整业务需求下自动识别涉及专业并按需调用对应规范，不复制专业规范；纯专业任务直接使用对应 Skill |
+| `mv-technical-documentation` | design | 兼容保留 | 工程文档：PRD/HLD/LLD/RFC/API/MOP 结构与章节、ADR 模板、文档质量规则与最终质量门、评审分级 |
+| `mv-diagram-authoring` | design | 兼容保留 | 工程制图与配图：架构图、组网图、时序图等图源与本地渲染，Markdown/Word/PPT 插图换图与图文核验 |
+| `mv-project-bootstrap` | design | 首发 | 新项目从零初始化：仓库布局、真实版本化公共资产、薄模板与确定性实例化、首迁与种子、env 与 CI 样例、本地验证；既有项目新增端或模块 |
+| `mv-backend-engineering` | impl | 首发 | 后端 Java 工程规范：Spring Boot + JDK 25 基线、公共依赖消费、分层命名、载体与数据库及接口契约实现、错误处理、事务与数据访问、RBAC、i18n、机检脚本集 |
+| `mv-frontend-engineering` | impl | 首发 | 前端工程规范：React/TypeScript 与 Vite SPA、企业组件/应用壳/请求层消费、幂等键生命周期、类型契约、服务层、品牌触点与交互实现；兼容保留 Taro/uni-app 条款 |
+| `mv-database-engineering` | impl | 兼容保留 | 数据库工程：schema 设计判据、迁移与大表在线 DDL、expand–contract、枚举落库与值域封闭 |
+| `mv-integration-engineering` | impl | 兼容保留 | 集成契约：包络与错误码公式、幂等键与重放语义、RESTful 端点形态、消息体契约、第三方防腐层与超时重试 |
+| `mv-testing-engineering` | impl | 首发 | 测试工程：单测/组件/API/集成/业务 E2E 分层与覆盖率、各端测试写法、真实执行证据与缺陷复现纪律 |
+| `mv-design-system` | impl | 首发 | 设计体系标准：自主设计令牌语义层与覆盖、组件规范/视觉契约、页面模式、交互状态、Admin/Portal/H5 Profile、布局断点、UI 评审与视觉回归 |
+| `mv-interaction-design` | design | 兼容保留 | 交互设计规范：用户流程、信息架构、可用性与可访问性基线、组件交互行为、界面文案与错误反馈体验 |
+| `mv-code-review` | impl | 首发 | 独立只读代码审查：按专业规范审查变更、问题分级（BLOCKER/MAJOR/MINOR/NIT）、阻断判定、证据化审查报告与修复复验 |
+| `mv-delivery-engineering` | delivery | 首发 | 构建与容器交付：构建、制品版本与来源证据、镜像身份核对、Compose 编排、探针与凭据分级；部署入口当前关闭 |
+| `mv-git-publisher` | 横切 | 兼容保留 | 按逻辑变更提交并推送、创建与检查 GitHub PR；纯起草/评审 commit 与 PR 短文本时只输出文稿 |
+| `mv-reliability-engineering` | operate | 兼容保留 | 交付后稳态运维：日志轮转、Actuator/Micrometer 指标、告警判据、数据库备份与恢复演练、镜像老化重扫、例行巡检与事故响应 |
+| `mv-security-engineering` | 横切 | 兼容保留 | 应用安全与数据保护基线：威胁建模、认证授权原则、数据分级与脱敏、凭据与供应链、安全评审与测试、漏洞响应 |
+| `mv-toolchain-manager` | 横切 | 兼容保留 | JDK、Node.js、Python、Maven、Gradle、npm、pnpm、yarn、uv 的项目检测与便携准备，优先 wrapper 和项目内分发 |
+| `mv-performance-engineering` | 横切 | 兼容保留 | 性能与容量工程：性能预算、负载模型与压测方案、容量评估、瓶颈定位与优化评审 |
+| `mv-software-evolution` | 横切 | 首发 | 软件演进：升级预览/影响面、升级应用、验证、回退与业务文件保护；基线/依赖升级、API 兼容迁移、重构计划、技术债、遗留接入与退役 |
+| `mv-platform-engineering` | 横切 | 兼容保留 | 平台工程：环境分层与资源边界、服务器初始化、容器平台、共享服务设施、基础设施即代码 |
 
-命名规范：统一采用 `mv-` + 对象 + 职责词——`mv-` 是本仓库的来源前缀（与 Maven 无关）；SDLC 阶段归属由受控词表承载（design 需求与方案设计、impl 编码实现、build 构建、delivery 交付部署、operate 交付后稳态运维、横切不限单一阶段），体现在上表阶段列与校验注册，不进名字。具体规则见 [skills 编写与立法规则](docs/authoring-rules.md)。
+命名规范：统一采用 `mv-` + 对象 + 职责词——`mv-` 是本仓库的来源前缀（与 Maven 无关）；SDLC 阶段归属由受控词表承载（design 需求与方案设计、impl 编码实现、build 构建、delivery 交付部署、operate 交付后稳态运维、横切不限单一阶段），体现在上表阶段列与校验注册，不进名字。生命周期列区分首发（`first-release`，首批 11 个）与兼容保留（`compatibility`，既有其余 12 个）；23 个工程能力域作为规范归属地图登记在 [capabilities.yaml](mv-engineering-governance/registries/capabilities.yaml)，不与 Skill 数量强绑定。具体规则见 [skills 编写与立法规则](docs/authoring-rules.md)。
 
 ## 组合场景
 
@@ -42,13 +45,14 @@ skills 按 description 触发，按任务需要协作加载，不为流程完整
 | 场景 | 加载顺序 |
 | --- | --- |
 | 新项目从零 | `mv-engineering-governance`（技术栈选型）/ `mv-architecture-design`（形态判定）→ `mv-project-bootstrap`（骨架）→ `mv-backend-engineering` / `mv-frontend-engineering`（按端编码）→ `mv-delivery-engineering`（构建）→ `mv-reliability-engineering` |
-| 新功能或变更 | `mv-requirements-engineering`（业务规则变更时）/ `mv-architecture-design`（架构或选型时）→ `mv-security-engineering`（新入口、数据流、第三方集成、多租户或高敏数据变更时先行）→ `mv-backend-engineering` / `mv-frontend-engineering`（编码）→ `mv-testing-engineering`（测试）→ `mv-design-system`（新增或改版页面、定令牌或组件契约、UI 评审与视觉回归时）→ `mv-git-publisher`（仅按授权） |
+| 新功能或变更 | `mv-application-development`（完整业务开发协同，按需调用下列专业 Skill；纯专业任务直接走对应 Skill）→ `mv-requirements-engineering`（业务规则变更时）/ `mv-architecture-design`（架构或选型时）→ `mv-security-engineering`（新入口、数据流、第三方集成、多租户或高敏数据变更时先行）→ `mv-backend-engineering` / `mv-frontend-engineering`（编码）→ `mv-testing-engineering`（测试）→ `mv-design-system`（新增或改版页面、定令牌或组件契约、UI 评审与视觉回归时）→ `mv-code-review`（独立只读审查）→ `mv-git-publisher`（仅按授权） |
+| 独立代码审查 | `mv-code-review`（只读审查结论与阻断判定）按需引用专业规范；纯实现自检归 `mv-application-development` |
 | 既有项目接管 | `mv-requirements-engineering`（项目上下文与现状评估）→ `mv-security-engineering`（安全评审）→ `mv-backend-engineering` / `mv-frontend-engineering` → `mv-git-publisher` |
 | 自托管第三方栈 | `mv-delivery-engineering`（Compose 编排）→ `mv-reliability-engineering` |
 | 生产事故 | `mv-reliability-engineering`（事故响应）→ `mv-delivery-engineering`（回滚契约，脚本当前关闭）→ `mv-technical-documentation`（复盘文档） |
 | 文档与图件 | `mv-technical-documentation`（写作）→ `mv-diagram-authoring`（制图、插图编排） |
 
-把 skills 安装到本机为可选项：需要时执行 `bash scripts/sync-installed.sh`（加 `--remote` 改从 GitHub 源安装），脚本安装全部并清理合并前旧版本，避免重复触发；是否安装由使用者决定。
+把 skills 安装到本机为可选项：需要时执行 `bash scripts/sync-installed.sh`（加 `--remote` 改从 GitHub 源安装），脚本按含 `SKILL.md` 的一级目录自动发现并安装全部 skills（含首发与兼容保留），同时清理合并前旧版本避免重复触发；是否安装由使用者决定。
 
 Skills 以内置团队基线为默认，适用于不同项目；用户明确要求优先，项目偏离基线须显式确认并记录，已有项目不因偏离默认而擅自改造。项目业务细节留在各项目中；团队 Git 规则中 commit 与 push 是可分开执行的两个动作，各自先 pull --rebase 并解决冲突，全程一颗 worktree（树脏导致同步失败时停止，不通过本地提交绕过同步），保持线性历史、禁止 merge commit。
 
