@@ -8,6 +8,7 @@ Diagnostic, not a gate: always exits 0.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -44,9 +45,27 @@ PROFILES = {
 }
 
 
+def _resolve_command(cmd):
+    """Resolve the executable; Windows .cmd/.bat wrappers must run through cmd.exe.
+
+    Arguments stay as a list (no shell=True, no string concatenation), so values
+    are quoted by subprocess.list2cmdline and cannot inject extra commands.
+    """
+    resolved = shutil.which(cmd[0])
+    if not resolved:
+        return None
+    if os.name == 'nt' and Path(resolved).suffix.lower() in ('.cmd', '.bat'):
+        comspec = shutil.which('cmd.exe') or os.environ.get('COMSPEC') or 'cmd.exe'
+        return [comspec, '/d', '/s', '/c', 'call', resolved, *cmd[1:]]
+    return [resolved, *cmd[1:]]
+
+
 def version(*cmd):
+    command = _resolve_command(cmd)
+    if not command:
+        return {"ok": False, "detail": "not available"}
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=8)
+        p = subprocess.run(command, capture_output=True, text=True, timeout=8)
         detail = (p.stdout or p.stderr).strip().splitlines()
         return {"ok": p.returncode == 0, "detail": (detail[0][:160] if detail else "")}
     except (OSError, subprocess.TimeoutExpired):
