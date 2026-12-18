@@ -112,3 +112,27 @@ rules:
     exception_policy: no-exception
     introduced_in: 1.1.0
     status: approved
+  - id: BE-UPD-001
+    owner: mv-backend-engineering
+    source: mv-backend-engineering/references/java-guide.md#数据库与事务
+    level: MUST
+    title: 更新落库按字段必填性选用 updateSelective 或 updateForce
+    applies_to:
+      scope: backend
+    verification:
+      review: [后端代码评审]
+    exception_policy: owner-approval
+    introduced_in: 1.1.0
+    status: approved
+  - id: FE-FORM-001
+    owner: mv-frontend-engineering
+    source: mv-frontend-engineering/references/frontend-guide.md#表单与校验
+    level: MUST
+    title: 必填字段在前端带可见且可读屏识别的必填标识
+    applies_to:
+      scope: frontend
+    verification:
+      review: [前端交付评审]
+    exception_policy: owner-approval
+    introduced_in: 1.1.0
+    status: approved
