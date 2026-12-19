@@ -31,7 +31,7 @@
 ## 凭据与运行
 
 - GPR 消费凭据：classic PAT（`read:packages`）——本地放 `~/.m2/settings.xml`（server id=`github`，密码用 `${env.MV_PACKAGES_TOKEN}` 形态引用环境变量，不写明文）；CI 仓配 secret `MV_PACKAGES_TOKEN`（工作流模板已接线）。
-- 启动需要 `ADMIN_USERNAME` 与 `ADMIN_PASSWORD_HASH`（BCrypt，明文拒载）——种子管理员由 security starter 的初始化器幂等 upsert；无配置即拒启（fail-fast 安全语义）。
+- 启动需要 `ADMIN_USERNAME` 与 `ADMIN_PASSWORD_HASH`（BCrypt，明文拒载）——种子管理员由 security starter 的初始化器幂等 upsert；无配置即拒启（fail-fast 安全语义）。哈希含 `$2a` 字样，不进未加引号的 `source`（`$2` 被位置参数展开吃掉后骨架拒载），经进程环境、`docker --env-file` 或按行切值脚本注入。
 - 本地冒烟：`mvn verify`（数据源连 dev 库）；CI 冒烟由 workflow 的 postgres service 承载。
 
 ## 边界
