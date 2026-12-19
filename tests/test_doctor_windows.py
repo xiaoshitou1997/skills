@@ -17,6 +17,7 @@ SPEC.loader.exec_module(doctor)
 
 
 class DoctorWindowsCommandTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == 'nt', 'Windows cmd wrapper command construction')
     def test_cmd_wrapper_resolves_through_cmd_exe_without_shell(self):
         def fake_which(name):
             return {
@@ -36,6 +37,7 @@ class DoctorWindowsCommandTests(unittest.TestCase):
         ])
         self.assertNotIn("shell", run.call_args.kwargs)
 
+    @unittest.skipUnless(os.name == 'nt', 'Windows cmd wrapper command construction')
     def test_cmd_wrapper_keeps_arguments_separate_and_rejects_injection(self):
         def fake_which(name):
             return {

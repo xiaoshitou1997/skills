@@ -81,6 +81,7 @@ for (const pkg of ['core', 'app-shell', 'mui-theme', 'admin-kit', 'test-support'
   check(`锁 workspace ${pkg} 版本一致`, lock.packages?.[`packages/${pkg}`]?.version === expectedNpm[`@xiaoshitou1997/${pkg}`], '');
 }
 
+check('react-admin 模板含 .npmrc 消费凭据模板', read('mv-project-bootstrap/templates/react-admin/.npmrc').includes('_authToken=${NODE_AUTH_TOKEN}'), '');
 const templateJavaPom = read('mv-project-bootstrap/templates/java-service/pom.xml');
 check('java-service 模板 mv-starter.version 对齐 manifest', templateJavaPom.includes(`<mv-starter.version>${javaVersion}</mv-starter.version>`), '');
 check('java-service 模板禁用 snapshots 仓库', templateJavaPom.includes('<snapshots><enabled>false</enabled></snapshots>'), '');

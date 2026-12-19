@@ -14,7 +14,7 @@
 
 ## 发布（CI）
 
-仓库根 `.github/workflows/packages.yml`：仅对 `foundation/**` 与工作流自身的 main 推送或手动触发；Maven 发布前查询注册表同版本是否已存在——已存在只执行构建验证、不重复发布，npm 同版本跳过发布。
+仓库根 `.github/workflows/packages.yml`：仅对 `foundation/**` 与工作流自身的 main 推送或手动触发；Maven 发布前查询注册表同版本是否已存在——已存在只执行构建验证、不重复发布，npm 同版本跳过发布。**迁移期状态**：`@xiaoshitou1997/*` 与 `mv-parent` 等包名当前由原 mv-foundation 仓库的 GitHub Packages 持有，skills 仓库工作流暂无写权限——推送只做构建验证，发布经 `workflow_dispatch` 手动触发，待包访问授权或原包删除迁移后恢复推送自动发布。
 
 - Maven 仓库：`https://maven.pkg.github.com/xiaoshitou1997/skills`
 - npm 注册表：`https://npm.pkg.github.com`，scope `@xiaoshitou1997`
