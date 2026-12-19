@@ -1,6 +1,6 @@
 ---
 name: mv-testing-engineering
-description: 规划、编写、审查或补齐软件测试时使用，覆盖单测/组件/集成/API/业务 E2E 测试分层与各层范围、覆盖率口径、必测场景、缺陷复现纪律、test-support 公共测试资产消费与真实证据账本，及 JUnit/Testcontainers、Vitest/Testing Library、Playwright 测试写法。用户说定测试分层、写测试、补用例、定覆盖率口径、写 E2E、记测试证据即触发。CI 流水线中的测试步骤/门禁配置归 mv-delivery-engineering（新项目 CI 样例归 mv-project-bootstrap）；测试报告与文档格式整理归 mv-technical-documentation；产品代码规范归 mv-backend-engineering 与 mv-frontend-engineering；性能预算与压测方案设计归 mv-performance-engineering。
+description: 规划、编写、审查或补齐软件测试时使用，覆盖单测/组件/集成/API/业务 E2E 与压测脚本的测试分层与各层范围、覆盖率口径、必测场景、缺陷复现纪律、test-support 公共测试资产消费与真实证据账本，及 JUnit/Testcontainers、Vitest/Testing Library、Playwright、JMeter 测试写法。用户说定测试分层、写测试、补用例、按测试分层补压测脚本或 JMeter 用例、定覆盖率口径、写 E2E、记测试证据即触发。CI 流水线中的测试步骤/门禁配置归 mv-delivery-engineering（新项目 CI 样例归 mv-project-bootstrap）；测试报告与文档格式整理归 mv-technical-documentation；产品代码规范归 mv-backend-engineering 与 mv-frontend-engineering；性能预算、负载模型与压测方案设计归 mv-performance-engineering。
 ---
 
 
