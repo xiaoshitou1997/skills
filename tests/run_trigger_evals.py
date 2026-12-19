@@ -24,8 +24,8 @@ from trigger_cases import CASES
 from validate_bundle import SKILLS
 
 ROOT = Path(__file__).resolve().parents[1]
-TIMEOUT_S = 240
-MAX_TURNS = 6
+TIMEOUT_S = 360
+MAX_TURNS = 16
 # Claude Code 2.1.352 / 2.1.347 隔离实测输出的内建组件白名单；只按明确身份放行，未知插件/技能一律判隔离失败。
 KNOWN_BUILTIN_CLAUDE_PLUGINS = frozenset({
     'cc-plugin-agents-md',
@@ -292,12 +292,16 @@ def run_case(claude, query, candidate_root, expected_hashes, model=None, auth_so
                 raise BlockedError('CLI 未登录或认证不可用')
             if _is_unrecognized_model_error(result_text, proc.stderr):
                 raise BlockedError('模型不可用（unrecognized_model）')
+            if results and results[-1].get('subtype') == 'error_max_turns':
+                raise RuntimeError(f'claude 达到最大轮次（上限 {MAX_TURNS}），未完成触发判定')
             raise RuntimeError(f'claude 退出码 {proc.returncode}；检查 CLI 版本及隔离配置下的认证可用性')
         if not initialized or not results or results[-1].get('is_error') or results[-1].get('subtype') != 'success':
             if 'Not logged in' in result_text or 'Please run /login' in result_text:
                 raise BlockedError('CLI 未登录或认证不可用')
             if _is_unrecognized_model_error(result_text, proc.stderr):
                 raise BlockedError('模型不可用（unrecognized_model）')
+            if results and results[-1].get('subtype') == 'error_max_turns':
+                raise RuntimeError(f'claude 达到最大轮次（上限 {MAX_TURNS}），未完成触发判定')
             raise RuntimeError('CLI 没有返回完整成功结果，不能判为未触发')
         for event in initialized:
             validate_init_isolation([event])
