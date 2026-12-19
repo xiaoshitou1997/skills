@@ -58,6 +58,8 @@ jobs:
 
   template-java-service:
     needs: maven
+    # 包名迁移完成后经 workflow_dispatch 触发全链路（含模板冒烟）；推送期 mv-boot-starter 尚未发布到 skills 仓库注册表
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     services:
       postgres:
