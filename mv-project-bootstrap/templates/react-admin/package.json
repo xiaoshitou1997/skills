@@ -1,0 +1,39 @@
+{
+  "name": "__PROJECT_NAME__-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
+    "@mui/icons-material": "9.6.0",
+    "@mui/material": "9.6.0",
+    "@mui/x-data-grid": "9.20.0",
+    "@mui/x-date-pickers": "9.20.0",
+    "@mui/x-tree-view": "9.19.0",
+    "@xiaoshitou1997/admin-kit": "0.1.0",
+    "@xiaoshitou1997/app-shell": "0.3.0",
+    "@xiaoshitou1997/core": "0.2.0",
+    "@xiaoshitou1997/design-tokens": "1.0.0",
+    "@xiaoshitou1997/mui-theme": "0.1.0",
+    "@xiaoshitou1997/test-support": "0.2.0",
+    "dayjs": "1.11.23",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@xiaoshitou1997/test-support": "0.2.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

@@ -4,7 +4,7 @@
 
 ## 后端
 
-0. 公共 Java 资产可用性判定先行：先读 mv-engineering-governance references/enterprise-assets.md 确认 Java Foundation 与模板的版本、候选/正式状态；可用时在资产仓 mv-foundation 检出用 `node templates/bootstrap.mjs --template admin-fullstack ... --target <目标目录>`（仅后端用 `java-service`）确定性实例化，`--dry-run` 预览，重复执行幂等跳过，模板生成文件被修改即冲突退出码 2 且不覆盖，拒绝符号链接穿越。模板已承载的装配件——横切骨架固定件（包络/列表容器/全局异常处理/机制件/安全双链，运行时以 `mv-boot-starter` 版本化依赖获得）、探针接线、JSONB FormatMapper、幂等重放元数据迁移、首迁机制表与访问控制表、CI 守卫接线——不重写，第二真源即漂移；业务件与机检脚本（第 3 条）按清单落位。资产不可用时记录阻塞，按项目确认的手工装配范围落位，不复制公共运行时代码。
+0. 公共 Java 资产可用性判定先行：先读 mv-engineering-governance references/enterprise-assets.md 确认 Java Foundation 与模板的版本、候选/正式状态；可用时用 `node "${SKILL_ROOT}/templates/bootstrap.mjs" --template admin-fullstack ... --target <目标目录>`（仅后端用 `java-service`）确定性实例化，`--dry-run` 预览，重复执行幂等跳过，模板生成文件被修改即冲突退出码 2 且不覆盖，拒绝符号链接穿越。模板已承载的装配件——横切骨架固定件（包络/列表容器/全局异常处理/机制件/安全双链，运行时以 `mv-boot-starter` 版本化依赖获得）、探针接线、JSONB FormatMapper、幂等重放元数据迁移、首迁机制表与访问控制表、CI 守卫接线——不重写，第二真源即漂移；业务件与机检脚本（第 3 条）按清单落位。资产不可用时记录阻塞，按项目确认的手工装配范围落位，不复制公共运行时代码。
 1. 聚合 POM：Maven + mvnw，模块按布局判据划分，版本对齐基线（Spring Boot 4.0.x、JDK 25）。
 2. 依赖纳栈：基础设施依赖不跨项目共享，按项目范围把 PostgreSQL、Redis、RabbitMQ、RustFS 或 SFTPGo 纳入项目部署栈（一项目一 stack/ns，编排、healthcheck、凭据注入按 mv-delivery-engineering 的 compose 条款）；数据库使用 Flyway（`V1__init.sql`）。
 3. 横切骨架：统一包络类 `Result`（code/message/data）与统一列表容器 `PageResp<E>`（pageNumber/pageSize/total/items，分页全字段、非分页单页全集）、列表入参基类 `PageReq`（pageNumber/pageSize + 常量与归一 setter）、全局异常处理器（`GlobalExceptionHandler`）、错误码枚举包、双语资源文件（`messages_zh_CN`/`messages_en_US`）、SLF4J 日志配置、`@ConfigurationProperties` 配置类骨架、机检脚本集（mv-backend-engineering `scripts/backend-checks/` 整体复制进项目 CI，构建期首步 `run_checks.py`）。
@@ -34,7 +34,7 @@
 2. `docs/` 与 `deploy/`：两目录必建并以 `.gitkeep` 占位入库；`docs/` 此后只放工程文档（PRD、HLD、LLD、ADR、API 文档等），`deploy/` 落 `compose.delivery.yml` 与交付用 `.env.<env>`（本地准备、未跟踪），编排编写按 mv-delivery-engineering 的 compose 条款执行。
 3. `.gitignore` 忽略 `.env*`、`node_modules`、构建产物目录，并以 `!.env.example` 放行不含真实密钥的样例；确认各模块样例可被 Git 跟踪、真实 env 文件仍被忽略。
 4. CI 样例入仓（见 repo-layout CI 条款）。
-5. 全端收尾：宿主前台直启逐端验证并记录证据；本地验证收尾按项目类型复用资产仓验收入口（acceptance.mjs）、外部 PostgreSQL 冒烟（连接信息经环境变量注入）与业务 E2E（测试账号、浏览器路径经环境变量注入），证据目录放项目外临时目录，不提交凭据或证据。
+5. 全端收尾：宿主前台直启逐端验证并记录证据；本地验证收尾按项目类型复用 foundation 验收入口（`foundation/verification/asset-management/scripts/acceptance.mjs`）、外部 PostgreSQL 冒烟（连接信息经环境变量注入）与业务 E2E（测试账号、浏览器路径经环境变量注入），证据目录放项目外临时目录，不提交凭据或证据。
 
 ## 项目 README
 

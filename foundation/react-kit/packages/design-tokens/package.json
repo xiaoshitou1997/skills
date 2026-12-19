@@ -1,0 +1,27 @@
+{
+  "name": "@xiaoshitou1997/design-tokens",
+  "version": "1.0.0",
+  "description": "设计令牌语义层 V1.0 定版实现：令牌源（semantic.json）+ Web 派生产物（CSS 变量双主题）+ 校验器（键名闭集/双主题齐备/WCAG 对比度）。键名结构与定版值真源见 mv-design-system design-tokens V1.0。",
+  "type": "module",
+  "main": "dist/design-tokens.css",
+  "exports": {
+    "./tokens.css": "./dist/design-tokens.css",
+    "./tokens.json": "./dist/tokens.json",
+    "./validate": "./src/validate.mjs"
+  },
+  "files": [
+    "dist/",
+    "tokens/",
+    "src/",
+    "scripts/"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaoshitou1997/skills.git",
+    "directory": "foundation/react-kit/packages/design-tokens"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test src/validate.test.mjs"
+  }
+}

@@ -4,7 +4,7 @@
 
 ## 契约 schema
 
-组件视觉契约是机器可读结构化产物，字段闭集如下；实现与契约不一致经契约一致性测试拦截（测试随资产仓 foundation CI 落地，落地前评审承载）。
+组件视觉契约是机器可读结构化产物，字段闭集如下；实现与契约不一致经契约一致性测试拦截（测试随`foundation/` foundation CI 落地，落地前评审承载）。
 
 | 字段 | 形态 | 判据 |
 | --- | --- | --- |
@@ -31,6 +31,6 @@
 
 - 基础组件（Button、Input、Table、Dialog 一类跨业务复用件）：React Web 的唯一实现通道是 MUI 基础组件；项目重实现基础组件即设计错误（复用优先判据，禁止清单见 [ai-contract.md](ai-contract.md)）。
 - 复合组件（页面容器、页头、查询表单、ProTable、表单/确认弹窗、状态/权限按钮、空错加载态、骨架、上传、详情、指标卡、日期/树面板、ToastProvider 一类）：admin-kit 已提供的通用复合组件从 `@xiaoshitou1997/admin-kit` 消费，不在项目内重实现；业务领域特有的组合件（如业务筛选区、业务导入导出区）基于 MUI 基础组件、admin-kit 与令牌组装，不自建第二套基础件。
-- 领域组件准入路径：MUI 无对应的领域组件按复合组件处理，先立契约（本文 schema）→ 基于 MUI 基础组件与令牌封装实现（项目内或资产仓）→ 参照应用出图 → 评审签发；三步未走完不进项目公共依赖。契约新增与变更同批更新 ui-review 清单引用。
+- 领域组件准入路径：MUI 无对应的领域组件按复合组件处理，先立契约（本文 schema）→ 基于 MUI 基础组件与令牌封装实现（项目内或`foundation/`）→ 参照应用出图 → 评审签发；三步未走完不进项目公共依赖。契约新增与变更同批更新 ui-review 清单引用。
 
-本文只立组件视觉契约判据；设计令牌发布包、默认 MUI 主题预设实现、admin-kit 复合组件实现、契约一致性测试与参照应用归资产仓 foundation 域；主题预设契约归本 skill [mui-theme-preset.md](mui-theme-preset.md)，业务页面实现归 mv-frontend-engineering，测试断言归 mv-testing-engineering。
+本文只立组件视觉契约判据；设计令牌发布包、默认 MUI 主题预设实现、admin-kit 复合组件实现、契约一致性测试与参照应用归`foundation/`；主题预设契约归本 skill [mui-theme-preset.md](mui-theme-preset.md)，业务页面实现归 mv-frontend-engineering，测试断言归 mv-testing-engineering。

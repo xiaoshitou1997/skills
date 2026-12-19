@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>io.github.xiaoshitou1997</groupId>
+    <artifactId>mv-parent</artifactId>
+    <version>0.2.0</version>
+  </parent>
+
+  <artifactId>mv-boot-starter</artifactId>
+  <packaging>jar</packaging>
+  <name>mv-boot-starter</name>
+  <description>MV 团队聚合 starter：单一依赖引入全部机制模块并承载自动装配。</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>io.github.xiaoshitou1997</groupId>
+      <artifactId>mv-boot-starter-web</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.github.xiaoshitou1997</groupId>
+      <artifactId>mv-boot-starter-error</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.github.xiaoshitou1997</groupId>
+      <artifactId>mv-boot-starter-i18n</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.github.xiaoshitou1997</groupId>
+      <artifactId>mv-boot-starter-data</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.github.xiaoshitou1997</groupId>
+      <artifactId>mv-boot-starter-security</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.github.xiaoshitou1997</groupId>
+      <artifactId>mv-boot-starter-mechanisms</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.github.xiaoshitou1997</groupId>
+      <artifactId>mv-boot-starter-jobs</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

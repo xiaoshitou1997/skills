@@ -1,0 +1,10 @@
+# 交付与凭据不入 Git；样例与占位放行
+target/
+node_modules/
+.env
+.env.*
+!.env.example
+*.local
+.idea/
+*.iml
+.DS_Store

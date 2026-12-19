@@ -1,0 +1,35 @@
+{
+  "name": "@xiaoshitou1997/app-shell",
+  "version": "0.3.0",
+  "description": "Admin 应用壳：基于 MUI 的会话认证、路由权限守卫、登录页、侧栏布局与多级菜单树、统一请求接线；不包含业务菜单与业务实体。",
+  "type": "module",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./app-shell.css": "./src/app-shell.css"
+  },
+  "files": [
+    "src/index.mjs",
+    "src/app-shell.css",
+    "types/"
+  ],
+  "peerDependencies": {
+    "react": ">=18",
+    "@mui/material": "^9.6.0",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@xiaoshitou1997/core": ">=0.2.0"
+  },
+  "scripts": {
+    "test": "node --test src/app-shell.test.mjs"
+  },
+  "types": "types/index.d.ts",
+  "devDependencies": {
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
+    "@mui/material": "9.6.0"
+  }
+}

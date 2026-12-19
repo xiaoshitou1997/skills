@@ -12,7 +12,7 @@ description: 制定或应用企业设计体系时使用：自主设计令牌语�
 ## 职责定位与适用
 
 - 适用：两形态（Admin / Portal）企业设计体系的令牌语义层与项目覆盖、组件视觉契约、页面模式与页面级交互状态、布局与断点、浏览器兼容矩阵、Profile 差异面、UI 交付评审、视觉回归基线与 AI 生成页面契约约束，作为自主 Website UI Engineering Standard 的判据真源。
-- 非适用：组件与页面业务代码写法、交互体验细则（反馈、表单容错、异常页、可访问性写法、性能底线，真源 mv-interaction-design ux-interaction-guide）归 mv-frontend-engineering 的编码实现；测试写法归 mv-testing-engineering；品牌主色、设计输入与终审由用户承担；Web 基础组件由 MUI 实现，设计令牌发布包实现归资产仓 foundation 域。
+- 非适用：组件与页面业务代码写法、交互体验细则（反馈、表单容错、异常页、可访问性写法、性能底线，真源 mv-interaction-design ux-interaction-guide）归 mv-frontend-engineering 的编码实现；测试写法归 mv-testing-engineering；品牌主色、设计输入与终审由用户承担；Web 基础组件由 MUI 实现，设计令牌发布包实现归`foundation/`。
 
 ## SKILL_ROOT 与设计消费检查
 
@@ -22,7 +22,7 @@ description: 制定或应用企业设计体系时使用：自主设计令牌语�
 
 - **一套设计语言**：Admin、Portal 消费同一体系——tokens 语义层、组件视觉契约、交互原则、参照应用基准四件共享；不存在「Portal 设计系统」。
 - **Profile 不是设计系统**：profile-admin / profile-portal 只拥有三类权限——①在契约内选择变体（如密度档）②声明布局与信息架构范式③登记业务组件注册表。Profile 无权：新增色彩语义角色、新增间距/圆角阶梯、新建基础组件、偏离交互原则——越权即违例（tokens 校验与 ui-review 清单双通道承载）。
-- **真源链**：design-visual 与 tokens 语义层 → 派生构建（Web CSS 变量）→ design-tokens 发布包 → 模板内建覆盖脚手架 → 项目覆盖文件（校验器把关）。令牌发布包与参照应用是资产仓 foundation 域的实现件，其内部结构不在本仓库立法；本 skill 立消费判据与体系条款。
+- **真源链**：design-visual 与 tokens 语义层 → 派生构建（Web CSS 变量）→ design-tokens 发布包 → 模板内建覆盖脚手架 → 项目覆盖文件（校验器把关）。令牌发布包与参照应用是`foundation/`的实现件，其内部结构不在专业 Skill 条款内重复立法；本 skill 立消费判据与体系条款。
 - **版本状态**：设计语言 **V1.0 已签发**（2026-12-16 用户终审四单元全签发：键名结构、色彩语义、字体、间距圆角阴影动效；定版值见 [design-tokens](references/design-tokens.md) 六域表）。此后视觉变更按 expand–contract 演进（只增不删 + 映射表）。
 
 ## 输入契约
@@ -95,7 +95,7 @@ description: 制定或应用企业设计体系时使用：自主设计令牌语�
 
 ## 协作边界
 
-组件与页面业务代码写法、交互体验细则（反馈、表单容错、异常页、可访问性写法、性能底线，真源 ux-interaction-guide）归 mv-frontend-engineering，测试写法归 mv-testing-engineering；权限点模型与权限树判据归 mv-backend-engineering java-guide「角色与权限」；Web 基础组件实现归 MUI 上游，设计令牌发布包与参照应用归资产仓 foundation 域（建设期判据见本 skill，实现不在本仓库立法）；技术栈选型与依赖引入归 mv-engineering-governance；品牌主色、设计输入与 V1.0 终审由用户承担。公共设计资产坐标、版本与候选/正式状态唯一真源为 mv-engineering-governance references/enterprise-assets.md，本 skill 不保留第二份版本表。
+组件与页面业务代码写法、交互体验细则（反馈、表单容错、异常页、可访问性写法、性能底线，真源 ux-interaction-guide）归 mv-frontend-engineering，测试写法归 mv-testing-engineering；权限点模型与权限树判据归 mv-backend-engineering java-guide「角色与权限」；Web 基础组件实现归 MUI 上游，设计令牌发布包与参照应用归`foundation/`（建设期判据见本 skill，实现不在专业 Skill 条款内重复立法）；技术栈选型与依赖引入归 mv-engineering-governance；品牌主色、设计输入与 V1.0 终审由用户承担。公共设计资产坐标、版本与候选/正式状态唯一真源为 mv-engineering-governance references/enterprise-assets.md，本 skill 不保留第二份版本表。
 
 ## 参考
 

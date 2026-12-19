@@ -1,0 +1,26 @@
+{
+  "name": "@xiaoshitou1997/ui",
+  "version": "0.2.0",
+  "description": "Admin 基础 UI 组件：按钮、表单、数据表格、分页、筛选栏、弹窗与状态反馈；视觉取值消费 design-tokens CSS 变量。",
+  "type": "module",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./ui.css": "./src/ui.css"
+  },
+  "files": [
+    "src/index.mjs",
+    "src/ui.css",
+    "types/"
+  ],
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "scripts": {
+    "test": "node --test src/ui.test.mjs"
+  },
+  "types": "types/index.d.ts"
+}

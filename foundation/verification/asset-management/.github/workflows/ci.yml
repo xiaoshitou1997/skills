@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: asset_management
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d asset_management"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/asset_management
+      SPRING_DATASOURCE_USERNAME: app
+      SPRING_DATASOURCE_PASSWORD: app
+      ADMIN_USERNAME: ci-smoke-admin
+      # 冒烟专用占位哈希（仅 BCrypt 格式校验承载，无人持有其原像；真实凭据走部署 env 注入）
+      ADMIN_PASSWORD_HASH: $2a$10$CIStubHashPlaceholderValue0000000000000000000000000000
+      MV_PACKAGES_TOKEN: ${{ secrets.MV_PACKAGES_TOKEN }}
+      GITHUB_ACTOR: ${{ github.actor }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Machine checks (backend-checks)
+        run: |
+          if [ -f asset-management-service/scripts/backend-checks/run_checks.py ]; then
+            python asset-management-service/scripts/backend-checks/run_checks.py .
+          else
+            echo "::warning::backend-checks not installed at asset-management-service/scripts/backend-checks/run_checks.py; install via mv-project-bootstrap before relying on this gate" >&2
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Configure GitHub Packages credentials
+        run: |
+          mkdir -p ~/.m2
+          cp .mvn/settings-gpr.xml ~/.m2/settings.xml
+      - name: Build and smoke
+        run: mvn -B clean verify

@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "template": {
+    "id": "admin-fullstack",
+    "revision": "0.4.0"
+  },
+  "project": {
+    "name": "asset-management",
+    "groupId": "com.example",
+    "package": "com.example.assetmanagement"
+  },
+  "toolchain": {
+    "java": "25",
+    "maven": "3.9",
+    "node": ">=20"
+  },
+  "assets": {
+    "java": {
+      "io.github.xiaoshitou1997:mv-boot-starter": "0.2.0"
+    },
+    "npm": {
+      "@xiaoshitou1997/design-tokens": "1.0.0",
+      "@xiaoshitou1997/mui-theme": "0.1.0",
+      "@xiaoshitou1997/admin-kit": "0.1.0",
+      "@xiaoshitou1997/core": "0.2.0",
+      "@xiaoshitou1997/app-shell": "0.3.0",
+      "@xiaoshitou1997/test-support": "0.2.0",
+      "@mui/material": "9.6.0",
+      "@mui/icons-material": "9.6.0",
+      "@mui/x-data-grid": "9.20.0",
+      "@mui/x-date-pickers": "9.20.0",
+      "@mui/x-tree-view": "9.19.0",
+      "@emotion/react": "11.14.0",
+      "@emotion/styled": "11.14.1",
+      "dayjs": "1.11.23"
+    }
+  }
+}

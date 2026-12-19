@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+target/
+.idea/
+*.iml
+README.md
+docs/
+deploy/
+scripts/

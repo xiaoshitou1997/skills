@@ -1,0 +1,25 @@
+/* Application shell 布局样式：只使用 design-tokens 与 ui 语义类 */
+.mv-shell { display:flex; min-height:100vh; background:var(--mv-color-bg); color:var(--mv-color-text-primary); font-family:var(--mv-typography-family); }
+.mv-shell__skip { position:absolute; left:-9999px; top:0; background:var(--mv-color-surface); padding:var(--mv-spacing-8) var(--mv-spacing-12); z-index:200; }
+.mv-shell__skip:focus { left:var(--mv-spacing-8); }
+.mv-shell__sidebar { width:220px; flex:0 0 220px; background:var(--mv-color-surface); border-right:1px solid var(--mv-color-border); display:flex; flex-direction:column; padding:var(--mv-spacing-16); box-sizing:border-box; }
+.mv-shell__brand { font-size:var(--mv-typography-size-title); font-weight:var(--mv-typography-weight-semibold); padding:var(--mv-spacing-8) var(--mv-spacing-12) var(--mv-spacing-24); }
+.mv-shell__nav { display:flex; flex-direction:column; gap:var(--mv-spacing-4); flex:1; }
+.mv-shell__nav-item { display:block; padding:var(--mv-spacing-8) var(--mv-spacing-12); border-radius:var(--mv-radius-md); color:var(--mv-color-text-secondary); text-decoration:none; font-size:var(--mv-typography-size-body); }
+.mv-shell__nav-item:hover, .mv-shell__nav-item.is-active { background:var(--mv-color-bg); color:var(--mv-color-text-primary); }
+.mv-shell__nav-item.is-active { font-weight:var(--mv-typography-weight-semibold); box-shadow:inset 3px 0 0 var(--mv-color-focus); }
+.mv-shell__account { display:flex; flex-direction:column; gap:var(--mv-spacing-8); border-top:1px solid var(--mv-color-border); padding-top:var(--mv-spacing-16); }
+.mv-shell__user { font-size:var(--mv-typography-size-small); color:var(--mv-color-text-secondary); word-break:break-all; }
+.mv-shell__workspace { flex:1; min-width:0; display:flex; flex-direction:column; }
+.mv-shell__topbar { display:flex; align-items:center; justify-content:space-between; padding:var(--mv-spacing-12) var(--mv-spacing-24); border-bottom:1px solid var(--mv-color-border); background:var(--mv-color-surface); }
+.mv-shell__topbar-title { font-weight:var(--mv-typography-weight-semibold); }
+.mv-shell__main { padding:var(--mv-spacing-24); flex:1; min-width:0; }
+.mv-login-page { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:var(--mv-spacing-16); background:var(--mv-color-bg); color:var(--mv-color-text-primary); font-family:var(--mv-typography-family); }
+.mv-login-card { width:min(420px,100%); background:var(--mv-color-surface); border:1px solid var(--mv-color-border); border-radius:var(--mv-radius-lg); box-shadow:var(--mv-shadow-card); padding:var(--mv-spacing-32); box-sizing:border-box; }
+.mv-login-card__header { margin-bottom:var(--mv-spacing-24); }
+.mv-login-card__mark { width:42px; height:42px; display:grid; place-items:center; border-radius:var(--mv-radius-md); background:var(--mv-color-focus); color:var(--mv-color-surface); font-weight:var(--mv-typography-weight-bold); margin-bottom:var(--mv-spacing-12); }
+.mv-login-card__title { margin:0; font-size:var(--mv-typography-size-headline); }
+.mv-login-card__subtitle { margin:var(--mv-spacing-4) 0 0; color:var(--mv-color-text-secondary); font-size:var(--mv-typography-size-small); }
+.mv-login-card__fields { display:flex; flex-direction:column; gap:var(--mv-spacing-16); margin-bottom:var(--mv-spacing-24); }
+.mv-login-card__submit { width:100%; }
+@media (max-width: 760px) { .mv-shell { flex-direction:column; } .mv-shell__sidebar { width:100%; flex:0 0 auto; border-right:0; border-bottom:1px solid var(--mv-color-border); } .mv-shell__nav { flex-direction:row; flex-wrap:wrap; } .mv-shell__main { padding:var(--mv-spacing-16); } }

@@ -1,6 +1,6 @@
 # 视觉回归基线（visual regression）
 
-适用范围：三形态页面与组件的截图回归机制——基线管理、对比门槛、豁免登记与差异处置。执行通道：Playwright 截图对比在项目 CI 执行（配置随模板落地）；参照应用矩阵出图（资产仓 foundation 域）是基线的生产载体。边界：截图断言的测试写法归 mv-testing-engineering frontend-testing；评审清单判据见 [ui-review.md](ui-review.md)。
+适用范围：三形态页面与组件的截图回归机制——基线管理、对比门槛、豁免登记与差异处置。执行通道：Playwright 截图对比在项目 CI 执行（配置随模板落地）；参照应用矩阵出图（`foundation/`）是基线的生产载体。边界：截图断言的测试写法归 mv-testing-engineering frontend-testing；评审清单判据见 [ui-review.md](ui-review.md)。
 
 ## 基线管理
 

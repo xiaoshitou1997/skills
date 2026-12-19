@@ -1,0 +1,25 @@
+{
+  "name": "@xiaoshitou1997/test-support",
+  "version": "0.2.0",
+  "description": "React 公共资产测试支持：包络 mock fetch、SSR 渲染辅助与异步刷新工具。",
+  "type": "module",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.mjs"
+    }
+  },
+  "files": [
+    "src/index.mjs",
+    "types/"
+  ],
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "scripts": {
+    "test": "node --test src/index.test.mjs"
+  },
+  "types": "types/index.d.ts"
+}

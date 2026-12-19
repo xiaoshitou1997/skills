@@ -1,0 +1,50 @@
+{
+  "name": "@xiaoshitou1997/admin-kit",
+  "version": "0.1.0",
+  "description": "Admin 复合组件库：在 MUI 与 MUI X Community 之上封装页面模板、数据表格、表单弹窗、反馈与权限操作；不重实现基础组件。",
+  "type": "module",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.mjs"
+    }
+  },
+  "files": [
+    "src/index.mjs",
+    "types/"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaoshitou1997/skills.git",
+    "directory": "foundation/react-kit/packages/admin-kit"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "@mui/material": "^9.6.0",
+    "@mui/icons-material": "^9.6.0",
+    "@mui/x-data-grid": "^9.20.0",
+    "@mui/x-date-pickers": "^9.20.0",
+    "@mui/x-tree-view": "^9.19.0",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "dayjs": "^1.11.23",
+    "@xiaoshitou1997/mui-theme": ">=0.1.0"
+  },
+  "devDependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
+    "@mui/material": "9.6.0",
+    "@mui/icons-material": "9.6.0",
+    "@mui/x-data-grid": "9.20.0",
+    "@mui/x-date-pickers": "9.20.0",
+    "@mui/x-tree-view": "9.19.0",
+    "dayjs": "1.11.23"
+  },
+  "scripts": {
+    "test": "node --test src/admin-kit.test.mjs"
+  },
+  "types": "types/index.d.ts"
+}

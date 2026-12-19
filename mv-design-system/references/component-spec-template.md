@@ -1,6 +1,6 @@
 # 组件视觉契约规格模板
 
-适用范围：新增或修订基础组件、复合组件视觉契约时的直接填写模板；契约 schema、状态集与裸值禁令真源为 [component-contract.md](component-contract.md)，令牌键名以 design-tokens 参考（SKILL.md 参考清单）为准。优先级：用户任务约定 → 本模板 → 默认。占位符按组件实际替换；未使用态不申报，申报的态须实现与评审齐备。边界：本模板只承载契约填写形态；组件实现、发布与契约一致性测试归资产仓 foundation 域，业务行为写法归 mv-frontend-engineering。
+适用范围：新增或修订基础组件、复合组件视觉契约时的直接填写模板；契约 schema、状态集与裸值禁令真源为 [component-contract.md](component-contract.md)，令牌键名以 design-tokens 参考（SKILL.md 参考清单）为准。优先级：用户任务约定 → 本模板 → 默认。占位符按组件实际替换；未使用态不申报，申报的态须实现与评审齐备。边界：本模板只承载契约填写形态；组件实现、发布与契约一致性测试归`foundation/`，业务行为写法归 mv-frontend-engineering。
 
 ## 1. 组件身份
 - 组件名（PascalCase）：
@@ -36,4 +36,4 @@
 - 契约变更同批更新 ui-review 清单引用与组件契约位置：
 - 评审记录链接：
 
-边界：本模板只承载组件视觉契约填写形态；组件实现与发布归资产仓 foundation 域，评审判据见 [ui-review.md](ui-review.md)。
+边界：本模板只承载组件视觉契约填写形态；组件实现与发布归`foundation/`，评审判据见 [ui-review.md](ui-review.md)。

@@ -21,3 +21,7 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_*.py' -v
         env:
           PYTHONUTF8: '1'
+      - name: Foundation and template contract checks (Node)
+        run: |
+          node tests/verify_candidate_consistency.mjs
+          node --test mv-project-bootstrap/templates/bootstrap.test.mjs

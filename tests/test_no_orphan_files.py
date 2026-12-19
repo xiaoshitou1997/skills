@@ -24,6 +24,8 @@ EXEMPT = [
     '.gitignore',
     '.gitattributes',
     'CLAUDE.md',                                    # Claude Code 会话进入仓库自动加载
+    'mv-project-bootstrap/templates/**',            # 模板资源由 bootstrap 实例化按约定加载
+    'foundation/**',                                # 公共资产子树：Maven/npm 构建与验收按约定加载
 ]
 
 

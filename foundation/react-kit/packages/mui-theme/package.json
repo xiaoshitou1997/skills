@@ -1,0 +1,40 @@
+{
+  "name": "@xiaoshitou1997/mui-theme",
+  "version": "0.1.0",
+  "description": "共享默认 MUI 主题预设：将 @xiaoshitou1997/design-tokens 语义层映射为 MUI theme 与组件默认覆盖；契约真源见 mv-design-system references/mui-theme-preset。",
+  "type": "module",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.mjs"
+    }
+  },
+  "files": [
+    "src/index.mjs",
+    "types/"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaoshitou1997/skills.git",
+    "directory": "foundation/react-kit/packages/mui-theme"
+  },
+  "dependencies": {
+    "@xiaoshitou1997/design-tokens": "1.0.0"
+  },
+  "peerDependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^9.6.0",
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
+    "@mui/material": "9.6.0"
+  },
+  "scripts": {
+    "test": "node --test src/index.test.mjs"
+  },
+  "types": "types/index.d.ts"
+}

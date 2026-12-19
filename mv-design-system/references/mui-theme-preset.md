@@ -6,7 +6,7 @@
 
 - 预设资产为 `@xiaoshitou1997/mui-theme`，版本坐标、候选/正式状态见 mv-engineering-governance 的 references/enterprise-assets.md；MUI 精确版本按 mv-engineering-governance 技术栈基线锁定，模板 `manifest.json`、项目 `package.json` 与 lockfile 保持同一精确版本。
 - 项目只消费预设导出的 `createMvTheme(mode, colorOverrides?)`：`mode` 取 `'light'` 或 `'dark'`；`colorOverrides` 只接收项目覆盖文件中已声明的语义色彩键值（键形如 `color.focus`），字体阶梯、间距阶梯、动效时长与缓动不接受覆盖。项目以 MUI `ThemeProvider` 注入该主题并在根部挂载 `CssBaseline`。
-- 项目不得在预设之外新增本地 MUI `components` 默认覆盖、另写一份令牌到 MUI theme 的映射或复制预设源码；需要新增默认覆盖或映射关系时走 mv-design-system 规范修订，经资产仓发布新版本后由项目升级消费。
+- 项目不得在预设之外新增本地 MUI `components` 默认覆盖、另写一份令牌到 MUI theme 的映射或复制预设源码；需要新增默认覆盖或映射关系时走 mv-design-system 规范修订，经`foundation/`发布新版本后由项目升级消费。
 
 ## 令牌映射
 
@@ -69,4 +69,4 @@
 - 动效默认覆盖：`transitions.duration` 映射令牌 fast/base/slow（反馈 120ms、过渡 200ms、大面积切换 320ms），缓动映射 standard/entrance/exit；`prefers-reduced-motion: reduce` 下全局关闭过渡与动画。
 - 预设资产测试必须断言：两主题调色板逐项等于令牌值；spacing、shape、typography 与阴影来自令牌；上表组件覆盖全部存在；6 种主题色在亮暗两态均满足对比度判据；`colorOverrides` 只覆盖语义色彩且不影响字体/间距/动效。
 - 项目设计消费检查 DE1 要求声明 `@xiaoshitou1997/mui-theme` 精确版本；UI 评审核对主题由预设生成、项目本地无自建 MUI 组件默认覆盖。
-- 本文只立预设契约；预设包实现与版本发布归资产仓 react-kit，模板与验证应用按 enterprise-assets 版本坐标消费。
+- 本文只立预设契约；预设包实现与版本发布归`foundation/react-kit`，模板与验证应用按 enterprise-assets 版本坐标消费。

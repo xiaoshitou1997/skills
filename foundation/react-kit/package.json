@@ -1,0 +1,17 @@
+{
+  "name": "@xiaoshitou1997/react-kit",
+  "version": "0.2.0",
+  "private": true,
+  "description": "企业前端资产 workspace：design-tokens（令牌源与派生产物）、mui-theme（默认 MUI 主题预设）、admin-kit（Admin 复合组件）、core（服务层机制）、app-shell（应用壳与多级菜单树）、test-support（测试支持）。",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

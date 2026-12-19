@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: app-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/app
+    username: app
+    password: app
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate.type.json_format_mapper: io.github.xiaoshitou1997.starter.audit.Jackson3JsonFormatMapper
+  messages:
+    basename: messages
+  flyway:
+    enabled: true
+server:
+  servlet:
+    session:
+      cookie:
+        same-site: lax
+        http-only: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+logging:
+  level:
+    root: INFO

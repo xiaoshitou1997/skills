@@ -1,0 +1,15 @@
+# Maven
+target/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# 环境与本地
+.env*
+!.env.example
+*.local
+
+# IDE
+.idea/
+.vscode/

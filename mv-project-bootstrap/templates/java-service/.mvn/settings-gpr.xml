@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- GPR 消费凭据模板（P1-B 定案：settings 只存 env 引用行，不存明文）——
+     复制到 ~/.m2/settings.xml 并导出 MV_PACKAGES_TOKEN（classic PAT read:packages）
+     与 GITHUB_ACTOR 后生效；CI 侧工作流已自动完成同款复制与注入。 -->
+<settings>
+  <servers>
+    <server>
+      <id>github</id>
+      <username>${env.GITHUB_ACTOR}</username>
+      <password>${env.MV_PACKAGES_TOKEN}</password>
+    </server>
+  </servers>
+</settings>

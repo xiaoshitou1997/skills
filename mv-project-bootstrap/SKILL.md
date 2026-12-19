@@ -5,7 +5,9 @@ description: 新项目从零初始化可运行骨架时使用：仓库布局与�
 
 # 新项目初始化
 
-面向新项目的从零到可运行骨架：仓库布局、所需应用初始化、交付与环境配置一次落位。技术栈定版之后的业务编码、既有项目的常规功能开发不归本 skill。初始化产出的骨架按域持续遵守 mv-backend-engineering、mv-frontend-engineering、mv-database-engineering、mv-integration-engineering 与 mv-testing-engineering，不重复其条款；优先级：用户明确需求和项目已采纳的规范 / ADR → mv-engineering-governance 技术栈基线与公共资产登记 → 生态默认。公共资产坐标、版本与候选/正式状态只读 mv-engineering-governance 的 references/enterprise-assets.md；模板与实例化工具真源在资产仓 mv-foundation 的 templates/ 与 manifest.json，不在本 skill 手工维护版本表。
+本 skill 安装目录记为 `SKILL_ROOT`；命令中路径加引号，工作目录保持为用户项目。
+
+面向新项目的从零到可运行骨架：仓库布局、所需应用初始化、交付与环境配置一次落位。技术栈定版之后的业务编码、既有项目的常规功能开发不归本 skill。初始化产出的骨架按域持续遵守 mv-backend-engineering、mv-frontend-engineering、mv-database-engineering、mv-integration-engineering 与 mv-testing-engineering，不重复其条款；优先级：用户明确需求和项目已采纳的规范 / ADR → mv-engineering-governance 技术栈基线与公共资产登记 → 生态默认。公共资产坐标、版本与候选/正式状态只读 mv-engineering-governance 的 references/enterprise-assets.md；模板与实例化工具真源在本 skill 的 templates/ 目录（admin-fullstack/manifest.json 为资产版本单点），不在本 skill 另行维护版本表。
 
 ## 职责定位与适用
 
@@ -22,7 +24,7 @@ description: 新项目从零初始化可运行骨架时使用：仓库布局与�
 - 需要的后端、角色端（管理端、用户端）与用户端载体（网页）。
 - 仓库形态（单仓多模块或多仓）。
 - 基础设施范围：是否需要 PostgreSQL、Redis、RabbitMQ、RustFS、SFTPGo 等。
-- 公共资产可用性：只读 mv-engineering-governance 的 references/enterprise-assets.md 与资产仓 mv-foundation 的 templates/ 与 manifest.json，记录可实例化模板与候选/正式状态。
+- 公共资产可用性：只读 mv-engineering-governance 的 references/enterprise-assets.md 与本 skill templates/ 的 manifest.json，记录可实例化模板与候选/正式状态。
 
 ### 前置条件
 
@@ -39,7 +41,7 @@ description: 新项目从零初始化可运行骨架时使用：仓库布局与�
 
 ## 最小实施路径与探测停止
 
-1. **资产与工具探测一次定论**：开工只检查一次本地资产仓/模板与所需工具链是否可用；本地资产仓检出且模板可用时先 `node templates/bootstrap.mjs --dry-run` 预览，再实例化一次。模板或公共资产不可用时立即标 BLOCKED（写明模板/资产坐标、缺失项与解除条件），按项目确认的最小手工骨架继续，不反复下载模板、克隆资产仓、安装运行时或比较多个脚手架；工具链缺失交 mv-toolchain-manager。
+1. **资产与工具探测一次定论**：开工只检查一次本 skill 模板与所需工具链是否可用；模板可用时先 `node "${SKILL_ROOT}/templates/bootstrap.mjs" --dry-run` 预览，再实例化一次。模板或公共资产不可用时立即标 BLOCKED（写明模板/资产坐标、缺失项与解除条件），按项目确认的最小手工骨架继续，不反复下载模板、克隆额外仓库、安装运行时或比较多个脚手架；工具链缺失交 mv-toolchain-manager。
 2. **用户限定本地或不联网时**：不联网安装依赖、不拉取远端模板；仅使用本地已有模板或手工生成最小骨架，无法实例化的模板部分记 BLOCKED。
 3. **最小交付收尾**：按已确认范围先落盘 `README.md`、各端最小工程文件、`.env.example`、数据库首迁 SQL 与 `docs/verification.md`；`docs/verification.md` 逐项列验证命令、显式退出码/结果标记行或未执行/BLOCKED 原因，验证未执行时也必须先产出该文件，再报告阻塞项与未完成端。
 
@@ -58,7 +60,7 @@ description: 新项目从零初始化可运行骨架时使用：仓库布局与�
 
 0. 输入核对：按输入契约确认范围与前置条件，读取项目上下文、形态判定结论、技术栈基线与公共资产状态；缺失或冲突按输入契约处理并记录 BLOCKED 范围，不自行补全决策。
 1. 建仓库：执行 `git init`，默认分支 `main`，开发分支 `dev`。初始化不自动授权提交；用户未明确要求提交且项目未确认提交授权时继续搭建骨架，保留工作区与暂存区。用户明确要求首次提交或项目已确认首次提交授权时，首个提交为空提交并在 `main` 先行推送，命令与固定提交消息按 mv-git-publisher「新仓库首次提交与推送」执行；推送后创建并切换 `dev` 分支，README、骨架代码等内容提交在 `dev` 进入。
-2. 后端骨架：Spring Boot 4 + JPA + PostgreSQL + Flyway 首迁（V1 建表与种子数据）、统一包络、readiness/liveness 双探针、错误码枚举与双语资源骨架、`.dockerignore` 与 `Dockerfile.delivery`（按 mv-delivery-engineering 构建契约字面模板：eclipse-temurin:25-jre、非 root 10001、端口 8080）；模块划分按「仓库布局判据」。公共 Java 资产可用时从薄模板确定性实例化：在资产仓 mv-foundation 检出执行 `node templates/bootstrap.mjs --template admin-fullstack --name <project> --title <标题> --group <groupId> --package <package> --target <目标目录>`（仅后端用 `--template java-service`，仅前端用 `--template react-admin`）；`--dry-run` 预览，重复执行幂等跳过未变文件，模板生成文件被修改即冲突退出码 2 且不覆盖，拒绝路径越界与符号链接穿越。装配件不重写：依赖声明、接线、应用壳、首迁机制表、冒烟与 CI 接线是模板承载件，重写即第二真源；业务件与模板未覆盖件按本清单后续步骤落位；资产不可用时标记阻塞或按项目确认的手工装配范围落位，不复制公共运行时代码。
+2. 后端骨架：Spring Boot 4 + JPA + PostgreSQL + Flyway 首迁（V1 建表与种子数据）、统一包络、readiness/liveness 双探针、错误码枚举与双语资源骨架、`.dockerignore` 与 `Dockerfile.delivery`（按 mv-delivery-engineering 构建契约字面模板：eclipse-temurin:25-jre、非 root 10001、端口 8080）；模块划分按「仓库布局判据」。公共 Java 资产可用时从薄模板确定性实例化：执行 `node "${SKILL_ROOT}/templates/bootstrap.mjs" --template admin-fullstack --name <project> --title <标题> --group <groupId> --package <package> --target <目标目录>`（仅后端用 `--template java-service`，仅前端用 `--template react-admin`）；`--dry-run` 预览，重复执行幂等跳过未变文件，模板生成文件被修改即冲突退出码 2 且不覆盖，拒绝路径越界与符号链接穿越。装配件不重写：依赖声明、接线、应用壳、首迁机制表、冒烟与 CI 接线是模板承载件，重写即第二真源；业务件与模板未覆盖件按本清单后续步骤落位；资产不可用时标记阻塞或按项目确认的手工装配范围落位，不复制公共运行时代码。
 3. 运营管理后台界面：共用 Web 时在同一工程内初始化管理路由与布局；独立时初始化管理端工程；管理端页面路由统一 `/admin/{页面}` 前缀，管理端接口统一 `/api/v1/admin/{资源}`。首发标准工程从企业 Admin 模板实例化（模板根 admin-fullstack 的 `app-web` 或 `--template react-admin`），基础组件统一使用 MUI（`@mui/material`），表格/日期/树/图标使用 MUI X Community 四件，通用复合组件使用 `@xiaoshitou1997/admin-kit`（精确版本按治理基线锁定），主题消费共享默认主题预设 `@xiaoshitou1997/mui-theme`，消费版本化 `@xiaoshitou1997/*` 公共包（应用壳、请求层、测试支持、设计令牌与 admin-kit，版本与候选状态见 mv-engineering-governance references/enterprise-assets.md）；侧栏使用 app-shell 多级菜单树：一级目录取业务域名词并与需求域模型及权限树目录/权限码域段对齐，页面挂目录下，多页面至少两级、单页面不强制造目录，不设立不承载业务域的泛化分组名（产品本身确有该业务域时可直接用该域名词），不得只做一级平铺菜单。仅既有项目或资产未可用且经项目确认时按 mv-frontend-engineering vite-spa-guide「后台基线」的过渡基线处理。未经批准不得用第三方后台模板替代首发标准工程；模板产出按项目实际功能裁剪，对接后端包络、CSRF/会话与 RBAC 权限点（触发 RBAC 权限点的形态；单管理员工具端与未建权限点体系的形态不做权限化入口）。
 4. 用户端网页（按需）：确认公开网站与用户后台（Portal）的范围；共用 Web 时在同一工程内初始化相应路由、布局和权限，独立时初始化用户端网页工程。用户端网页不设模板基线，技术选型按产品形态与用户确认；React Web 基础组件统一使用 MUI（`@mui/material`，精确版本按治理基线锁定），与中后台共用同一设计令牌和共享默认主题预设 `@xiaoshitou1997/mui-theme`；网站和 Portal 可共用工程或按独立发布、技术需求分开。
 5. 环境配置：
@@ -73,7 +75,7 @@ description: 新项目从零初始化可运行骨架时使用：仓库布局与�
 - **环境变量样例不含真实密钥**，占位值即可；真实凭据经运行时注入，不进仓库；数据分级与凭据要求按 mv-security-engineering 落位。
 - **版本与依赖一律取自 mv-engineering-governance 技术栈基线**，不引入基线外依赖；确需偏离先走选型流程产出简版 ADR。
 - **公共资产版本化**：版本坐标、候选/正式状态只引用 mv-engineering-governance 的 references/enterprise-assets.md 与项目基线锁；未正式发行前标注「本地候选」，不宣称已从远端正式渠道可用；不复制公共运行时代码，不在多个 Skill 手工维护重复版本表。
-- **模板确定性**：实例化使用资产仓模板根下的 bootstrap.mjs 可重复入口；冲突即停手并保留业务文件，不以覆盖方式强行重刷。
+- **模板确定性**：实例化使用本 skill templates/ 下的 bootstrap.mjs 可重复入口；冲突即停手并保留业务文件，不以覆盖方式强行重刷。
 - 初始化只执行已确认范围，不默认全量端全量设施。
 
 ## 输出契约
@@ -94,7 +96,7 @@ description: 新项目从零初始化可运行骨架时使用：仓库布局与�
 
 ## 协作边界
 
-系统形态判定归 mv-architecture-design，技术栈选型与基线维护归 mv-engineering-governance，本 skill 按其结论落位；骨架业务代码写法归 mv-backend-engineering 与 mv-frontend-engineering（按端），测试写法归 mv-testing-engineering；设计体系落位、令牌覆盖脚手架与形态 Profile 归 mv-design-system；镜像构建、compose 编排与交付管线归 mv-delivery-engineering；认证与凭据安全判据归 mv-security-engineering；提交与推送按 mv-git-publisher 且需授权；本机工具链准备归 mv-toolchain-manager。公共资产坐标、版本与候选/正式状态唯一真源为 mv-engineering-governance references/enterprise-assets.md，模板与实例化工具唯一真源为资产仓 mv-foundation；完成初始化后的业务开发协同归 mv-application-development，独立代码审查归 mv-code-review。
+系统形态判定归 mv-architecture-design，技术栈选型与基线维护归 mv-engineering-governance，本 skill 按其结论落位；骨架业务代码写法归 mv-backend-engineering 与 mv-frontend-engineering（按端），测试写法归 mv-testing-engineering；设计体系落位、令牌覆盖脚手架与形态 Profile 归 mv-design-system；镜像构建、compose 编排与交付管线归 mv-delivery-engineering；认证与凭据安全判据归 mv-security-engineering；提交与推送按 mv-git-publisher 且需授权；本机工具链准备归 mv-toolchain-manager。公共资产坐标、版本与候选/正式状态唯一真源为 mv-engineering-governance references/enterprise-assets.md，模板与实例化工具唯一真源为本 skill templates/ 目录；完成初始化后的业务开发协同归 mv-application-development，独立代码审查归 mv-code-review。
 
 ## 参考
 

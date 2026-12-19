@@ -1,0 +1,136 @@
+name: packages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'foundation/**'
+      - 'mv-project-bootstrap/templates/**'
+      - '.github/workflows/packages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  maven:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gate on pom presence
+        id: gate
+        # foundation/starter-java 有 pom 才发布；后续步骤全条件化
+        run: test -f foundation/starter-java/pom.xml && echo "publish=true" >> "$GITHUB_OUTPUT" || echo "publish=false" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        if: steps.gate.outputs.publish == 'true'
+        with:
+          distribution: temurin
+          java-version: '25'
+          # setup-java 检测 pom distributionManagement id=github 时自动生成含 GITHUB_TOKEN 凭据的 settings.xml
+      - name: Check published version
+        id: version
+        if: steps.gate.outputs.publish == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(awk -F'[<>]' '/<version>/{print $3; exit}' foundation/starter-java/pom.xml)
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -u "${GITHUB_ACTOR}:${GITHUB_TOKEN}" \
+            "https://maven.pkg.github.com/xiaoshitou1997/skills/io/github/xiaoshitou1997/mv-parent/${version}/mv-parent-${version}.pom")
+          case "$code" in
+            200) echo "exists=true" >> "$GITHUB_OUTPUT" ;;
+            404) echo "exists=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "GitHub Packages metadata check failed: HTTP ${code}" >&2; exit 1 ;;
+          esac
+      - name: Verify existing version
+        if: steps.gate.outputs.publish == 'true' && steps.version.outputs.exists == 'true'
+        run: mvn -B clean verify -f foundation/starter-java/pom.xml
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Deploy new version to GitHub Packages
+        if: steps.gate.outputs.publish == 'true' && steps.version.outputs.exists == 'false'
+        run: mvn -B clean deploy -f foundation/starter-java/pom.xml
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  template-java-service:
+    needs: maven
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: app
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/app
+      SPRING_DATASOURCE_USERNAME: app
+      SPRING_DATASOURCE_PASSWORD: app
+      ADMIN_USERNAME: ci-smoke-admin
+      ADMIN_PASSWORD_HASH: $2a$10$CIStubHashPlaceholderValue0000000000000000000000000000
+      MV_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_ACTOR: ${{ github.actor }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Configure GitHub Packages credentials
+        run: |
+          mkdir -p ~/.m2
+          cp mv-project-bootstrap/templates/java-service/.mvn/settings-gpr.xml ~/.m2/settings.xml
+      - name: Instantiate and smoke (thin template clean-verify)
+        run: mvn -B clean verify -f mv-project-bootstrap/templates/java-service/pom.xml
+
+  npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gate on workspace manifest presence
+        id: gate
+        # react-kit workspace manifest 在才走 npm 通道；后续步骤全条件化
+        run: test -f foundation/react-kit/package.json && echo "publish=true" >> "$GITHUB_OUTPUT" || echo "publish=false" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.publish == 'true'
+        with:
+          node-version: '24'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@xiaoshitou1997'
+      - name: Install locked dependencies
+        if: steps.gate.outputs.publish == 'true'
+        run: npm ci --no-audit --no-fund
+        working-directory: foundation/react-kit
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and test workspaces
+        if: steps.gate.outputs.publish == 'true'
+        run: |
+          npm run build --workspaces --if-present
+          npm run test --workspaces --if-present
+        working-directory: foundation/react-kit
+      - name: Publish to GitHub Packages
+        if: steps.gate.outputs.publish == 'true'
+        run: |
+          for d in packages/*/; do
+            [ -f "${d}package.json" ] || continue
+            name=$(node -p "require('./${d}package.json').name")
+            ver=$(node -p "require('./${d}package.json').version")
+            if npm view "$name@$ver" version >/dev/null 2>&1; then
+              echo "skip $name@$ver（注册表已有同版本）"
+            else
+              (cd "$d" && npm publish)
+            fi
+          done
+        working-directory: foundation/react-kit
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

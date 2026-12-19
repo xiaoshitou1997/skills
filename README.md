@@ -38,6 +38,8 @@ MV 以一组 Skills 提供软件研发生命周期的流程与工程标准；按
 
 命名规范：统一采用 `mv-` + 对象 + 职责词——`mv-` 是本仓库的来源前缀（与 Maven 无关）；SDLC 阶段归属由受控词表承载（design 需求与方案设计、impl 编码实现、build 构建、delivery 交付部署、operate 交付后稳态运维、横切不限单一阶段），体现在上表阶段列与校验注册，不进名字。生命周期列区分首发（`first-release`，首批 11 个）与兼容保留（`compatibility`，既有其余 12 个）；23 个工程能力域作为规范归属地图登记在 [capabilities.yaml](mv-engineering-governance/registries/capabilities.yaml)，不与 Skill 数量强绑定。具体规则见 [skills 编写与立法规则](docs/authoring-rules.md)。
 
+本仓库同时承载工程规范与公共工程资产：`mv-*/` 目录是可独立安装的 Skill；`foundation/` 是公共资产工作区——Java Starter、React 公共包与参照验证应用随仓库维护，由 packages 工作流构建发布到 GitHub Packages，项目经 Maven/npm 坐标消费，不参与 Skill 安装；项目模板与实例化器随 `mv-project-bootstrap/templates/` 分发，一致性核对入口为 `tests/verify_candidate_consistency.mjs`。
+
 ## 组合场景
 
 skills 按 description 触发，按任务需要协作加载，不为流程完整强行加载全部 skill；普通问答不启动研发流程。

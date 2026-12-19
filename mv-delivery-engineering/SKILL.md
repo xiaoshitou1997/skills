@@ -37,7 +37,7 @@ description: 宿主出包并上传服务器构建镜像时使用（打镜像、�
 - 镜像构建：项目或模块路径、宿主构建命令与版本、模块内 `Dockerfile.delivery`（或 Node 静态前端模板适用条件）、`.dockerignore`、`FF_BUILD_TARGET`（构建点 `user@host`）、包与镜像命名相关变量（`FF_IMAGE_REPO`、`FF_ARTIFACT`、`FF_RUNTIME_IMAGE`）、前后端环境变量编译期固化核对结果、公共资产与模板身份（`.mv-template.json` 的 `template`/`revision` 与 `baseline.lock.json`）。
 - 容器交付：APP、stack、namespace 等部署目标标识（以用户告知为准，未告知部署前必须询问确认，不得按公式自行决策）、目标环境（dev/prod）、`deploy/` 内 `compose.delivery.yml` 与 `.env.<env>`（未跟踪）、`FF_HEALTH_URL`、SSH 与健康超时配置（变量语义与默认值以 references/configuration.md 为唯一真源）、生产操作所需用户明确授权。当前 dev/prod 部署、回滚、状态查询与 target plan 入口 fail-closed，相关输入只用于预检与阻塞报告，不开启入口。
 - Compose 编排：栈名与目录、服务与基础设施依赖栈清单、端口调用方归属、数据卷形态与挂载、凭据分级与注入方式、healthcheck 与服务履职证据、资源限额与日志轮转基线、是否映射 k3s/k8s。
-- 公共资产与模板版本坐标、候选/正式状态只读 mv-engineering-governance references/enterprise-assets.md；模板与实例化真源在资产仓 mv-foundation，本 skill 不维护版本表。
+- 公共资产与模板版本坐标、候选/正式状态只读 mv-engineering-governance references/enterprise-assets.md；模板与实例化真源在 mv-project-bootstrap templates/，公共资产实现与验收入口在仓库 `foundation/`，本 skill 不维护版本表。
 
 ### 前置条件
 

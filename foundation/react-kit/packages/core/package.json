@@ -1,0 +1,26 @@
+{
+  "name": "@xiaoshitou1997/core",
+  "version": "0.2.0",
+  "description": "服务层机制：统一 base URL、包络解析（code/message/data）、超时与取消、幂等键（Idempotency-Key 同键重试）、错误码映射与兜底、分页参数签名承载、竞态仅采纳最后结果。判据真源：frontend-guide「数据获取与服务层」——第二套包络语义即设计错误。",
+  "type": "module",
+  "main": "src/client.mjs",
+  "types": "types/client.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/client.d.ts",
+      "default": "./src/client.mjs"
+    }
+  },
+  "files": [
+    "src/client.mjs",
+    "types/"
+  ],
+  "scripts": {
+    "test": "node --test src/client.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaoshitou1997/skills.git",
+    "directory": "foundation/react-kit/packages/core"
+  }
+}
