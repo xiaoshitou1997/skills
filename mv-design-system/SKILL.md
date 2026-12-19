@@ -7,7 +7,7 @@ description: 制定或应用企业设计体系时使用：自主设计令牌语�
 
 面向 MV 团队两形态（运营管理后台 Admin、用户后台 Portal）的企业统一设计体系：设计令牌语义层、组件视觉契约、页面模式与交互状态、形态 Profile、UI 质量门禁。references 是判据与做法真源，正文流程条目内「按 [xx]」指针是执行路由——定令牌、定契约、做评审前按涉及主题读对应文件对应节作答，不以正文摘要替代全文，不一致以 reference 为准。
 
-公共设计资产（`@xiaoshitou1997/design-tokens`、`@xiaoshitou1997/mui-theme`）的版本坐标、候选/正式状态与消费渠道统一见 mv-engineering-governance 的 references/enterprise-assets.md；React Web 基础组件统一使用 MUI（`@mui/material`），精确版本按 mv-engineering-governance 技术栈基线锁定；主题统一经共享默认主题预设 `@xiaoshitou1997/mui-theme` 映射（契约见 [mui-theme-preset.md](references/mui-theme-preset.md)），项目不另写映射。本 Skill 不另维护版本表，未正式发行前标注本地候选。
+公共设计资产（`@xiaoshitou1997/design-tokens`、`@xiaoshitou1997/mui-theme`、`@xiaoshitou1997/admin-kit`）的版本坐标、候选/正式状态与消费渠道统一见 mv-engineering-governance 的 references/enterprise-assets.md；React Web 基础组件统一使用 MUI（`@mui/material`），表格/日期/树/图标扩展使用 MUI X Community 四件，Admin 通用复合组件使用 `@xiaoshitou1997/admin-kit`，精确版本按 mv-engineering-governance 技术栈基线锁定；主题统一经共享默认主题预设 `@xiaoshitou1997/mui-theme` 映射（契约见 [mui-theme-preset.md](references/mui-theme-preset.md)），项目不另写映射。本 Skill 不另维护版本表，未正式发行前标注本地候选。
 
 ## 职责定位与适用
 
@@ -16,7 +16,7 @@ description: 制定或应用企业设计体系时使用：自主设计令牌语�
 
 ## SKILL_ROOT 与设计消费检查
 
-`SKILL_ROOT` 指向本 skill 目录，Agent 不保证自动提供，使用前显式赋值（如 `SKILL_ROOT="<本 skill 目录绝对路径>"`），从加载的 SKILL.md 定位；展开后的路径恒加引号；工作目录保持为用户项目，不切换到 skill 目录。前端项目消费公共设计资产前执行 `python3 "${SKILL_ROOT}/scripts/check_design_usage.py" <前端项目根>`：校验公共资产与 MUI 依赖声明、设计令牌/应用壳样式入口、裸颜色字面量禁用、原生基础控件与本地重实现基础组件禁用；违例即非零退出，不靠评审自证对齐。
+`SKILL_ROOT` 指向本 skill 目录，Agent 不保证自动提供，使用前显式赋值（如 `SKILL_ROOT="<本 skill 目录绝对路径>"`），从加载的 SKILL.md 定位；展开后的路径恒加引号；工作目录保持为用户项目，不切换到 skill 目录。前端项目消费公共设计资产前执行 `python3 "${SKILL_ROOT}/scripts/check_design_usage.py" <前端项目根>`：校验公共资产、MUI、MUI X Community 与 admin-kit 依赖声明、设计令牌/应用壳样式入口、裸颜色字面量禁用、原生基础控件与本地重实现基础/通用复合组件禁用；违例即非零退出，不靠评审自证对齐。
 
 ## 体系总览
 
@@ -71,7 +71,7 @@ description: 制定或应用企业设计体系时使用：自主设计令牌语�
 - **视觉参数只引用 tokens 键**：组件契约与项目样式禁裸色值、裸尺寸；tokens 覆盖只改语义层已有键的值，禁止新增体系外键。
 - **派生产物是唯一色彩来源**：各形态消费 tokens 派生产物，禁平台侧私配色值；非派生通道出现的 tokens 字面值即违例。
 - **Web 基础组件库统一为 MUI**：React Web（用户前台、中后台）的基础组件与图标统一使用 MUI；MUI 默认视觉只经共享默认主题预设 `@xiaoshitou1997/mui-theme` 收敛到设计令牌语义键（预设契约见 [mui-theme-preset.md](references/mui-theme-preset.md)），项目不得自建 MUI `components` 默认覆盖或第二套令牌映射；不进 tokens 键名与组件契约命名；除 MUI 外不引入其他第三方 UI 产品、组件库、模板文件与规范条款；研究参考单独登记于 profile-admin 附录并标「非规范性」。
-- **基础组件唯一实现通道**：基础组件（Button、Input、Table、Dialog 等）由 MUI 提供，项目不重实现或旁路；复合组件与领域组件在消费 MUI 基础组件与 tokens 的前提下自由组装。
+- **基础组件与通用复合组件唯一实现通道**：基础组件（Button、Input、Table、Dialog 等）由 MUI 提供，表格/日期/树/图标由 MUI X Community 提供，Admin 通用复合组件（页面容器、页头、查询表单、ProTable、表单/确认弹窗、状态/权限按钮、空错加载态、骨架、上传、详情、指标卡、日期/树面板、ToastProvider 等）由 `@xiaoshitou1997/admin-kit` 提供，项目不重实现或旁路；领域组件在消费 MUI 基础组件、admin-kit 与 tokens 的前提下按准入规则封装。
 - **设计语言变更走规范修订批**：tokens 语义层变更同批改定版表、覆盖判据、ui-review 清单与机检判据；破坏性变更 expand–contract（新增先行，旧键一个基线周期后移除并附映射表与迁移指引）。
 
 ## 输出契约

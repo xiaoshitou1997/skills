@@ -59,6 +59,8 @@ frontmatter 的 `description` 是路由唯一真源；本 skill 接收三类任�
 | 前端运行时形态 | 按项目登记，不设全团队统一默认。当前支持形态：React Web（用户前台、中后台；运营管理后台起步基线按企业前端资产可用性判定，判据见 mv-frontend-engineering vite-spa-guide「后台基线」；用户端网页不设模板基线，按产品形态与用户确认）；每个项目在技术基线记录本项目的前端运行时形态组合与理由 | 工具链安装见 mv-toolchain-manager；编码规范按形态应用 mv-frontend-engineering 条款；设计体系与形态 Profile 见 mv-design-system；工程初始化归 mv-project-bootstrap |
 | 前端框架 | React 19.3.1 + TypeScript 5.9.3 + Vite 8.4.4 | React Web（用户前台、中后台）统一技术栈基线；与 MUI、设计令牌、应用壳配套使用，模板 package.json、项目基线锁与 lockfile 声明同一精确版本；升级走「依赖引入与升级」流程 |
 | Web 基础组件库 | MUI 9.6.0（`@mui/material`，配套 `@emotion/react` 11.14.0 / `@emotion/styled` 11.14.1） | React Web（用户前台、中后台）基础组件统一使用 MUI；主题经共享默认主题预设 `@xiaoshitou1997/mui-theme` 将设计令牌映射为 MUI theme，预设契约见 mv-design-system references/mui-theme-preset；模板 manifest、项目 `package.json` 与 lockfile 声明同一精确版本，不跨主版本；同一项目不混用第二套 UI 组件库 |
+| Web 组件扩展（MUI X Community） | `@mui/icons-material` 9.6.0、`@mui/x-data-grid` 9.20.0、`@mui/x-date-pickers` 9.20.0、`@mui/x-tree-view` 9.19.0；日期适配 `dayjs` 1.11.23 | React Web 的表格、日期、树与图标统一取 MUI X Community 四件；只引 Community，不引 Pro/Premium；`@mui/x-charts` 按需经「依赖引入与升级」评估后引入；模板 manifest、项目 `package.json` 与 lockfile 精确版本一致 |
+| Admin 复合组件 | `@xiaoshitou1997/admin-kit` 0.1.0（本地候选） | Admin 页面容器、页头、查询表单、ProTable、表单/确认弹窗、状态/权限按钮、空错加载态、骨架、上传、详情、指标卡、日期/树面板与 ToastProvider 统一从 admin-kit 消费；项目只在缺失领域组件时按设计体系准入规则封装，不在本地重实现 admin-kit 已提供的通用复合组件；版本状态见 references/enterprise-assets.md |
 
 
 

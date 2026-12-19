@@ -15,10 +15,10 @@
 
 ## 运营管理后台
 
-1. 首发标准工程从企业 Admin 薄模板实例化（`admin-fullstack` 的 `app-web` 或 `react-admin`），按 mv-engineering-governance references/enterprise-assets.md 消费版本化 `@xiaoshitou1997/design-tokens`、`mui-theme`、`core`、`app-shell`、`test-support`（未正式发行标注本地候选），基础组件统一使用 MUI（`@mui/material`，精确版本按治理基线锁定），主题只消费共享默认主题预设 `@xiaoshitou1997/mui-theme`；不接受未经批准的第三方后台模板替代首发标准工程。既有项目或资产未可用且经项目确认时，按 mv-frontend-engineering vite-spa-guide「后台基线」的过渡基线（Vite + React SPA + TypeScript strict + MUI 基础组件 + 共享默认主题预设 + 类型化路由，栈细节以项目确认的过渡基线模板为准）处理。
+1. 首发标准工程从企业 Admin 薄模板实例化（`admin-fullstack` 的 `app-web` 或 `react-admin`），按 mv-engineering-governance references/enterprise-assets.md 消费版本化 `@xiaoshitou1997/design-tokens`、`mui-theme`、`admin-kit`、`core`、`app-shell`、`test-support`（未正式发行标注本地候选），基础组件统一使用 MUI（`@mui/material`），表格/日期/树/图标使用 MUI X Community 四件，Admin 通用复合组件使用 `@xiaoshitou1997/admin-kit`（精确版本按治理基线锁定），主题只消费共享默认主题预设 `@xiaoshitou1997/mui-theme`；不接受未经批准的第三方后台模板替代首发标准工程。既有项目或资产未可用且经项目确认时，按 mv-frontend-engineering vite-spa-guide「后台基线」的过渡基线（Vite + React SPA + TypeScript strict + MUI 基础组件 + 共享默认主题预设 + 类型化路由，栈细节以项目确认的过渡基线模板为准）处理。
 2. 路由前缀：管理端页面路由统一 `/admin/{页面}` 前缀，布局、导航与守卫按前缀收敛，对接后端管理端点 `/api/v1/admin/{资源}`。
 3. 衍生裁剪：仅对过渡基线模板执行——与当前项目无关的元素删干净（模板演示数据、示例页面、无关菜单项与按钮全部移除，侧栏导航裁剪到只剩当前项目菜单，删除不用的示例路由并清理路由树）；认证布局壳保留、模板自带第三方认证示例随裁剪移除，认证层替换为项目认证。企业 Admin 模板只保留与实际功能对应的页面与菜单，按公共包消费条款接线。
-4. 接入骨架：服务层统一使用公共 `@xiaoshitou1997/core`（包络解析、超时与取消、幂等键工具）与 `@xiaoshitou1997/app-shell`（应用壳、会话、CSRF、请求层接线与多级菜单树，含显式幂等键生命周期）；基础组件统一使用 MUI（`@mui/material`），主题只消费共享默认主题预设 `@xiaoshitou1997/mui-theme`（项目只传语义色彩覆盖）；侧栏使用菜单树：一级目录取业务域名词并与需求域模型及权限树目录/权限码域段对齐，页面挂目录下，多页面至少两级、单页面不强制造目录，不设立不承载业务域的泛化分组名（产品本身确有该业务域时可直接用该域名词），不生成一级平铺菜单；模板须提供亮/暗双主题（默认跟随系统、可手动三态切换）、`zh-CN` / `en-US` 双语切换与 6 种主题色预设切换（默认绿色），三者本地持久化并在首屏渲染前同步读取防闪烁；企业 Admin 模板已承载这些装配，不重新实现；双语文案骨架、错误码映射、RBAC 权限标识消费（触发 RBAC 权限点的形态）按 mv-frontend-engineering 落位。
+4. 接入骨架：服务层统一使用公共 `@xiaoshitou1997/core`（包络解析、超时与取消、幂等键工具）与 `@xiaoshitou1997/app-shell`（应用壳、会话、CSRF、请求层接线与多级菜单树，含显式幂等键生命周期）；基础组件统一使用 MUI（`@mui/material`），表格/日期/树/图标使用 MUI X Community 四件，页面与通用复合组件消费 `@xiaoshitou1997/admin-kit`，主题只消费共享默认主题预设 `@xiaoshitou1997/mui-theme`（项目只传语义色彩覆盖）；侧栏使用菜单树：一级目录取业务域名词并与需求域模型及权限树目录/权限码域段对齐，页面挂目录下，多页面至少两级、单页面不强制造目录，不设立不承载业务域的泛化分组名（产品本身确有该业务域时可直接用该域名词），不生成一级平铺菜单；模板须提供亮/暗双主题（默认跟随系统、可手动三态切换）、`zh-CN` / `en-US` 双语切换与 6 种主题色预设切换（默认绿色），三者本地持久化并在首屏渲染前同步读取防闪烁；企业 Admin 模板已承载这些装配，不重新实现；双语文案骨架、错误码映射、RBAC 权限标识消费（触发 RBAC 权限点的形态）按 mv-frontend-engineering 落位。
 5. 验收：dev server 启动；已确认认证范围时验证对接后端的真实登录，已确认真实列表及权限范围时验证列表包络与权限点。未确认的认证或列表不构造业务功能；记录对应验收未执行及原因，不声称通过。
 
 ## 用户端网页

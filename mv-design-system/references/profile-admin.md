@@ -17,7 +17,7 @@
 
 ## 基线与消费
 
-- Admin 首发标准工程从企业 Admin 模板实例化，基础组件统一使用 MUI（`@mui/material`），消费 `@xiaoshitou1997/app-shell`、`@xiaoshitou1997/design-tokens` 派生产物（版本坐标、候选/正式状态见 mv-engineering-governance 的 references/enterprise-assets.md）；资产未正式发行前标注本地候选。既有项目过渡与基线判定见 vite-spa-guide「后台基线」——该文件是基线判定真源，本文不复制切换条款。
+- Admin 首发标准工程从企业 Admin 模板实例化，基础组件统一使用 MUI（`@mui/material`），表格/日期/树/图标使用 MUI X Community 四件，页面与通用复合组件消费 `@xiaoshitou1997/admin-kit`（PageContainer、PageHeader、SearchForm、ProTable、FormDialog、ConfirmDialog、StatusBadge、PermissionButton、EmptyState、ErrorState、LoadingState、TableSkeleton、FileUploader、DetailSection、StatCard、PageSection、ActionButton、DateField、TreePanel、ToastProvider/useToast），布局壳与菜单树消费 `@xiaoshitou1997/app-shell`，令牌派生产物消费 `@xiaoshitou1997/design-tokens`（版本坐标、候选/正式状态见 mv-engineering-governance 的 references/enterprise-assets.md）；资产未正式发行前标注本地候选。既有项目过渡与基线判定见 vite-spa-guide「后台基线」——该文件是基线判定真源，本文不复制切换条款。
 - 视觉还原以令牌语义层与组件契约为准；设计稿与体系冲突时回设计侧确认，不在页面内私改键值。
 
 ## 附录：研究参考边界（非规范性）

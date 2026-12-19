@@ -29,8 +29,8 @@
 
 ## 企业前端资产消费
 
-- **可用性判据**：企业前端资产（`@xiaoshitou1997/design-tokens`、`@xiaoshitou1997/mui-theme`、`@xiaoshitou1997/core`、`@xiaoshitou1997/app-shell`、`@xiaoshitou1997/test-support`）的坐标、版本与候选/正式状态统一见 mv-engineering-governance 的 references/enterprise-assets.md；Web 基础组件依赖 MUI（`@mui/material`），精确版本按治理基线锁定并写入 package.json 与 lockfile；候选资产未正式发行前标注「本地候选」，不得写成已从远端正式渠道可用。React 形态项目在资产可用（已发布或经批准的本地候选验证）时消费资产而非重建；资产不可用且项目采用过渡基线时按 vite-spa-guide 过渡条款执行，不预先引占位依赖。
-- **消费映射**：React Web 基础组件取 MUI（重实现基础组件或引入第二套第三方 UI 组件库即设计错误）；HTTP 服务层机制（包络解析、超时与取消、幂等键工具、错误码映射）取 core 包，判据与本文「数据获取与服务层」同源——第二套包络语义即设计错误；布局壳、会话/CSRF 接线、路由守卫与多级菜单树渲染取 app-shell；主题与色彩只经 design-tokens 派生产物与共享默认主题预设 `@xiaoshitou1997/mui-theme` 映射 MUI theme，项目不另写 MUI 主题映射或本地 `components` 默认覆盖；测试支持取 test-support（仅开发依赖）。
+- **可用性判据**：企业前端资产（`@xiaoshitou1997/design-tokens`、`@xiaoshitou1997/mui-theme`、`@xiaoshitou1997/admin-kit`、`@xiaoshitou1997/core`、`@xiaoshitou1997/app-shell`、`@xiaoshitou1997/test-support`）的坐标、版本与候选/正式状态统一见 mv-engineering-governance 的 references/enterprise-assets.md；Web 基础组件依赖 MUI（`@mui/material`），表格/日期/树/图标依赖 MUI X Community 四件，精确版本按治理基线锁定并写入 package.json 与 lockfile；候选资产未正式发行前标注「本地候选」，不得写成已从远端正式渠道可用。React 形态项目在资产可用（已发布或经批准的本地候选验证）时消费资产而非重建；资产不可用且项目采用过渡基线时按 vite-spa-guide 过渡条款执行，不预先引占位依赖。
+- **消费映射**：React Web 基础组件取 MUI（重实现基础组件或引入第二套第三方 UI 组件库即设计错误）；表格/日期/树/图标取 MUI X Community 四件（`@mui/icons-material`、`@mui/x-data-grid`、`@mui/x-date-pickers`、`@mui/x-tree-view`，日期适配 `dayjs`），Admin 通用复合组件取 `@xiaoshitou1997/admin-kit`（页面容器、页头、查询表单、ProTable、表单/确认弹窗、状态/权限按钮、空错加载态、骨架、上传、详情、指标卡、日期/树面板、ToastProvider），本地重实现同名通用复合组件即设计错误；HTTP 服务层机制（包络解析、超时与取消、幂等键工具、错误码映射）取 core 包，判据与本文「数据获取与服务层」同源——第二套包络语义即设计错误；布局壳、会话/CSRF 接线、路由守卫与多级菜单树渲染取 app-shell；主题与色彩只经 design-tokens 派生产物与共享默认主题预设 `@xiaoshitou1997/mui-theme` 映射 MUI theme，项目不另写 MUI 主题映射或本地 `components` 默认覆盖；测试支持取 test-support（仅开发依赖）。
 - **版本纪律**（与 authoring-rules「公共实现资产」条款同源）：项目技术基线声明所用资产与精确版本基线，基线未声明的资产不进依赖；版本不在代码注释或项目 README 散记；前端依赖由 lockfile 锁定可复现安装；公共资产源码不复制进业务项目或模板；升级走 mv-engineering-governance「依赖引入与升级」流程，并以资产行为等价验证为回归门。
 - 设计体系判据（令牌键名结构、组件契约、形态 Profile、UI 评审与视觉回归）真源在 mv-design-system，本文不复制。
 
