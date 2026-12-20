@@ -148,3 +148,15 @@ rules:
     exception_policy: owner-approval
     introduced_in: 1.1.0
     status: approved
+  - id: DOC-SYNC-001
+    owner: mv-technical-documentation
+    source: mv-technical-documentation/references/quality-rules.md#13. 与实现双向同步
+    level: MUST
+    title: 文档陈述与实现按现状句与目标句判据双向同步
+    applies_to:
+      scope: all
+    verification:
+      review: [代码评审, 文档评审]
+    exception_policy: owner-approval
+    introduced_in: 1.1.0
+    status: approved

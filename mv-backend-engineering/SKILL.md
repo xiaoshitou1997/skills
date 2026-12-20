@@ -50,7 +50,7 @@ description: 编写、修改、重构或审查 Java 后端业务代码时使用�
 1. 核对输入契约与前置基线；按任务类型确定变更范围与验收口径。
 2. 按涉及主题读取条款真源：java-guide 对应节、spring-guide 对应节，以及 [readability-refactoring.md](references/readability-refactoring.md)；不只凭正文速查快照作答。
 3. 落码或审查：按分层与命名、API 契约与错误、输入校验与异常、日志、数据访问与事务、认证与权限、枚举与国际化、配置、集合与并发、集成组件边界逐项执行；契约与数据库细则引用 mv-integration-engineering 与 mv-database-engineering 真源，不复制第二套。
-4. 同步文档与测试：涉及契约、数据库、升级或不兼容 API 时更新对应文档和迁移建议；业务逻辑与行为改动同批补单元/集成测试（分层与写法见 mv-testing-engineering backend-testing）。
+4. 同步文档与测试：涉及契约、数据库、升级或不兼容 API 时更新对应文档和迁移建议；业务逻辑与行为改动同批补单元/集成测试（分层与写法见 mv-testing-engineering backend-testing）；其余因本变更失效的文档陈述按 mv-technical-documentation quality-rules「与实现双向同步」同批改写或登记缺口。
 5. 执行机检与构建验证：随骨架复制或既有项目的 `python3 <backend-checks>/run_checks.py <项目根>`；项目级检查执行 `"${SKILL_ROOT}/scripts/quality-check.sh" quick|full` 或项目既有等价命令；显式取得退出码与结果标记行。
 6. 可读性修剪：对本次变更直接影响范围按 readability-refactoring 逐条判定结构信号，记录修剪点与未修剪原因，修剪后复跑受影响检查。
 7. 逐项核对 java-guide「交付自查清单」，并按任务类型填写 [references/delivery-note-template.md](references/delivery-note-template.md) 或 [references/implementation-review-template.md](references/implementation-review-template.md)。

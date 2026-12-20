@@ -53,7 +53,7 @@ description: 编写、修改、重构或审查 React/TypeScript 网站前端业�
 1. 核对输入契约并确定目标栈；按端读取 [frontend-guide.md](references/frontend-guide.md) 与对应 guide（[vite-spa-guide.md](references/vite-spa-guide.md)）的对应节，涉及页面与交互时并读 mv-interaction-design ux-interaction-guide。
 2. 数据与契约接入：按 frontend-guide「数据获取与服务层」「企业前端资产消费」接入类型、服务层、幂等键生命周期、公共包、联调信息入口与权限显隐。
 3. 实现页面与组件：按组件分层、路由与状态、表单校验、错误与双语资源、安全基线、样式与设计系统、交互体验基线、品牌触点接线逐项落位；业务代码写法与视觉判据分别以本 skill 条款与 mv-design-system 真源为准。
-4. 同步测试与文档：业务逻辑与行为改动写或更新对应测试（分层与写法见 mv-testing-engineering frontend-testing）；契约或联调信息变更同步更新类型与固定入口。
+4. 同步测试与文档：业务逻辑与行为改动写或更新对应测试（分层与写法见 mv-testing-engineering frontend-testing）；契约或联调信息变更同步更新类型与固定入口；其余因本变更失效的文档陈述按 mv-technical-documentation quality-rules「与实现双向同步」同批改写或登记缺口。
 5. 执行机检与验证：前端机检执行 `python3 <mv-backend-engineering>/scripts/backend-checks/check_frontend.py <前端工程根>`；设计消费检查执行 `python3 <mv-design-system>/scripts/check_design_usage.py <前端工程根>`（适用时）；项目级检查执行项目既有 lint、typecheck、测试与构建命令并显式记录退出码。
 6. 交付与验收：按「质量验收与阻断」判定，按 [references/frontend-delivery-note-template.md](references/frontend-delivery-note-template.md) 输出交付说明。
 

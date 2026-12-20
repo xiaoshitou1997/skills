@@ -109,6 +109,7 @@ skills 的编写、立法与校验规则；新建或重构 skill 时逐项核对
 5. description 或触发边界改动 → `python3 tests/run_trigger_evals.py <skill>` 在隔离环境评测该 skill 正反例；CLI 或凭据缺失时明确记为未执行，并按 `tests/trigger_cases.py` 人工核对，不能把人工核对写成真实路由通过。
 6. 「本地跑一下」条件分流（项目文档化开发拓扑为容器时归 `mv-delivery-engineering` dev 交付的例外）语义改动 → 同步修改 `mv-delivery-engineering` 表述，再按第 5 条重跑该 skill 的触发评测。
 7. 工作件收尾（调参页、演示页、一次性脚本等）→ 当轮归宿二选一：被 SKILL.md 或文档引用为正式工具，或当轮删除；候选工作树（未删除的跟踪文件与未忽略的新文件）零引用由 `python3 tests/test_no_orphan_files.py` 兜底，约定加载类别在该测试的 EXEMPT 清单登记。
+8. 修订 `foundation/` 公共资产实现（react-kit 包组件行为、Java 骨架与机检判据、模板）→ 同批核对引用该资产的 skill 参照文档与登记（mv-design-system 组件契约等参照文档、mv-backend-engineering java-guide/spring-guide 快照与 backend-checks README、mv-project-bootstrap repo-layout、mv-engineering-governance enterprise-assets.md），失效陈述同批改写；参照文档先行于实现的内容按目标时态表述，不冒充现状——项目侧判据真源是 mv-technical-documentation quality-rules「与实现双向同步」。
 
 安装到本机为可选项：需要时执行 `bash scripts/sync-installed.sh`（加 `--remote` 改从 GitHub 源安装），脚本安装全部 skills 并清理改名/合并前旧版本；本地检出安装的副本是符号链接——skill 内容改动即时生效、无需重跑，新增/改名/删除 skill 或 `--remote` 复制副本须在仓库对应改动后重跑本脚本同步；是否安装、装到哪台机器由使用者决定，不属于校验流程。旧版本清理名称仅维护在脚本内 STALE 清单，不写入文档。
 

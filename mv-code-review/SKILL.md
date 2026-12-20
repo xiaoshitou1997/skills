@@ -42,7 +42,7 @@ python3 "${SKILL_ROOT}/scripts/check_review_report.py" <报告路径>
 
 1. **只读收集**：读取差异、相关完整文件、调用方、配置与迁移；核对变更是否夹带无关文件、临时实现、硬编码凭据、未经授权的生成物或公共代码副本；范围外问题单列「既有问题」，不混入本次阻断项。
 2. **确认专业范围与真源**：按变更面加载对应专业参考：后端按 mv-backend-engineering（含公共依赖消费与数据库/接口契约实现）、前端按 mv-frontend-engineering（含组件、应用壳、请求层与幂等键生命周期）、设计按 mv-design-system、契约按 mv-integration-engineering、数据库按 mv-database-engineering、测试按 mv-testing-engineering、交付配置按 mv-delivery-engineering、安全底线按 mv-security-engineering。按需阅读真源，不在报告中复制整段规范。
-3. **核对与复现**：只读运行或核对已有静态机检、编译/测试命令及其退出码；需要修改代码才能验证的假设标为待验证并给出验证步骤，不臆断为缺陷。安全与凭据观察项按 [安全与凭据检查](references/security-credential-checks.md) 逐项过；安全政策、威胁建模与漏洞处置引用 mv-security-engineering 真源。
+3. **核对与复现**：只读运行或核对已有静态机检、编译/测试命令及其退出码；需要修改代码才能验证的假设标为待验证并给出验证步骤，不臆断为缺陷。安全与凭据观察项按 [安全与凭据检查](references/security-credential-checks.md) 逐项过；安全政策、威胁建模与漏洞处置引用 mv-security-engineering 真源。文档与实现一致性按 mv-technical-documentation quality-rules「与实现双向同步」核对：现状句失效未消除、目标句冒充已实现、已批准目标变更未实施且未登记缺口，按严重级别与阻断门定级。
 4. **分级与阻断判定**：按 [严重级别与阻断门](references/severity-and-gates.md) 编号、定级、附证据（文件路径与行号/差异片段/命令输出）；存在 BLOCKER 或未关闭 MAJOR 即判阻断，不因其他项通过抵消。
 5. **输出并机检报告**：按 [审查报告模板](references/report-template.md) 落盘结论、问题清单、已验证检查、复验记录、未执行/阻塞项；运行 `check_review_report.py` 取得退出码 0；违例逐条修正报告后重跑。
 6. **复验**：收到修复后按原问题编号复核修复内容与受影响验证，记录复验命令、退出码与结果标记；新引入问题按同一流程重新编号分级并重跑报告机检；未复跑项保持未关闭。
