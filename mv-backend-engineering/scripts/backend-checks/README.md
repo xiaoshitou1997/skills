@@ -10,7 +10,7 @@
 |---|---|
 | `check_contracts.py` | A 条目与方向 / B Page 族边界 / C 字段形态与转换源 / E 词形 |
 | `check_structure.py` | F 一级包闭集 / 载体包位分装 / 实体落位与 @Table / 实体浮点字段禁令 / 枚举后缀 / 消息包络 / 面控制器路径 / 入包资格 / 错误码构造两参 / 一资源一控制器 / Service 公有签名出参白名单 |
-| `check_annotations.py` | G 注入与配置绑定禁令 / Lombok 禁令 / 类型与事务通道 / 语句级近似（零注释/通配符 import/System.out/日志中文）/ LLM 门面止步 / CORS 通配与凭据并用 / 格式字段形态约束 / 校验注解 messageKey / 协作对象字段名复数脱节 |
+| `check_annotations.py` | G 注入与配置绑定禁令 / Lombok 禁令 / 类型与事务通道 / 语句级近似（零注释/通配符 import/System.out/日志中文）/ LLM 门面止步 / CORS 通配与凭据并用 / 格式字段形态约束 / 校验注解 messageKey / 协作对象字段名复数脱节 / 导出第二份实现禁令 / 主代码 mock 词形禁令 / 跨边界打点唯一承载 |
 | `check_resources.py` | R Flyway 命名与索引公式 / 精确数值列类型 / 配置断言（含 actuator exposure 通配）/ 环境占位符与凭据字面 / 权限码溯源 / i18n 双语齐备 / 校验消息矩阵完备 / 校验容量一致性 / 错误码唯一性 |
 | `check_deps.py` | D 禁引库 / 五名同串 |
 | `check_skeleton.py` | SK `-common` 固定件类清单封闭（骨架字面全集）/ 横切骨架件存在性 |
@@ -74,6 +74,7 @@ python3 check_contracts.py <项目根>     # 单模块执行
 | G34 | 协作对象字段名重合校验：私有 final 引用字段名必须=类型小驼峰，特化例外须 @Qualifier 对应——通用形态判据非枚举（零共享词形态同拦）；集合类型字段、标量/包装类型字段与 enum 声明文件整体豁免 | 「协作对象变量」条款（可机械核对+@Qualifier 对应，本体落脚本） |
 | G35 | 导出第二份实现禁令：业务模块直用 POI Workbook（XSSF/SXSSF/HSSF/WorkbookFactory）或手写 text/csv 媒体类型即拦——导出走 -common CsvExporter 机制件，Excel 分化在机制内扩展，-common 路径豁免 | java-guide「导出」统一机制件条款（本体落脚本） |
 | G36 | 主代码 mock 词形禁令：src/main 出现 mock 词形（类名/字段名/方法名/字符串，case-insensitive，按文件单次）即拦——替身只存在于网络边界外（第三方桩服务）与测试代码，src/test 豁免 | backend-testing「外部依赖替身」mock 纪律条款（本体落脚本） |
+| G37 | 跨边界打点唯一承载禁令：业务模块直用 Micrometer API（`io.micrometer` 全族 import/FQN 一处命中即拦，按文件单次）——打点只经 boundary 机制件 `BoundaryMetrics` 承载，`common/boundary` 包路径豁免（薄模板形态机制件在依赖侧不进扫描） | java-guide「外部调用与外部数据」跨边界监控两层计数条款（打点位置唯一句，本体落脚本） |
 | R10 | actuator exposure include 通配放开即拦 | spring-guide「健康探测」（最小化放开） |
 | CO8 | 存在 .env 文件而 .gitignore 无 .env 排除 | credentials「注入机制」（凭据类文件不入 Git） |
 | CO1-CO8 | compose 编排八判据（healthcheck/探针基线/资源限额/日志轮转/restart/凭证明文/Tag 公式/.env 凭据文件不入 Git） | mv-delivery-engineering 资源限额与日志轮转等条款 |

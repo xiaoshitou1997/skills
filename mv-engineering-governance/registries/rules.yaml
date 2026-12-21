@@ -180,6 +180,7 @@ rules:
     applies_to:
       scope: backend
     verification:
+      automated: [BE-QUALITY]
       review: [后端代码评审]
     exception_policy: owner-approval
     introduced_in: 1.1.0

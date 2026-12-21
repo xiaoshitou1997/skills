@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""G 组：注解与语句禁令机检（注入方式/配置绑定/Lombok/类型通道/事务并发/语句级近似/LLM 门面止步/CORS 通配与凭据并用/格式字段形态约束/校验注解 messageKey/协作对象字段名复数脱节）。
+"""G 组：注解与语句禁令机检（注入方式/配置绑定/Lombok/类型通道/事务并发/语句级近似/LLM 门面止步/CORS 通配与凭据并用/格式字段形态约束/校验注解 messageKey/协作对象字段名复数脱节/导出第二份实现/主代码 mock 词形/跨边界打点唯一承载）。
 
 骨架内置机检脚本集——项目初始化即复制进项目、CI 构建期首步执行；判据与 java-guide「构建期机检」条款同源。
 用法：python3 check_annotations.py <项目根>
@@ -389,6 +389,25 @@ def check_mock_in_main(root):
                                '主代码出现 mock 词形 %s——替身只存在于网络边界外（第三方桩服务）与测试代码，禁止 mock 分支/开关侵入业务代码' % m.group(0)))
 
 
+MICROMETER_FQN = re.compile(r'\bio\.micrometer\b')
+
+
+def check_boundary_metrics_only(root):
+    """G37 跨边界打点唯一承载禁令：跨边界监控两层计数只经 boundary 机制件 BoundaryMetrics 承载
+    （出站经集成出口门面、入站由 Filter 与 Advice 自动承载），业务模块直用 Micrometer API 即拦——
+    io.micrometer 全族 import/FQN 一处命中即违例（MeterRegistry/Counter/Timer/@Timed/Observation
+    一族全覆盖，不作成员枚举），按文件单次——第二份打点实现即设计错误
+    （java-guide「跨边界监控两层计数」打点位置唯一句）；common/boundary 包路径豁免
+    （机制件自身是 Micrometer 唯一声明点；薄模板形态机制件在依赖侧，本地无源码不进扫描）。"""
+    for p, rel, content in java_tree(root):
+        if '/common/boundary/' in rel.replace(os.sep, '/'):
+            continue
+        m = MICROMETER_FQN.search(content)
+        if m:
+            violations.append(('G37', rel, line_of(content, m.start()),
+                               '业务代码直用 Micrometer（%s）——跨边界打点唯一承载 BoundaryMetrics 机制件，业务调用点直接打点即违例' % m.group(0)))
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else '.'
     if not os.path.isdir(root):
@@ -407,6 +426,7 @@ def main():
     check_collaborator_field_names(root)
     check_export_second_impl(root)
     check_mock_in_main(root)
+    check_boundary_metrics_only(root)
 
     if violations:
         print('注解与语句机检：%d 处违例' % len(violations))

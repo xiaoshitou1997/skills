@@ -326,7 +326,7 @@ class ShippedRegistriesTests(unittest.TestCase):
         self.assertTrue(any(v == 'compatibility' for v in validate_bundle.LIFECYCLES.values()))
         self.assertEqual(len(gates), 20)
         self.assertEqual(sum(1 for g in gates.values() if g['status'] == 'active'), 5)
-        self.assertEqual(len(rules), 12)
+        self.assertEqual(len(rules), 15)
         self.assertEqual(sum(1 for r in rules.values() if r['exception_policy'] == 'no-exception'), 1)
 
 

@@ -24,6 +24,8 @@ COMMON_MANIFEST = {
     'i18n': ['LocaleKeys', 'I18nConfig', 'Option', 'GetDictResp', 'DictService', 'Dict'],
     'config': ['JacksonConfig', 'SecurityConfig', 'JpaAuditingConfig'],
     'audit': ['AuditService', 'AuditEvent', 'AuditActionEnum', 'AuditLogEntity', 'AuditLogRepository'],
+    'boundary': ['BoundaryDirection', 'BoundaryResult', 'BoundaryMetrics', 'BoundaryMetricsProperties',
+                 'BoundaryRequestFilter', 'BoundaryBusinessAdvice'],
 }
 
 violations = []

@@ -147,6 +147,26 @@ class BackendCheckFixtureTests(unittest.TestCase):
             self.assertNotIn('OrderRepositoryImpl', out)       # repository 域正例不误伤
             self.assertEqual(code, 1)
 
+    def test_annotations_g37_boundary_metrics(self):
+        with tempfile.TemporaryDirectory() as d:
+            java = Path(d, 'shop-service/src/main/java/com/shop')
+            bash_write(java / 'service/PayService.java',
+                       'import io.micrometer.core.instrument.MeterRegistry;\n\n'
+                       'public class PayService {\n    private final MeterRegistry meterRegistry;\n}\n')
+            bash_write(java / 'service/OrderService.java',
+                       'public class OrderService {\n'
+                       '    private final BoundaryMetrics boundaryMetrics;\n}\n')
+            bash_write(Path(d, 'shop-common/src/main/java/com/shop/common/boundary/BoundaryMetrics.java'),
+                       'import io.micrometer.core.instrument.MeterRegistry;\n\n'
+                       'public class BoundaryMetrics {\n}\n')
+            code, out = run_check(BC / 'check_annotations.py', d)
+            self.assertIn('G37', codes(out), out)              # 业务模块直用 Micrometer 反例命中
+            self.assertIn('PayService', out)
+            self.assertIn('io.micrometer', out)
+            self.assertNotIn('common/boundary', out)           # boundary 机制件豁免正例（路径不出现）
+            self.assertNotIn('OrderService', out)              # 经 BoundaryMetrics 承载正例不误伤
+            self.assertEqual(code, 1)
+
     def test_resources_r7_word_set(self):
         with tempfile.TemporaryDirectory() as d:
             res = Path(d, 'shop-service/src/main/resources')

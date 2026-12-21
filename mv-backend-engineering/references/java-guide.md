@@ -161,10 +161,10 @@ shop-common/
 
 ## 验证码（OTP）
 
-- 验证码走 `-common` 固定机制件（`OtpService`，骨架字面见 common-skeleton「otp/」）：`issue` 发码（生成+哈希存储+重发限流）与 `verify` 校验（慢比对+尝试计数+消费即焚）两个出口，生命周期机制全收敛在机制内；业务只声明用途（purpose 词）与目标标识，验证成功后的业务动作（建会话、重置凭据、放行敏感操作）在业务侧执行——第二份验证码生成/校验实现即设计错误。错误四态走通用域错误码：`COMMON_OTP_INVALID`（不匹配与目标无待验码同态，不泄露目标存在性）、`COMMON_OTP_EXPIRED`、`COMMON_OTP_EXHAUSTED`、`COMMON_OTP_RESEND_TOO_FREQUENT`（全集见 mv-integration-engineering api-contract「通用错误域」）。purpose 用途集只含业务确认——验证通过即「当前请求者控制此目标标识」命题成立，业务动作（绑定生效、敏感操作放行、注销执行）在业务侧执行；认证因子不入用途集：验证码登录归认证通道承载方（联邦项目在 IdP 侧启用短信/邮箱验证码登录，自研后端不自建认证验证码），本地密码通道的凭据恢复不经验证码承载。
+- 验证码走 `-common` 固定机制件（`OtpService`，骨架字面见 common-skeleton「otp/」）：`issue`/`verify` 两个出口，生命周期机制全收敛在机制内；业务只声明用途（purpose 词）与目标标识，验证成功后的业务动作（建会话、重置凭据、放行敏感操作）在业务侧执行——第二份验证码生成/校验实现即设计错误。错误四态走通用域错误码：`COMMON_OTP_INVALID`（不匹配与目标无待验码同态，不泄露目标存在性）、`COMMON_OTP_EXPIRED`、`COMMON_OTP_EXHAUSTED`、`COMMON_OTP_RESEND_TOO_FREQUENT`（全集见 mv-integration-engineering api-contract「通用错误域」）。purpose 用途集只含业务确认——验证通过即「当前请求者控制此目标标识」命题成立，业务动作（绑定生效、敏感操作放行、注销执行）在业务侧执行；认证因子不入用途集：验证码登录归认证通道承载方（联邦项目在 IdP 侧启用短信/邮箱验证码登录，自研后端不自建认证验证码），本地密码通道的凭据恢复不经验证码承载。
 - 验证码值不入库明文，存 BCrypt 慢哈希、校验走慢比对——熵定哈希判据：低熵值（口令、数字验证码，空间可穷举）用慢哈希拉高批量暴力成本，高熵凭据（API key，不可穷举）快哈希直存索引查找（开放 API 凭据条款同判据轴）；熵是哈希选型的唯一变量，低熵值走快哈希等于把穷举成本降回零。
 - 生命周期基线数值（项目可上调不下调）：TTL 5 分钟；同一验证码尝试上限 5 次、耗尽即焚毁（再验须重发）；验证成功即焚毁（单用途）；同目标同用途重发间隔 60 秒，同目标日发送上限阈值随项目定。
-- 归属按目标标识建模，不挂 user_id：`otp_codes` 表列固定——`target`（手机号/邮箱，归一化存储）+ `purpose`（用途词）+ `code_hash` + `attempt_count` + `expires_at`；注册、找回密码发生在无用户的时刻，user_id 归属建不了码，已登录场景的主体由业务侧验证成功后从会话关联。表是机制表，不继承审计基类（发码场景无会话主体，操作人列恒空）；Spring 承载字面见 common-skeleton「otp/」。验证码机制件泛化承载一次性凭据族：`purpose` 按用途扩展（找回密码=长熵重置 token，见「认证与会话」找回密码条款），哈希选型按熵定哈希判据参数化——低熵值 BCrypt 慢哈希、高熵值 SHA-256 快哈希，熵是机制内部参数不另立第二套生命周期机制。
+- 归属按目标标识建模，不挂 user_id（表列与形态由骨架 DDL 固定，common-skeleton「otp/」）：注册、找回密码发生在无用户的时刻，user_id 归属建不了码，已登录场景的主体由业务侧验证成功后从会话关联。表是机制表，不继承审计基类（发码场景无会话主体，操作人列恒空）。机制件泛化承载一次性凭据族：`purpose` 按用途扩展（找回密码=长熵重置 token，见「认证与会话」找回密码条款），哈希选型按熵定哈希判据参数化——低熵值 BCrypt 慢哈希、高熵值 SHA-256 快哈希，熵是机制内部参数不另立第二套生命周期机制。
 
 ## 限流与失败锁定
 
@@ -177,12 +177,12 @@ shop-common/
 
 - 审计走 `-common` 固定机制件（`AuditService`，骨架字面见 common-skeleton「audit/」）：审计写入口唯一（`record(AuditEvent)`，第二份审计写实现即设计错误）；`audit_log` 表 append-only——机制只提供 append 与查询、Repository 无更新删除方法（防篡改单体形态=应用层 append-only，独立存储/WORM 承载是分化条件件）；审计写走独立事务（`REQUIRES_NEW`——业务回滚不吞审计事实），写失败不阻断业务动作（ERROR 日志即告警语义），不静默吞。
 - 审计范围（security-review「失败与审计」检查项同源）：登录成功/失败/锁定（会话端点出口）、登出、授权失败（`RestAccessDeniedHandler` 出口）由骨架固定件接线承载；敏感操作与管理操作（资金、状态流转、配置变更、管理端写操作一类）由业务在动作完成点显式调 `AuditService.record`——哪些操作算敏感是评审域，判据是操作出错后需要追溯「谁在何时做了什么」。
-- 审计行形态固定：`occurred_at`/`actor_domain`（USER/ADMIN/SYSTEM——行内自含，审计是历史事实不依赖会话现状，双域消歧判据与 AuditorAware 同源）/`actor_name`（尝试或操作主体名）/`actor_id`（已认证主体 id，登录失败等无身份场景可空）/`action`（`AuditActionEnum` 常量名，骨架 LOGIN/LOGOUT/ACCESS_DENIED 起步、项目业务动作加常量扩展）/`target_type`/`target_id`/`detail_key`+`detail_args`（系统生成事实描述走 messageKey+args 持久化形态——国际化持久化条款同源，出库按请求 locale 渲染；detail_key 由 `AuditActionEnum` 基座与 result 机械派生（基座.result.message），零散落键）/`result`（SUCCESS/FAILED/DENIED/LOCKED）/`ip_address`。
+- 审计行列与形态由骨架 DDL 与 `AuditActionEnum` 固定（common-skeleton「audit/」）：`actor_domain` 行内自含——审计是历史事实不依赖会话现状，双域消歧判据与 AuditorAware 同源；`detail_key` 由 `AuditActionEnum` 基座与 result 机械派生（基座.result.message），系统生成事实描述走 messageKey+args 持久化、出库按请求 locale 渲染（国际化持久化条款同源），零散落键；项目业务动作加枚举常量扩展，不建第二套审计行形态。
 - 留存与清理：留存基线 365 天（项目按合规上调不下调）；到期清理走定时任务（`job/` 闭集，`XxxAuditCleanupJob`），机制件不内嵌清理调度。审计查询经 Repository 只读方法，审计数据不进业务列表与导出通道。
 
 ## 文件上传与文件记录
 
-- 上传走 `-common` 文件机制件：`file_record` 表（`original_name` 原名、`storage_name` 存储名、`content_type`、`size_bytes`、`storage_channel` 落盘通道）+ 存储门面 `FileStorage`（`store`/`open`/`stream`/`delete`，骨架字面见 common-skeleton「file/」）——业务只持 file id 引用，不感知物理存储；第二份文件落盘实现即设计错误。`storage_name` 由机制生成（UUID 或内容哈希，不用原名落盘——路径穿越与覆盖风险隔离）；上传端点校验**文件头 magic bytes + 按用途声明的 content-type 白名单**（判据是攻击者改不了的文件内容签名，扩展名与 multipart content-type 头均可伪造、仅作展示），病毒扫描按业务敏感性分化；`size_bytes` 与入口上限校验，上限走系统设置（平台设置条款——上传大小上限双层形态）。
+- 上传走 `-common` 文件机制件：`file_record` 表与存储门面 `FileStorage`（`store`/`open`/`stream`/`delete`）形态由骨架固定（common-skeleton「file/」）——业务只持 file id 引用，不感知物理存储；第二份文件落盘实现即设计错误。`storage_name` 机制生成不用原名落盘（路径穿越与覆盖风险隔离）；上传端点校验**文件头 magic bytes + 按用途声明的 content-type 白名单**（判据是攻击者改不了的文件内容签名，扩展名与 multipart content-type 头均可伪造、仅作展示），病毒扫描按业务敏感性分化；`size_bytes` 与入口上限校验，上限走系统设置（平台设置条款——上传大小上限双层形态）。
 - 下载通道默认受控端点流式：下载走业务端点（`FileStorage.stream` 承载），权限判定与审计过应用——吊销即时生效；presigned URL 直连是分化条件件（大文件带宽成本真实时启用，接受吊销延迟窗口）。存储通道按部署栈判：对象存储在栈（RustFS/MinIO/S3 兼容端点）→ S3 通道默认（spring-cloud-aws starter，「对象存储统一 S3 协议」判据适用）；无对象存储部署 → 本地盘通道——`storage_channel` 记录落盘通道，通道迁移业务零改（存储门面同一接口）。
 
 ## 枚举与类型安全
@@ -234,7 +234,7 @@ shop-common/
 - 不默认信任外部系统：外部接口响应、MQ 消息、第三方回调与导入数据先校验结构、取值与来源（验签、来源标识）再使用；反序列化与校验失败映射 `COMMON_UPSTREAM_INVALID`（`BAD_GATEWAY`，三方载荷解包失败专用码）按业务失败处理并记日志，不静默降级、不用兜底默认值掩盖失败。
 - 外部返回的成功标志不替代本方执行结果的确认，以本地事务状态或幂等记录为准；外部传入的标识与取值不直接用作授权、资金等敏感决策依据，先按本方规则校验归属与合法性。
 - 调用外部系统显式设置连接与读取超时（基线连接 3 秒、读取 10 秒；LLM 流式一类长响应调用按特性放宽并显式声明），不依赖客户端隐式默认——隐式默认即未配置形态；超时、重试、熔断与降级收敛在出口门面（集成组件边界条款同源），不散落业务调用点，熔断适用条件按 mv-engineering-governance integration-patterns。重试决策机械划定——可重试=请求未送达（连接失败、连接超时）或下游 5xx/429 且操作幂等；读取超时=送达状态未知，带幂等保护（写操作携带 Idempotency-Key，同键重放返回原响应——幂等键条款同源）才可重试；不可重试=4xx 语义拒绝（载荷、参数、权限问题，重放无意义）；尝试上限=原调用加至多 2 次重试，退避为指数间隔带抖动。三方回调端点被第三方 at-least-once 重放：按外部事件 id 去重（以本方幂等记录为准，前条同源），回调业务只执行一次。解析容忍未知字段、不放过缺失必填字段，外部契约变更按「接口契约与文档交付」条款管理。
-- **跨边界监控两层计数**：凡跨系统边界的接口——出站（本方调三方）与入站（三方调本方：开放 API 与回调 external 面）——接口层必配「请求次数+通信结果分类」计数（OK/CLIENT_ERROR/SERVER_ERROR/RATE_LIMITED/TIMEOUT/CONNECT_FAIL 各自计数；4xx 是调用方错误不是通道故障，分类计数让告警在消费端按分类定义）；承载业务成败需人感知处置动作的接口分档加配「业务请求次数+业务成功次数」——分档判据=动作有独立业务成功语义且业务失败需人感知处置（资金、交付、对外承诺与写类动作；纯查询读侧不配），入站登记在 `app.boundary-metrics.business-prefixes`。两层判定点分离：接口成功=通信层拿到可分类响应（HTTP 成功但三方包络业务失败仍计接口成功），业务成功=业务语义判定（出站按三方包络成功标志、入站按本方包络 `COMMON_SUCCESS`）——两套计数分开才能同时暴露通道故障与业务失败。打点位置唯一：出站收敛在集成出口门面 `${系统词}Client`（每次尝试各记接口层一条，业务层在出口转换校验三方包络成功标志后记录），入站由 boundary 机制件自动承载（Filter 接口层+Advice 业务层，骨架字面见 common-skeleton「boundary/」），业务调用点直接打点即设计错误；指标 `mv.boundary.requests`/`mv.boundary.business` 维度词轴（direction/system/endpoint|action/result）封闭，暴露与告警挂 mv-reliability-engineering ops-playbook「指标暴露」。
+- **跨边界监控两层计数**：凡跨系统边界的接口——出站（本方调三方）与入站（三方调本方：开放 API 与回调 external 面）——接口层必配请求次数与通信结果分类计数；承载业务成败需人感知处置动作的接口分档加配业务请求次数与业务成功次数（分档判据=动作有独立业务成功语义且业务失败需人感知处置——资金、交付、对外承诺与写类动作；纯查询读侧不配）。两层判定点分离：接口成功=通信层拿到可分类响应（HTTP 成功但三方包络业务失败仍计接口成功），业务成功=业务语义判定（出站按三方包络成功标志、入站按本方包络 `COMMON_SUCCESS`）。打点位置唯一：出站收敛在集成出口门面 `${系统词}Client`，入站由 boundary 机制件自动承载——骨架字面见 common-skeleton「boundary/」，第二份打点即设计错误（G37 机检拦业务模块直用 Micrometer——`io.micrometer` 只出现在 boundary 机制件内）；暴露与告警挂 mv-reliability-engineering ops-playbook「指标暴露」。
 
 ## 数据库与事务
 
