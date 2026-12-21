@@ -160,3 +160,15 @@ rules:
     exception_policy: owner-approval
     introduced_in: 1.1.0
     status: approved
+  - id: INT-MCP-001
+    owner: mv-integration-engineering
+    source: mv-integration-engineering/references/mcp-tool-contract.md#MCP 工具面契约
+    level: MUST
+    title: MCP 工具面按任务建模四判据与契约形态执行
+    applies_to:
+      scope: backend
+    verification:
+      review: [接口评审]
+    exception_policy: owner-approval
+    introduced_in: 1.1.0
+    status: approved

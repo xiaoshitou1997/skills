@@ -219,6 +219,12 @@ CASES = [
      'query': '开放 API 的接入凭据怎么生成和管理，按安全规范'},
     {'skill': 'mv-integration-engineering', 'kind': 'negative', 'instead': 'mv-performance-engineering',
      'query': '给下单接口设计一轮压测，确定并发和 P95 阈值'},
+    {'skill': 'mv-integration-engineering', 'kind': 'positive',
+     'query': '给业务系统定 MCP 工具面：先划工具粒度，哪些业务动作该暴露成 MCP 工具'},
+    {'skill': 'mv-integration-engineering', 'kind': 'positive',
+     'query': '评审这份 MCP server 的工具清单：粒度、命名和权限对应有没有问题'},
+    {'skill': 'mv-integration-engineering', 'kind': 'negative', 'instead': 'mv-backend-engineering',
+     'query': 'MCP 工具的服务端 Java 实现归哪个 skill 负责，@Tool 方法该落在哪个模块'},
 
     # --- mv-testing-engineering：测试策略与写法 ---
     {'skill': 'mv-testing-engineering', 'kind': 'positive',
