@@ -888,6 +888,44 @@ CREATE INDEX idx_idempotency_keys_expires ON idempotency_keys (expires_at);
 ```
 
 ```java
+@Table(name = "idempotency_keys")
+public class IdempotencyKeyEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String idemKey;
+
+    @Column(nullable = false)
+    private String principal;
+
+    @Column(nullable = false)
+    private String requestHash;
+
+    @Column(nullable = false)
+    private String status;
+
+    private byte[] responseBody;
+
+    @Column(nullable = false)
+    private Instant expiresAt;
+
+    @Column(nullable = false)
+    private Instant createdAt;
+    // getter/setter 略——机制表不继承审计基类
+}
+```
+
+```java
+public interface IdempotencyKeyRepository extends JpaRepository<IdempotencyKeyEntity, Long> {
+
+    Optional<IdempotencyKeyEntity> findByIdemKeyAndPrincipal(String idemKey, String principal);
+}
+```
+
+```java
 @Component
 public class IdempotencyFilter extends OncePerRequestFilter {
 
@@ -936,7 +974,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
                 return;
             }
             if ("COMPLETED".equals(record.getStatus())) {
-                cachedResponse.setStatus(record.getStatus() == null ? 200 : 200);
+                cachedResponse.setStatus(HttpServletResponse.SC_OK);
                 cachedResponse.setContentType(MediaType.APPLICATION_JSON_VALUE);
                 cachedResponse.getOutputStream().write(record.getResponseBody());
                 cachedResponse.copyBodyToResponse();   // 重放返回原响应，不重执行
@@ -952,6 +990,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
         record.setRequestHash(fingerprint);
         record.setStatus("IN_PROGRESS");
         record.setExpiresAt(Instant.now().plus(TTL));
+        record.setCreatedAt(Instant.now());   // 机制表无审计基类，显式赋值——NOT NULL 列经 Hibernate 全列 INSERT，缺省即违例（OTP createdAt 同型缺陷）
         repository.save(record);
         try {
             chain.doFilter(cachedRequest, cachedResponse);

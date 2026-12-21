@@ -26,6 +26,11 @@ COMMON_MANIFEST = {
     'audit': ['AuditService', 'AuditEvent', 'AuditActionEnum', 'AuditLogEntity', 'AuditLogRepository'],
     'boundary': ['BoundaryDirection', 'BoundaryResult', 'BoundaryMetrics', 'BoundaryMetricsProperties',
                  'BoundaryRequestFilter', 'BoundaryBusinessAdvice'],
+    'export': ['CsvExporter'],
+    'otp': ['OtpEntity', 'OtpCodeRepository', 'OtpService'],
+    'idempotency': ['IdempotencyFilter', 'IdempotencyKeyEntity', 'IdempotencyKeyRepository'],
+    'ratelimit': ['RateLimitProperties', 'RateLimitFilter', 'RateLimitRule'],
+    # file/ 暂开放：通道实现（S3FileStorage/LocalFileStorage）字面待 foundation 实测补全后入清单
 }
 
 violations = []
