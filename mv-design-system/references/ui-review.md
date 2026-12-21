@@ -19,7 +19,7 @@
 ### 页面模式与交互状态
 
 - 每个业务页面按 [page-patterns.md](page-patterns.md)「Admin 页面模式」归类（列表页 / 详情页 / 新建或编辑表单 / 工作台概览页 / 确认与反馈），并核对结构要求与复用禁止项；页面模式缺失或混用记偏差。
-- 每个数据页面逐项核对交互状态闭集：加载（loading）、空态（empty）、错误（error）、无权限（forbidden）、冲突或过期（conflict）、成功（success）；每状态核对「有可触发路径 + 有可验证呈现或反馈 + 不伪造数据或静默吞错」，缺项或仅口头声明记偏差。
+- 每个数据页面逐项核对交互状态闭集：加载（loading）、空态（empty）、错误（error）、无权限（forbidden）、冲突或过期（conflict）、成功（success）、部分成功（partial）；每状态核对「有可触发路径 + 有可验证呈现或反馈 + 不伪造数据或静默吞错」，缺项或仅口头声明记偏差。
 - 验证证据记录到 [ui-review-record-template.md](ui-review-record-template.md) 的页面模式与状态表；无法在当前环境触发的状态注明未执行原因与待验证条件，不写成通过。
 
 ### 触点接线
