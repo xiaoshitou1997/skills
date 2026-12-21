@@ -185,3 +185,15 @@ rules:
     exception_policy: owner-approval
     introduced_in: 1.1.0
     status: approved
+  - id: BE-LLM-001
+    owner: mv-backend-engineering
+    source: mv-backend-engineering/references/spring-guide.md#配置绑定与多环境
+    level: MUST
+    title: 官方配置留白语义由本方机制件收敛承载
+    applies_to:
+      scope: backend
+    verification:
+      review: [后端代码评审]
+    exception_policy: owner-approval
+    introduced_in: 1.1.0
+    status: approved

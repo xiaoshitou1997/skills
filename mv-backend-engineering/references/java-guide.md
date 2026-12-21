@@ -183,7 +183,7 @@ shop-common/
 ## 文件上传与文件记录
 
 - 上传走 `-common` 文件机制件：`file_record` 表与存储门面 `FileStorage`（`store`/`open`/`stream`/`delete`）形态由骨架固定（common-skeleton「file/」）——业务只持 file id 引用，不感知物理存储；第二份文件落盘实现即设计错误。`storage_name` 机制生成不用原名落盘（路径穿越与覆盖风险隔离）；上传端点校验**文件头 magic bytes + 按用途声明的 content-type 白名单**（判据是攻击者改不了的文件内容签名，扩展名与 multipart content-type 头均可伪造、仅作展示），病毒扫描按业务敏感性分化；`size_bytes` 与入口上限校验，上限走系统设置（平台设置条款——上传大小上限双层形态）。
-- 下载通道默认受控端点流式：下载走业务端点（`FileStorage.stream` 承载），权限判定与审计过应用——吊销即时生效；presigned URL 直连是分化条件件（大文件带宽成本真实时启用，接受吊销延迟窗口）。存储通道按部署栈判：对象存储在栈（RustFS/MinIO/S3 兼容端点）→ S3 通道默认（spring-cloud-aws starter，「对象存储统一 S3 协议」判据适用）；无对象存储部署 → 本地盘通道——`storage_channel` 记录落盘通道，通道迁移业务零改（存储门面同一接口）。
+- 下载通道默认受控端点流式：下载走业务端点（`FileStorage.stream` 承载），权限判定与审计过应用——吊销即时生效；presigned URL 直连是分化条件件（大文件带宽成本真实时启用，接受吊销延迟窗口）。存储通道按部署栈判：对象存储在栈（RustFS/MinIO/S3 兼容端点）→ S3 通道默认（spring-cloud-aws starter，「对象存储统一 S3 协议」判据适用）；无对象存储部署 → 本地盘通道——`storage_channel` 记录落盘通道，通道迁移业务零改（存储门面同一接口）。通道实现命名 `S3FileStorage`/`LocalFileStorage`（与 `storage_channel` 词轴一致）；官方装配无默认桶属性，固定 bucket 经 `S3FileStorageProperties`（`app.cloud.aws.s3.bucket`——官方 `spring.cloud.aws.s3` 空间根替换镜像加叶）一处声明，通道实现内部消费组装请求（判据见 spring-guide「官方配置留白收敛」）。
 
 ## 枚举与类型安全
 

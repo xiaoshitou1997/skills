@@ -113,6 +113,7 @@ public Result<CreateOrderResp> create(@Valid @RequestBody CreateOrderReq createO
 
 - 配置文件优先 YAML（`application.yml`、`application-{profile}.yml`）；每个新增配置项必须先在配置文件定义，不在代码里散落。
 - 业务自定义配置用 `@ConfigurationProperties` 类型化绑定并按业务域拆分，不合并为单一巨量配置类，载体落业务模块 `config/`（`-common` 是无业务语义横切骨架，属性载体不进 `-common`）；key 用 kebab-case（如 `app.cache.expire-minutes`）。属性载体只自定义 Spring 生态无官方实现的设施——Spring Boot/官方 starter 已带属性绑定的（mail 的 `spring.mail.*`、LLM 经 spring-ai-starter 的 `spring.ai.openai.*`）直接用官方前缀，不自建同名载体、不复制官方字段；自定义判据生态空白成立时载体名随设施词：业务设施词随项目取词（`SmsProperties`/`app.sms` 按需设立），协议锚定的设施按官方装配定属性空间——对象存储统一 S3 协议，客户端走 spring-cloud-aws starter：`S3Client` bean 与 `spring.cloud.aws.s3.*` 属性由 starter 官方装配绑定，官方绑定存在、生态空白不成立，不自建属性载体；供应商与端点差异（MinIO/RustFS/公有云 S3 兼容端点）全部走配置吸收，不按供应商分载体、不设第二套属性类。
+- **官方配置留白收敛**：官方客户端在栈而语义无官方承载的（模型能力登记、压缩参数声明一类留白域），由本方机制件承载——留白判定以官方 GA 文档实查为前提（版本与属性清单核对，不凭印象立留白条款）；声明收敛一处，增强配置前缀=官方前缀根替换（`spring`→`app`、树形同构：官方 `spring.ai.session.*` 对本方 `app.ai.session.*`——本方配置即官方配置的增强形态），官方无祖先设施的留白语义才走本方机制件词（生态空白判据既有分支）；机制件内部委托官方客户端，业务调用点零感知；官方承载（API 或属性）出现同语义时机制件只留装配、声明切回官方原位。留白语义散写进业务调用点、散建第二套属性载体即违例。
 - 环境变量覆盖默认经宽松绑定生效：环境变量名由 key 机械可导——点与连字符都转下划线、整体转大写（`app.mail.host` → `APP_MAIL_HOST`、`spring.ai.openai.api-key` → `SPRING_AI_OPENAI_API_KEY`、`cache-expire-minutes` → `CACHE_EXPIRE_MINUTES`）；配置文件只写默认值原语（`host: 127.0.0.1`），部署覆盖直接注入对应环境变量，不预写 `${ENV:default}` 占位符定义环境变量——自造前缀的占位符（`CUSTOM_REDIS_HOST` 映射不到 `spring.data.redis.host`）是与宽松绑定并存的第二套命名，不设立；环境变量不用与文件拼写一致的小写变体。
 - 禁止 `@Value` 注入配置；代码（字段初始化、构造器默认参）不定义配置默认值。
 - 优雅停机基线：`server.shutdown=graceful`——in-flight 请求处理完成后才退出，强杀即截断响应；shutdown 每阶段超时默认 30 秒，交付侧停机宽限期（k8s `terminationGracePeriodSeconds`、compose `stop_grace_period`）须大于该窗口。
@@ -153,6 +154,9 @@ JPA 为团队持久层基线，新项目与新模块默认采用；通用数据�
 - 不引入 Spring AI Alibaba（团队基线）；多步编排优先用 Spring AI 自身能力（`ChatClient` 链、Advisor 链、工具调用组合）实现，编排逻辑随业务代码维护，不引入平行编排栈。
 - 模型接线统一用 OpenAI 兼容 starter（`spring-ai-starter-model-openai`）指向网关或各家 OpenAI 兼容端点，不引入 provider 专属 starter 或 SDK（如 ollama、dashscope）；换模型只改配置（base-url、model、api-key），不改代码。
 - 连接信息（baseUrl、apiKey 等）按「配置绑定与多环境」经配置文件注入，不硬编码；模型与参数随配置切换，不写死在代码。
+- 会话与自动压缩消费官方 Session API（Spring AI 2.1+，Session 记忆已替代旧 ChatMemory API）：`SessionService` 事件日志与 `SessionAdvisors` 接线承载、session id 每次调用必传（无默认会话——官方形态防会话串线）；落库走 `JdbcSessionRepository`（`spring-ai-starter-model-session-jdbc`，PostgreSQL 方言）；session 表结构由 Flyway 迁移承载（官方建表 DDL 转写入项目迁移链），官方 `initialize-schema` 不启用——schema 真源唯一是 Flyway（数据库与事务条款同源）。业务经 `LlmClient` 会话入口传会话 id、上下文声明走门面 `declare`——不自建会话记忆机制件，第二套会话记忆实现即设计错误（判据见「官方配置留白收敛」）。
+- 压缩参数声明收敛 `SessionCompactionProperties`（`app.ai.session.compaction.*`——官方压缩为代码装配、无属性面，本方声明按根替换镜像承载）：`triggerTurns` 基线 20、`windowTurns` 基线 10、`summaryModel` 空=当前会话模型；参数装配在 `LlmClient` 门面内（官方件 `TurnCountTrigger`/`WindowCompactionStrategy`/`ChatModelSummarizer`），业务调用点零感知。
+- 模型能力登记 `ModelCapabilityRegistry` 承载模型→支持模态→放行文件类型闭集映射（登记经 `ModelCapabilityProperties`（`app.ai.model.capabilities`——官方 `spring.ai.model` 空间根替换镜像加叶），模态词形对齐官方 `Media` 媒体族（image/audio/video/document）、不另立枚举）；供模型消费的上传用途白名单从登记派生（与文件上传按用途 content-type 白名单条款合流——用途即模型消费），`LlmClient` 出站按登记预检拦截未登记模态，业务调用点不出现模型型号分支——官方仅有文档级对比矩阵、无运行时登记，登记属留白域。
 - 模型响应按外部系统对待：结构校验不过按业务失败处理并记日志，不静默降级。
 
 边界：本文只覆盖 Spring Boot 框架专属条款；Java 通用条款见 [java-guide.md](java-guide.md)，数据库迁移与接口契约真源分别归 mv-database-engineering 与 mv-integration-engineering。

@@ -1477,7 +1477,24 @@ public interface FileStorage {
 }
 ```
 
-通道实现按部署栈：对象存储在栈走 spring-cloud-aws starter 的 S3 通道（RustFS/MinIO/S3 兼容端点），无对象存储部署走本地盘通道——`storage_channel` 记录落盘通道，通道迁移业务零改（门面同一接口）。
+```java
+@ConfigurationProperties("app.cloud.aws.s3")
+public class S3FileStorageProperties {
+
+    /** S3 通道固定 bucket：官方装配无默认桶属性（3.x/4.x 实查），存储定位语义由本方承载——官方 spring.cloud.aws.s3 空间根替换镜像加叶（判据见 spring-guide「官方配置留白收敛」）。 */
+    private String bucket = "";
+
+    public String getBucket() {
+        return bucket;
+    }
+
+    public void setBucket(String bucket) {
+        this.bucket = bucket;
+    }
+}
+```
+
+通道实现按部署栈：对象存储在栈走 spring-cloud-aws starter 的 S3 通道（`S3FileStorage`，固定 bucket 经 `S3FileStorageProperties` 一处声明——官方装配只管连接装配），无对象存储部署走本地盘通道（`LocalFileStorage`）——`storage_channel` 记录落盘通道，通道迁移业务零改（门面同一接口）。
 
 ## config/
 
@@ -2447,6 +2464,131 @@ public class FeishuClientConfig {
 ```
 
 线格式件（`FeishuMessageReq`/`FeishuApiResp`）仅同包消费，包外只见门面与本方命名类型（集成域判据）；HTTP Interface 声明式为默认，编程式 RestClient 仅声明式不可达时使用；出站打点只经 `BoundaryMetrics` 在门面承载，业务调用点直接打点即违例（判据见 java-guide「外部调用与外部数据」）。
+
+### 集成（LLM 出口门面与能力登记）
+
+业务模块 `integration/llm/`：模型能力唯一消费面，`ChatClient` 止步此处（G29）；会话与压缩消费官方 Session API，压缩参数与能力登记属留白域、机制件承载，配置经 `app.ai.*` 声明（判据见 spring-guide「官方配置留白收敛」）：
+
+```java
+@ConfigurationProperties("app.ai.session.compaction")
+public class SessionCompactionProperties {
+
+    /** 压缩触发轮数基线（官方 TurnCountTrigger 入参），可上调不下调。 */
+    private int triggerTurns = 20;
+
+    /** 压缩窗口保留轮数基线（官方 WindowCompactionStrategy.lastTurns），可上调不下调。 */
+    private int windowTurns = 10;
+
+    /** 压缩摘要所用模型：空=当前会话模型。 */
+    private String summaryModel = "";
+
+    public int getTriggerTurns() {
+        return triggerTurns;
+    }
+
+    public void setTriggerTurns(int triggerTurns) {
+        this.triggerTurns = triggerTurns;
+    }
+
+    public int getWindowTurns() {
+        return windowTurns;
+    }
+
+    public void setWindowTurns(int windowTurns) {
+        this.windowTurns = windowTurns;
+    }
+
+    public String getSummaryModel() {
+        return summaryModel;
+    }
+
+    public void setSummaryModel(String summaryModel) {
+        this.summaryModel = summaryModel;
+    }
+}
+```
+
+```java
+@ConfigurationProperties("app.ai.model.capabilities")
+public class ModelCapabilityProperties {
+
+    /** 模型能力登记：model → 支持模态闭集（词形对齐官方 Media 媒体族 image/audio/video/document，新增值立法同批）。 */
+    private List<ModelCapability> models = new ArrayList<>();
+
+    /** 登记项：上传白名单与出站预检的唯一派生源。 */
+    public static class ModelCapability {
+
+        private String model;
+
+        private Set<String> modalities;
+
+        public String getModel() {
+            return model;
+        }
+
+        public void setModel(String model) {
+            this.model = model;
+        }
+
+        public Set<String> getModalities() {
+            return modalities;
+        }
+
+        public void setModalities(Set<String> modalities) {
+            this.modalities = modalities;
+        }
+    }
+
+    public List<ModelCapability> getModels() {
+        return models;
+    }
+
+    public void setModels(List<ModelCapability> models) {
+        this.models = models;
+    }
+}
+```
+
+```java
+@Component
+public class ModelCapabilityRegistry {
+
+    /** 模态 → 放行 content-type 闭集：机制件代码闭集，随模型网关实测演进、立法同批更新；模型→模态登记在 ModelCapabilityProperties 配置面，两层分工。 */
+    private static final Map<String, Set<String>> MODALITY_CONTENT_TYPES = Map.of(
+            "document", Set.of("text/plain", "text/markdown", "application/pdf"),
+            "image", Set.of("image/png", "image/jpeg", "image/webp"),
+            "audio", Set.of("audio/mpeg", "audio/wav"),
+            "video", Set.of("video/mp4"));
+
+    private final ModelCapabilityProperties properties;
+
+    public ModelCapabilityRegistry(ModelCapabilityProperties properties) {
+        this.properties = properties;
+    }
+
+    /** 模型是否登记支持该模态：未登记即不支持（闭集外判否，不猜能力）。 */
+    public boolean supports(String model, String modality) {
+        return properties.getModels().stream()
+                .filter(capability -> capability.getModel().equals(model))
+                .findFirst()
+                .map(capability -> capability.getModalities().contains(modality))
+                .orElse(false);
+    }
+
+    /** 放行文件类型闭集：登记模态聚合派生——上传白名单与出站预检唯一消费点。 */
+    public Set<String> allowedContentTypes(String model) {
+        return properties.getModels().stream()
+                .filter(capability -> capability.getModel().equals(model))
+                .findFirst()
+                .map(capability -> capability.getModalities().stream()
+                        .flatMap(modality -> MODALITY_CONTENT_TYPES.getOrDefault(modality, Set.of()).stream())
+                        .collect(Collectors.toSet()))
+                .orElse(Set.of());
+    }
+}
+```
+
+门面形态：`LlmClient` 会话入口 `declare(String conversationId, String context)`（声明会话上下文——官方形态为会话内 system 消息，每会话一份、覆盖式声明）与 `chat(String conversationId, String message)`（会话对话，历史由官方 Session API 承载、压缩经 `SessionAdvisors` 自动触发——`TurnCountTrigger`/`WindowCompactionStrategy`/`ChatModelSummarizer` 装配，session id 每调用必传，出站按 `ModelCapabilityRegistry` 预检）。`LlmClient` 接线体（ChatClient/SessionAdvisors 装配）随栈内 Spring AI 2.1+ 实测后回填字面——foundation 装配同批，缺口登记不杜撰（sessionCookie 同法）。
 
 
 ## 配置、迁移与测试样板
