@@ -1106,6 +1106,165 @@ public class RateLimitFilter extends OncePerRequestFilter {
 }
 ```
 
+## boundary/
+
+包 `shop.common.boundary`，跨边界监控唯一机制件：出站经集成出口门面记录、入站由 Filter 与 Advice 自动承载——接口层计数（请求次数+通信结果分类）每跨边界接口必配，业务层计数（业务请求次数+业务成功次数）按分档判据登记；第二份打点实现即设计错误（判据见 java-guide「外部调用与外部数据」）：
+
+```java
+/** 跨边界方向词轴：出站（本方调外部）与入站（外部调本方）成对。 */
+public enum BoundaryDirection {
+    IN, OUT
+}
+```
+
+```java
+/** 通信结果闭集：接口层计数的 result 维度（封闭值域，新增值即立法变更同批）。 */
+public enum BoundaryResult {
+    OK, CLIENT_ERROR, SERVER_ERROR, RATE_LIMITED, TIMEOUT, CONNECT_FAIL
+}
+```
+
+```java
+/** 跨边界监控唯一打点出口：Micrometer 计数器封装，指标名与维度词轴全库唯一。 */
+@Component
+public class BoundaryMetrics {
+
+    private final MeterRegistry registry;
+
+    public BoundaryMetrics(MeterRegistry registry) {
+        this.registry = registry;
+    }
+
+    /** 接口层计数：每跨边界请求一次；重试的每次尝试各记一条。 */
+    public void recordRequest(BoundaryDirection direction, String system, String endpoint, BoundaryResult result) {
+        registry.counter("mv.boundary.requests",
+                "direction", direction.name().toLowerCase(),
+                "system", system,
+                "endpoint", endpoint,
+                "result", result.name().toLowerCase())
+            .increment();
+    }
+
+    /** 业务层计数：业务语义判定点调用（出口转换校验三方包络成功标志后 / 入站包络组装处）；分档接口才记。 */
+    public void recordBusiness(BoundaryDirection direction, String system, String action, boolean success) {
+        registry.counter("mv.boundary.business",
+                "direction", direction.name().toLowerCase(),
+                "system", system,
+                "action", action,
+                "result", success ? "success" : "fail")
+            .increment();
+    }
+}
+```
+
+```java
+@ConfigurationProperties("app.boundary-metrics")
+public class BoundaryMetricsProperties {
+
+    /** 入站接口层计数前缀：默认覆盖开放 API 与三方回调 external 面；项目按端点追加。 */
+    private List<String> inboundPrefixes = List.of("/api/v1/external/");
+
+    /** 业务监控分档前缀：按分档判据登记（资金、交付、对外承诺与写类动作），默认空——未登记不产生业务计数。 */
+    private List<String> businessPrefixes = List.of();
+
+    public List<String> getInboundPrefixes() {
+        return inboundPrefixes;
+    }
+
+    public void setInboundPrefixes(List<String> inboundPrefixes) {
+        this.inboundPrefixes = inboundPrefixes;
+    }
+
+    public List<String> getBusinessPrefixes() {
+        return businessPrefixes;
+    }
+
+    public void setBusinessPrefixes(List<String> businessPrefixes) {
+        this.businessPrefixes = businessPrefixes;
+    }
+
+    /** 任一前缀命中即登记。 */
+    public boolean matchesInbound(String requestUri) {
+        return inboundPrefixes.stream().anyMatch(requestUri::startsWith);
+    }
+
+    public boolean matchesBusiness(String requestUri) {
+        return businessPrefixes.stream().anyMatch(requestUri::startsWith);
+    }
+}
+```
+
+```java
+/** 入站接口层计数 Filter：开放 API 与回调 external 面自动承载（请求次数+通信结果分类）。 */
+@Component
+public class BoundaryRequestFilter extends OncePerRequestFilter {
+
+    private final BoundaryMetrics metrics;
+    private final BoundaryMetricsProperties properties;
+
+    public BoundaryRequestFilter(BoundaryMetrics metrics, BoundaryMetricsProperties properties) {
+        this.metrics = metrics;
+        this.properties = properties;
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+        chain.doFilter(request, response);
+        if (properties.matchesInbound(request.getRequestURI())) {
+            // system 维度取调用方（开放 API 为凭据名、回调面为回调系统），凭据不可得时落 open-api
+            metrics.recordRequest(BoundaryDirection.IN, "open-api", request.getRequestURI(),
+                    classify(response.getStatus()));
+        }
+    }
+
+    private static BoundaryResult classify(int status) {
+        if (status >= 200 && status < 300) {
+            return BoundaryResult.OK;
+        }
+        if (status == 429) {
+            return BoundaryResult.RATE_LIMITED;
+        }
+        if (status >= 500) {
+            return BoundaryResult.SERVER_ERROR;
+        }
+        return BoundaryResult.CLIENT_ERROR;
+    }
+}
+```
+
+```java
+/** 入站业务层计数：分档前缀的包络响应在出口判定业务成败（code=COMMON_SUCCESS 即业务成功）。 */
+@RestControllerAdvice
+public class BoundaryBusinessAdvice implements ResponseBodyAdvice<Result<?>> {
+
+    private final BoundaryMetrics metrics;
+    private final BoundaryMetricsProperties properties;
+
+    public BoundaryBusinessAdvice(BoundaryMetrics metrics, BoundaryMetricsProperties properties) {
+        this.metrics = metrics;
+        this.properties = properties;
+    }
+
+    @Override
+    public boolean supports(MethodParameter returnType, Class<? extends HttpMessageConverter<?>> converterType) {
+        return true;
+    }
+
+    @Override
+    public Result<?> beforeBodyWrite(Result<?> body, MethodParameter returnType, MediaType selectedContentType,
+            Class<? extends HttpMessageConverter<?>> selectedConverterType, ServerHttpRequest request,
+            ServerHttpResponse response) {
+        String uri = ((ServletServerHttpRequest) request).getServletRequest().getRequestURI();
+        if (body != null && properties.matchesBusiness(uri)) {
+            metrics.recordBusiness(BoundaryDirection.IN, "open-api", uri,
+                    body.getCode() == CommonErrorCodeEnum.COMMON_SUCCESS);
+        }
+        return body;
+    }
+}
+```
+
 ## audit/
 
 包 `shop.common.audit`，审计唯一机制件：`audit_log` 表 append-only（Repository 无更新删除方法——防篡改单体形态=应用层 append-only，独立存储/WORM 是分化条件件）；审计写独立事务、写失败不阻断业务；detail 键由 `AuditActionEnum` 基座+result 机械派生，出库按请求 locale 渲染（判据见 java-guide「审计」）：
@@ -2201,14 +2360,26 @@ public class FeishuApiResp {
 public class FeishuClient {
 
     private final FeishuApi feishuApi;
+    private final BoundaryMetrics boundaryMetrics;
 
-    public FeishuClient(FeishuApi feishuApi) {
+    public FeishuClient(FeishuApi feishuApi, BoundaryMetrics boundaryMetrics) {
         this.feishuApi = feishuApi;
+        this.boundaryMetrics = boundaryMetrics;
     }
 
+    /** 出口门面即打点位置：接口层每响应各记一条、通信异常记 CONNECT_FAIL，业务层在包络成功标志校验后记录（两层判定见 java-guide「外部调用与外部数据」）。 */
     public String sendMessage(String receiveId, String content) {
-        FeishuApiResp response = feishuApi.send(new FeishuMessageReq(receiveId, content));
-        if (response.getCode() != 0) {
+        FeishuApiResp response;
+        try {
+            response = feishuApi.send(new FeishuMessageReq(receiveId, content));
+        } catch (RuntimeException e) {
+            boundaryMetrics.recordRequest(BoundaryDirection.OUT, "feishu", "send-message", BoundaryResult.CONNECT_FAIL);
+            throw e;
+        }
+        boundaryMetrics.recordRequest(BoundaryDirection.OUT, "feishu", "send-message", BoundaryResult.OK);
+        boolean businessSuccess = response.getCode() == 0;
+        boundaryMetrics.recordBusiness(BoundaryDirection.OUT, "feishu", "send-message", businessSuccess);
+        if (!businessSuccess) {
             throw new ServiceException(CommonErrorCodeEnum.COMMON_INTERNAL_ERROR, response.getMsg());
         }
         return response.getMsg();
@@ -2236,7 +2407,7 @@ public class FeishuClientConfig {
 }
 ```
 
-线格式件（`FeishuMessageReq`/`FeishuApiResp`）仅同包消费，包外只见门面与本方命名类型（集成域判据）；HTTP Interface 声明式为默认，编程式 RestClient 仅声明式不可达时使用。
+线格式件（`FeishuMessageReq`/`FeishuApiResp`）仅同包消费，包外只见门面与本方命名类型（集成域判据）；HTTP Interface 声明式为默认，编程式 RestClient 仅声明式不可达时使用；出站打点只经 `BoundaryMetrics` 在门面承载，业务调用点直接打点即违例（判据见 java-guide「外部调用与外部数据」）。
 
 
 ## 配置、迁移与测试样板

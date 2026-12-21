@@ -68,7 +68,7 @@
 ## 第三方集成契约（防腐层、超时与重试）
 
 - 边界契约：每个外部系统一段 `integration/{系统}/`，三方协议线格式件与外部 SDK 类型不越出防腐层，业务层只依赖本方命名类型与集成出口门面；落位与实现形态见 mv-backend-engineering java-guide「外部调用与外部数据」，集成模式（Outbox、Saga、熔断限流）见 mv-architecture-design integration-patterns。本域要求在变更记录中登记该集成的契约面。
-- 每次第三方集成在 [contract-review-template.md](contract-review-template.md) 逐项登记：提供方与接口、鉴权与签名方式（凭据引用不写明文）、连接/读取/整体超时预算及与上游请求超时的关系、重试分类（未送达的连接失败/连接超时可重试；读取超时送达未知需幂等保护；4xx 语义拒绝不重试）、尝试上限与退避、`429`/`5xx` 处理（含 `Retry-After`）、外部错误到本方错误码的映射、降级或兜底响应、回调验签与去重、日志脱敏。具体默认超时数值、退避实现与重试上限以 mv-backend-engineering java-guide「外部调用与外部数据」为真源，本文件不另立第二套数值。
+- 每次第三方集成在 [contract-review-template.md](contract-review-template.md) 逐项登记：提供方与接口、鉴权与签名方式（凭据引用不写明文）、连接/读取/整体超时预算及与上游请求超时的关系、重试分类（未送达的连接失败/连接超时可重试；读取超时送达未知需幂等保护；4xx 语义拒绝不重试）、尝试上限与退避、`429`/`5xx` 处理（含 `Retry-After`）、外部错误到本方错误码的映射、降级或兜底响应、回调验签与去重、日志脱敏、跨边界监控面（接口层计数必配与结果分类、业务层分档声明与理由——打点判据与骨架字面见 mv-backend-engineering「外部调用与外部数据」）。具体默认超时数值、退避实现与重试上限以 mv-backend-engineering java-guide「外部调用与外部数据」为真源，本文件不另立第二套数值。
 - 外部返回的成功标志不替代本方执行结果确认；外部关键标识不直接作为授权或资金等敏感决策依据（通用外部输入判据见 mv-testing-engineering / mv-security-engineering 对应条款）。
 - 外部契约变更按 [contract-change.md](contract-change.md) 判定兼容性并记录消费方影响；防腐层必须有契约测试或测试环境联调证据，证据缺失时标未执行或 BLOCKED。
 
