@@ -18,6 +18,8 @@
 3. 迁移追加：`CREATE TABLE <table> (...)`（列形态照实体，含 `version` 与审计四列，表名复数）。
 4. 唯一性判重、删除前引用检查（照样板的 existsByName / existsByNameAndIdNot 形态，按业务引用关系补）。
 5. 复制后跑 `run_checks.py` 与 `mvn verify`，零违例即落位完成。
+6. 实体新增枚举字段必须标 `@Enumerated(EnumType.STRING)`（缺省按序号落库，DB CHECK 拒行报通用 409）。
+7. 新增公开（未认证）端点必须同步在项目 PublicSecurityConfig 放行——securityMatcher 与 GET permitAll 两处都加，漏加即 401。
 
 ## 边界
 
