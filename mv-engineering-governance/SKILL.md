@@ -49,7 +49,7 @@ frontmatter 的 `description` 是路由唯一真源；本 skill 接收三类任�
 | 对象存储 | 统一 S3 协议，客户端走 spring-cloud-aws starter（`spring-cloud-aws-starter-s3`）：`S3Client` bean 与 `spring.cloud.aws.s3.*` 属性官方装配、不自定义装配与属性载体——AWS SDK 是 S3 协议参考实现，存储切换（MinIO/RustFS/公有云 S3）只换 endpoint 配置、零代码改动；官方装配无默认桶属性（3.x/4.x 实查），固定 bucket 经 `app.cloud.aws.s3.bucket`（根替换镜像加叶）一处声明——判据同锚 mv-backend-engineering spring-guide「官方配置留白收敛」；Boot4 基线走 spring-cloud-aws 4.x 线 | 行业标准协议事实标准客户端放行先例——换供应商试金石裁决（换存储供应商客户端零改动） |
 | 数据库 | PostgreSQL | dev/prod 统一，开发联调直连远程 |
 | SQLite | 仅限单测、临时验证 | 不作开发联调库，无双方言兼容要求 |
-| 缓存与分布式锁 | Redis | 按需引入，实例不开启持久化、不在备份范围；实例按项目与环境隔离，不跨项目共享 |
+| 缓存与分布式锁 | Redis（缓存 Spring Data Redis 默认 Lettuce；分布式锁统一 Redisson 4.x，`redisson-spring-boot-starter`） | 按需引入，实例不开启持久化、不在备份范围；实例按项目与环境隔离，不跨项目共享 |
 | 服务注册发现 | 单体形态不引注册发现——服务内组件直连调用，无服务名寻址；多服务形态不在本规范范围 | 不引 Nacos、Eureka 一类注册发现组件；不引 Nacos 配置中心——配置统一 env 注入 |
 | 消息队列 | RabbitMQ | 其他中间件按需引入，先过「依赖引入与升级」 |
 | 对象存储 | RustFS（S3 兼容） | 统一用 S3 兼容客户端接入 |

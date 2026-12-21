@@ -140,6 +140,7 @@ JPA 为团队持久层基线，新项目与新模块默认采用；通用数据�
 
 - Redis 接入用 Spring Data Redis，客户端用默认 Lettuce；写入即带过期：字符串经 `opsForValue().set(key, value, Duration)`，集合与结构类写入后用 `expire(key, Duration)` 补齐，不出现无 TTL 写入路径；通用原则见 java-guide「缓存与 Redis」。
 - `@Cacheable` 声明式缓存的 TTL 统一在 `RedisCacheManager` 按 cacheName 配置（`RedisCacheConfiguration.entryTtl`），不在调用点散落硬编码时间；方法级不一致的过期需求改用显式模板调用承载。
+- **分布式锁统一 Redisson**：分布式锁统一 `RedissonClient`（`redisson-spring-boot-starter` 4.x 官方装配——3.x 线与 Boot 4 不兼容）；锁四判据：等待时间显式（`tryLock(waitTime, ...)`，禁无参 `lock()` 无限等待）、持有形态二选一显式（可预估上限传 `leaseTime`，不可预估用 watchdog 续期形态并在锁点注释声明）、unlock 在 finally 且 `isHeldByCurrentThread()` 判定防误释放、锁键带业务域前缀；不自研 setnx 手写锁、不引第二套分布式锁实现。进程内并发用 JDK 并发原语（`ReentrantLock` 一类），跨进程才进本条款域。
 
 ## 健康探测
 

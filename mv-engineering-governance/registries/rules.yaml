@@ -197,3 +197,15 @@ rules:
     exception_policy: owner-approval
     introduced_in: 1.1.0
     status: approved
+  - id: INF-LOCK-001
+    owner: mv-backend-engineering
+    source: mv-backend-engineering/references/spring-guide.md#缓存与 Redis
+    level: MUST
+    title: 分布式锁统一 Redisson 并按锁四判据执行
+    applies_to:
+      scope: backend
+    verification:
+      review: [后端代码评审]
+    exception_policy: owner-approval
+    introduced_in: 1.1.0
+    status: approved
