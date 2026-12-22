@@ -20,7 +20,7 @@
     "@xiaoshitou1997/admin-kit": "0.1.0",
     "@xiaoshitou1997/app-shell": "0.3.0",
     "@xiaoshitou1997/core": "0.2.0",
-    "@xiaoshitou1997/design-tokens": "1.0.0",
+    "@xiaoshitou1997/design-tokens": "1.1.0",
     "@xiaoshitou1997/mui-theme": "0.1.0",
     "@xiaoshitou1997/test-support": "0.2.0",
     "dayjs": "1.11.23",

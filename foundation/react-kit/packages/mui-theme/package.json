@@ -20,7 +20,7 @@
     "directory": "foundation/react-kit/packages/mui-theme"
   },
   "dependencies": {
-    "@xiaoshitou1997/design-tokens": "1.0.0"
+    "@xiaoshitou1997/design-tokens": "1.1.0"
   },
   "peerDependencies": {
     "@emotion/react": "^11.14.0",

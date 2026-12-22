@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 派生构建：令牌源 tokens/semantic.json → dist/design-tokens.css（Web 形态 CSS 变量，亮/暗双主题+密度双档）
-// + dist/tokens.json（主题映射产物通道：uni-app/Taro 消费形态）。
+// + dist/tokens.json（主题映射产物通道：跨端消费形态）。
 // 判据真源：mv-design-system design-tokens「键名结构」——派生产物由令牌源生成，禁止手抄值；
 // 构建前先跑校验器（src/validate.mjs），违例即退出。
 import { validate } from '../src/validate.mjs';

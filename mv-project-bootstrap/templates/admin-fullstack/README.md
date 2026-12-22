@@ -11,7 +11,7 @@ Java + Spring Boot + React + TypeScript Admin 的最小可运行工程组合，�
 
 ## 候选资产版本
 
-`manifest.json` 为模板组合的资产版本真源：`mv-boot-starter 0.2.0`（无 SNAPSHOT）、`@mui/material 9.6.0`、`@mui/icons-material 9.6.0`、`@mui/x-data-grid 9.20.0`、`@mui/x-date-pickers 9.20.0`、`@mui/x-tree-view 9.19.0`、`@emotion/react 11.14.0`、`@emotion/styled 11.14.1`、`dayjs 1.11.23`、`@xiaoshitou1997/core 0.2.0`、`app-shell 0.3.0`、`mui-theme 0.1.0`、`admin-kit 0.1.0`、`test-support 0.2.0`、`design-tokens 1.0.0`。生成项目的 `package.json`、`pom.xml`（`mv-starter.version`）与 `baseline.lock.json` 必须与之一致。
+`manifest.json` 为模板组合的资产版本真源：`mv-boot-starter 0.2.0`（无 SNAPSHOT）、`@mui/material 9.6.0`、`@mui/icons-material 9.6.0`、`@mui/x-data-grid 9.20.0`、`@mui/x-date-pickers 9.20.0`、`@mui/x-tree-view 9.19.0`、`@emotion/react 11.14.0`、`@emotion/styled 11.14.1`、`dayjs 1.11.23`、`@xiaoshitou1997/core 0.2.0`、`app-shell 0.3.0`、`mui-theme 0.1.0`、`admin-kit 0.1.0`、`test-support 0.2.0`、`design-tokens 1.1.0`。生成项目的 `package.json`、`pom.xml`（`mv-starter.version`）与 `baseline.lock.json` 必须与之一致。
 
 ## 实例化
 

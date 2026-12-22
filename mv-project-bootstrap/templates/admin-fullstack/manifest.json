@@ -22,7 +22,7 @@
       "io.github.xiaoshitou1997:mv-boot-starter": "0.2.0"
     },
     "npm": {
-      "@xiaoshitou1997/design-tokens": "1.0.0",
+      "@xiaoshitou1997/design-tokens": "1.1.0",
       "@xiaoshitou1997/mui-theme": "0.1.0",
       "@xiaoshitou1997/admin-kit": "0.1.0",
       "@xiaoshitou1997/core": "0.2.0",

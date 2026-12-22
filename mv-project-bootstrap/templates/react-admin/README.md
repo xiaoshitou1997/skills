@@ -13,7 +13,7 @@ Java + React Admin 最小工程的前端薄模板：只包含依赖声明、Vite
 | `@mui/x-tree-view` | 9.19.0 | 树形展示（MUI X Community，admin-kit TreePanel 底座） |
 | `dayjs` | 1.11.23 | 日期适配器依赖（date-pickers 要求） |
 | `@emotion/react` / `@emotion/styled` | 11.14.0 / 11.14.1 | MUI 样式引擎依赖 |
-| `@xiaoshitou1997/design-tokens` | 1.0.0 | 依赖安装，导入 `tokens.css` |
+| `@xiaoshitou1997/design-tokens` | 1.1.0 | 依赖安装，导入 `tokens.css` |
 | `@xiaoshitou1997/mui-theme` | 0.1.0 | 依赖安装，`createMvTheme` 注入 `ThemeProvider` |
 | `@xiaoshitou1997/admin-kit` | 0.1.0 | 依赖安装，页面容器、页头、分区、状态标签与 ToastProvider |
 | `@xiaoshitou1997/core` | 0.2.0 | 依赖安装，由 `app-shell` 使用 |

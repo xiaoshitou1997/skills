@@ -1,58 +1,177 @@
 {
   "meta": {
-    "version": "1.0.0",
-    "law": "mv-design-system design-tokens.md V1.0（2026-12-16 首轮终审四单元全签发零修订）",
-    "domains": ["color", "typography", "spacing", "radius", "shadow", "motion"],
-    "densityDimensions": ["web", "mobile"]
+    "version": "1.1.0",
+    "law": "mv-design-system design-tokens.md V1.1",
+    "domains": [
+      "color",
+      "typography",
+      "spacing",
+      "radius",
+      "shadow",
+      "motion"
+    ],
+    "densityDimensions": [
+      "web",
+      "mobile"
+    ]
   },
   "color": {
-    "bg": { "light": "#f8fafc", "dark": "#0b1220" },
-    "surface": { "light": "#ffffff", "dark": "#111a2c" },
-    "border": { "light": "#dbe3ee", "dark": "#2a3650" },
-    "text.primary": { "light": "#0f172a", "dark": "#eef2f8" },
-    "text.secondary": { "light": "#51607a", "dark": "#9aabc4" },
-    "text.disabled": { "light": "#94a3b8", "dark": "#4a5a74" },
-    "focus": { "light": "#2563eb", "dark": "#60a5fa" },
-    "state.success": { "light": "#15803d", "dark": "#4ade80" },
-    "state.warning": { "light": "#b45309", "dark": "#fbbf24" },
-    "state.danger": { "light": "#dc2626", "dark": "#f87171" },
-    "state.info": { "light": "#0369a1", "dark": "#7dd3fc" }
+    "bg": {
+      "light": "#F9FAFB",
+      "dark": "#0b1220"
+    },
+    "surface": {
+      "light": "#ffffff",
+      "dark": "#111a2c"
+    },
+    "border": {
+      "light": "#E9ECEE",
+      "dark": "#2a3650"
+    },
+    "text.primary": {
+      "light": "#1C252E",
+      "dark": "#eef2f8"
+    },
+    "text.secondary": {
+      "light": "#637381",
+      "dark": "#9aabc4"
+    },
+    "text.disabled": {
+      "light": "#919EAB",
+      "dark": "#4a5a74"
+    },
+    "focus": {
+      "light": "#2563eb",
+      "dark": "#60a5fa"
+    },
+    "state.success": {
+      "light": "#15803d",
+      "dark": "#4ade80"
+    },
+    "state.warning": {
+      "light": "#b45309",
+      "dark": "#fbbf24"
+    },
+    "state.danger": {
+      "light": "#dc2626",
+      "dark": "#f87171"
+    },
+    "state.info": {
+      "light": "#0369a1",
+      "dark": "#7dd3fc"
+    }
   },
   "typography": {
-    "family": { "value": "-apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
-    "size.caption": { "web": "12px", "mobile": "12px", "lineHeight": 1.5, "weight": 400 },
-    "size.small": { "web": "13px", "mobile": "13px", "lineHeight": 1.5, "weight": 400 },
-    "size.body": { "web": "14px", "mobile": "15px", "lineHeight": 1.5, "weight": 400 },
-    "size.body-lg": { "web": "16px", "mobile": "16px", "lineHeight": 1.5, "weight": 400 },
-    "size.title": { "web": "18px", "mobile": "17px", "lineHeight": 1.4, "weight": 600 },
-    "size.headline": { "web": "20px", "mobile": "18px", "lineHeight": 1.4, "weight": 600 },
-    "size.page-title": { "web": "24px", "mobile": "20px", "lineHeight": 1.3, "weight": 600 },
-    "size.display": { "web": "30px", "mobile": "24px", "lineHeight": 1.2, "weight": 700 },
-    "weight.regular": { "value": 400 },
-    "weight.medium": { "value": 500 },
-    "weight.semibold": { "value": 600 },
-    "weight.bold": { "value": 700 }
+    "family": {
+      "value": "'DM Sans Variable', 'DM Sans', 'Inter', -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif"
+    },
+    "size.caption": {
+      "web": "12px",
+      "mobile": "12px",
+      "lineHeight": 1.5,
+      "weight": 400
+    },
+    "size.small": {
+      "web": "13px",
+      "mobile": "13px",
+      "lineHeight": 1.5,
+      "weight": 400
+    },
+    "size.body": {
+      "web": "14px",
+      "mobile": "15px",
+      "lineHeight": 1.5,
+      "weight": 400
+    },
+    "size.body-lg": {
+      "web": "16px",
+      "mobile": "16px",
+      "lineHeight": 1.5,
+      "weight": 400
+    },
+    "size.title": {
+      "web": "18px",
+      "mobile": "17px",
+      "lineHeight": 1.4,
+      "weight": 600
+    },
+    "size.headline": {
+      "web": "20px",
+      "mobile": "18px",
+      "lineHeight": 1.4,
+      "weight": 600
+    },
+    "size.page-title": {
+      "web": "24px",
+      "mobile": "20px",
+      "lineHeight": 1.3,
+      "weight": 600
+    },
+    "size.display": {
+      "web": "30px",
+      "mobile": "24px",
+      "lineHeight": 1.2,
+      "weight": 700
+    },
+    "weight.regular": {
+      "value": 400
+    },
+    "weight.medium": {
+      "value": 500
+    },
+    "weight.semibold": {
+      "value": 600
+    },
+    "weight.bold": {
+      "value": 700
+    }
   },
   "spacing": {
-    "4": { "value": "4px" },
-    "8": { "value": "8px" },
-    "12": { "value": "12px" },
-    "16": { "value": "16px" },
-    "24": { "value": "24px" },
-    "32": { "value": "32px" },
-    "48": { "value": "48px" },
-    "64": { "value": "64px" }
+    "4": {
+      "value": "4px"
+    },
+    "8": {
+      "value": "8px"
+    },
+    "12": {
+      "value": "12px"
+    },
+    "16": {
+      "value": "16px"
+    },
+    "24": {
+      "value": "24px"
+    },
+    "32": {
+      "value": "32px"
+    },
+    "48": {
+      "value": "48px"
+    },
+    "64": {
+      "value": "64px"
+    }
   },
   "radius": {
-    "none": { "value": "0" },
-    "sm": { "value": "4px" },
-    "md": { "value": "8px" },
-    "lg": { "value": "12px" },
-    "pill": { "value": "9999px" }
+    "none": {
+      "value": "0"
+    },
+    "sm": {
+      "value": "8px"
+    },
+    "md": {
+      "value": "10px"
+    },
+    "lg": {
+      "value": "16px"
+    },
+    "pill": {
+      "value": "9999px"
+    }
   },
   "shadow": {
     "card": {
-      "light": "0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.08)",
+      "light": "0 0 2px 0 rgba(145, 158, 171, 0.20), 0 12px 24px -4px rgba(145, 158, 171, 0.16)",
       "dark": "0 0 0 1px var(--mv-color-border), 0 1px 2px rgba(0, 0, 0, 0.4)"
     },
     "popover": {
@@ -65,11 +184,23 @@
     }
   },
   "motion": {
-    "duration.fast": { "value": "120ms" },
-    "duration.base": { "value": "200ms" },
-    "duration.slow": { "value": "320ms" },
-    "easing.standard": { "value": "cubic-bezier(0.2, 0, 0, 1)" },
-    "easing.entrance": { "value": "cubic-bezier(0, 0, 0.2, 1)" },
-    "easing.exit": { "value": "cubic-bezier(0.4, 0, 1, 1)" }
+    "duration.fast": {
+      "value": "120ms"
+    },
+    "duration.base": {
+      "value": "200ms"
+    },
+    "duration.slow": {
+      "value": "320ms"
+    },
+    "easing.standard": {
+      "value": "cubic-bezier(0.2, 0, 0, 1)"
+    },
+    "easing.entrance": {
+      "value": "cubic-bezier(0, 0, 0.2, 1)"
+    },
+    "easing.exit": {
+      "value": "cubic-bezier(0.4, 0, 1, 1)"
+    }
   }
 }

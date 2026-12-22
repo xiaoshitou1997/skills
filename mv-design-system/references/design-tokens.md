@@ -1,6 +1,6 @@
 # 设计令牌语义层（design tokens）
 
-适用范围：本团队两形态（Admin/Portal）共用的设计令牌语义层——键名结构、六域闭集、V1.0 定版值、项目覆盖机制与升级纪律。令牌发布包与派生构建是`foundation/`的实现件，其构建细节不在专业 Skill 条款内重复立法；本文立法键名结构与消费判据。优先级：V1.0 定版表 → 本文件判据。边界：视觉原则与图标族约定见 [design-visual.md](design-visual.md)，组件视觉参数如何引用键见 [component-contract.md](component-contract.md)。
+适用范围：本团队两形态（Admin/Portal）共用的设计令牌语义层——键名结构、六域闭集、V1.1 定版值、项目覆盖机制与升级纪律。令牌发布包与派生构建是`foundation/`的实现件，其构建细节不在专业 Skill 条款内重复立法；本文立法键名结构与消费判据。优先级：V1.1 定版表 → 本文件判据。边界：视觉原则与图标族约定见 [design-visual.md](design-visual.md)，组件视觉参数如何引用键见 [component-contract.md](component-contract.md)。
 
 ## 键名结构
 
@@ -9,9 +9,9 @@
 - 键承载语义不承载取值形态：键名不出现具体色号、像素值或平台词（如 `color.text.slate900`、`spacing.12px.web` 形态即违例）；同一语义在亮暗两主题与各密度档共用同一键名，值按主题/档位映射。
 - 各形态消费派生产物：Web 形态消费 CSS 变量产物；派生产物由令牌源生成，禁止手抄值——非派生通道出现的令牌字面值即违例（机检判据，执行通道随`foundation/`派生构建落地）。
 
-## 六域与 V1.0 定版值
+## 六域与 V1.1 定版值
 
-> 状态：**V1.0 已签发**（2026-12-16 用户终审：键名结构、色彩语义、字体、间距圆角阴影动效四单元全签发，零修订意见；渲染载体为终审预览页，参照应用六维矩阵渲染随`foundation/` P3 落地后按 §6.3 做实现一致性核验）。签发后按「变更纪律」演进。对比度判据锚点：文本对文本对比 ≥4.5:1（WCAG 2.1 成功标准 1.4.3，非活动组件文本按该标准豁免条款免于判据，如 `text.disabled`）；界面组件与图形对象 ≥3:1（WCAG 2.1 成功标准 1.4.11——判据只约束承载组件判别语义的描边与图形（输入框描边、聚焦环、状态图标），装饰性层次描边（卡片分隔线）由面差承担判别，按 1.4.11 装饰豁免不设比值判据）；两个比值均为可校验判据，校验通道随令牌校验器落地。
+> 定版对比度判据：文本对文本对比 ≥4.5:1（WCAG 2.1 成功标准 1.4.3，非活动组件文本按该标准豁免条款免于判据，如 `text.disabled`）；界面组件与图形对象 ≥3:1（WCAG 2.1 成功标准 1.4.11——判据只约束承载组件判别语义的描边与图形（输入框描边、聚焦环、状态图标），装饰性层次描边（卡片分隔线）由面差承担判别，按 1.4.11 装饰豁免不设比值判据）；两个比值均为可校验判据，校验通道为令牌构建校验器（`foundation/` 派生构建违例即退出）。键名结构与定版值按「变更纪律」演进。
 
 ### 色彩（color）
 
@@ -19,12 +19,12 @@
 
 | 键 | 亮主题 | 暗主题 |
 | --- | --- | --- |
-| `color.bg` | `#f8fafc` | `#0b1220` |
+| `color.bg` | `#F9FAFB` | `#0b1220` |
 | `color.surface` | `#ffffff` | `#111a2c` |
-| `color.border` | `#dbe3ee` | `#2a3650` |
-| `color.text.primary` | `#0f172a` | `#eef2f8` |
-| `color.text.secondary` | `#51607a` | `#9aabc4` |
-| `color.text.disabled` | `#94a3b8` | `#4a5a74` |
+| `color.border` | `#E9ECEE` | `#2a3650` |
+| `color.text.primary` | `#1C252E` | `#eef2f8` |
+| `color.text.secondary` | `#637381` | `#9aabc4` |
+| `color.text.disabled` | `#919EAB` | `#4a5a74` |
 | `color.focus` | `#2563eb` | `#60a5fa` |
 | `color.state.success` | `#15803d` | `#4ade80` |
 | `color.state.warning` | `#b45309` | `#fbbf24` |
@@ -33,7 +33,7 @@
 
 ### 字体（typography）
 
-字族栈（双语，闭集）：`-apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif`。字号阶梯八档闭集，行高与字重随档固定；Web 与移动密度两套参数共用同一键名空间，密度档由 Profile 声明（见 [layout-responsive.md](layout-responsive.md)）。
+字族栈（双语，闭集）：`'DM Sans Variable', 'DM Sans', 'Inter', -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif`（Web 形态由模板装载 DM Sans Variable 字体，未装载时按栈序回退）。字号阶梯八档闭集，行高与字重随档固定；Web 与移动密度两套参数共用同一键名空间，密度档由 Profile 声明（见 [layout-responsive.md](layout-responsive.md)）。
 
 | 键 | Web 档 | 移动档 | 行高 | 字重 |
 | --- | --- | --- | --- | --- |
@@ -54,7 +54,7 @@
 
 ### 圆角（radius）与阴影（shadow）
 
-按语义角色命名，不按数值命名：`radius.none`（0）/ `radius.sm`（4px）/ `radius.md`（8px）/ `radius.lg`（12px）/ `radius.pill`（9999px）。阴影三档闭集：`shadow.card`（卡片浮起）、`shadow.popover`（浮层）、`shadow.overlay`（模态遮罩层）；亮主题给实阴影、暗主题以描边与面板色差替代阴影深度，两主题同键名。
+按语义角色命名，不按数值命名：`radius.none`（0）/ `radius.sm`（8px）/ `radius.md`（10px）/ `radius.lg`（16px）/ `radius.pill`（9999px）。阴影三档闭集：`shadow.card`（卡片浮起）、`shadow.popover`（浮层）、`shadow.overlay`（模态遮罩层）；亮主题给实阴影、暗主题以描边与面板色差替代阴影深度，两主题同键名。
 
 ### 动效（motion）
 
@@ -81,6 +81,6 @@
 
 - tokens 语义层变更 = 规范修订批：同批改本文件定版表、ui-review 清单引用、机检判据与`foundation/`派生构建输入。
 - 破坏性变更（语义角色改名、键删除）走 expand–contract：新增键先行发布，旧键保留一个基线周期后移除，移除附 codemod 映射表与迁移指引，release notes 记录。
-- V1.0 签发后：键名结构与中性值为定版基线，任何变更走 expand–contract（本节上一条）；终审轮次记录：2026-12-16 首轮终审四单元全签发零修订，即 V1.0 定版基线。
+- 键名结构与定版值为基线，任何变更走 expand–contract（本节上一条）；定版值修订同批升本文版本号，并全库对表消费面（模板基线锁、资产登记表、派生构建输入）。
 
 本文只立令牌语义层判据；令牌发布包、派生构建与校验器实现归`foundation/`，组件契约的引用形态见 [component-contract.md](component-contract.md)。

@@ -11,7 +11,7 @@
 | React `@xiaoshitou1997/app-shell` | 0.3.0 | 已发布 GitHub Packages（原 mv-foundation 仓库通道；skills 仓库发布待包名授权迁移） | 仓库 `foundation/react-kit/packages/app-shell`；应用壳基于 MUI 与默认主题预设消费，菜单树支持目录/页面嵌套，外壳支持 `zh-CN`/`en-US` 与外观切换控件；项目以精确版本依赖消费 |
 | React `@xiaoshitou1997/mui-theme` | 0.1.0 | 已发布 GitHub Packages（原 mv-foundation 仓库通道；skills 仓库发布待包名授权迁移） | 仓库 `foundation/react-kit/packages/mui-theme`；共享默认 MUI 主题预设，导出 `createMvTheme`、6 种主题色预设 `MV_THEME_COLORS` 与 `resolveThemeColor`；项目以精确版本依赖消费 |
 | React `@xiaoshitou1997/admin-kit` | 0.1.0 | 已发布 GitHub Packages（原 mv-foundation 仓库通道；skills 仓库发布待包名授权迁移） | 仓库 `foundation/react-kit/packages/admin-kit`；Admin 复合组件：PageContainer、PageHeader、SearchForm、ProTable（MUI X DataGrid）、FormDialog、ConfirmDialog、StatusBadge、PermissionButton、EmptyState、ErrorState、LoadingState、TableSkeleton、FileUploader、DetailSection、StatCard、PageSection、ActionButton、DateField、TreePanel、ToastProvider/useToast；基于 MUI、MUI X Community 与默认主题预设，不重实现基础组件；项目以精确版本依赖消费 |
-| `@xiaoshitou1997/design-tokens` | 1.0.0 | 已定版已发布 GPR（历史已发布坐标保留） | 仓库 `foundation/react-kit/packages/design-tokens`；项目导入 `tokens.css` 并消费语义键 |
+| `@xiaoshitou1997/design-tokens` | 1.1.0 | 已定版已发布 GPR（历史已发布坐标保留） | 仓库 `foundation/react-kit/packages/design-tokens`；项目导入 `tokens.css` 并消费语义键 |
 | Admin 工程模板（`admin-fullstack`、`java-service`、`react-admin`、`bootstrap.mjs`） | revision 0.4.0 | 随仓分支演进，不发版 | `mv-project-bootstrap/templates/`；用 `bootstrap.mjs` 以 `--template admin-fullstack` 在目标目录实例化；前端消费 MUI、MUI X Community、默认主题预设、admin-kit 复合组件与多级菜单树 |
 | 验证参照应用（`verification/asset-management`） | 对应模板 0.4.0 | 本地验证样本，非发布资产 | 仓库 `foundation/verification/asset-management/`；用于公共资产与模板验收证据 |
 
