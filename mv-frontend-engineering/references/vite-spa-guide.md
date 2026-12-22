@@ -73,4 +73,8 @@
 - 测试栈默认 Vitest + Testing Library（基线模板不自带测试栈），项目已有测试约定时沿用既有约定，不为统一而更换框架；路由与 Query 相关测试用内存 history（TanStack Router `createMemoryHistory`）与假服务层，不发真实请求。
 - 关键交互（表单提交、权限守卫、错误态渲染）有对应测试；快照测试不替代行为断言；测试分层与覆盖口径按本 skill SKILL.md「测试」分节执行。
 
+## TypeScript 基线
+
+- TS 基线版本随技术栈基线声明（mv-engineering-governance 前端框架行）；TS 7.x native 编译器线的升级重核触发器：typescript-eslint 发出对 TypeScript 7.x 的声明支持即重开升级评估（mv-engineering-governance「依赖引入与升级」流程），试点=vite build、eslint 全量与前端机检全绿即升；未命中维持现行基线。
+
 本文覆盖 Vite SPA 网站（用户前台、中后台）工程条款（基础组件统一 MUI；首发标准为企业 Admin 工程模板 + 公共资产消费；既有过渡基线为企业自有过渡基线模板二开）；渲染模式对应的镜像构建与部署契约归 mv-delivery-engineering，技术栈选型与公共资产版本归 mv-engineering-governance。
